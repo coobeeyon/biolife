@@ -1,123 +1,120 @@
 # Physics Model
 
-## Overview
+BioLife is a two-dimensional damped inertial toy model. Nodes are point masses
+connected by spring links, and links receive anisotropic drag. The deterministic
+canonical swimmer demonstrates locomotion within this model. BioLife does not
+solve the fluid equations or establish an overdamped Stokes-flow approximation.
 
-Creatures are soft bodies made of nodes (point masses) connected by links (springs). They swim in a viscous fluid using anisotropic drag.
+## Coordinates and state
 
-## Coordinate System
+The world is centred at the origin, with X increasing right and Y increasing up.
+Node mass is `size^2`. Positions and velocities are retained between steps.
+`World.time` records elapsed physics time; `World.tick` counts positive simulation steps.
+A timestep must be finite and nonnegative. A zero timestep leaves the simulation
+unchanged.
 
-- Origin at center of world
-- X increases right, Y increases up
-- Toroidal topology - edges wrap around
+## Force evaluation and integration
 
-## Node Physics
+Self-overlap projection runs first. All spring and drag accelerations are then
+accumulated using that geometry and the same pre-step velocities. Updating one
+link therefore does not change the velocities read by another link.
 
-Each node has:
-- Position (x, y)
-- Velocity (vx, vy)
-- Mass proportional to area: `mass = size^2`
+For each node, the combined acceleration is applied before position integration:
 
-Nodes experience isotropic drag:
-```
-dragCoeff = size * viscosity
-v *= 1 / (1 + dragCoeff)
-```
-
-## Link Physics
-
-Links are springs with optional actuation.
-
-### Spring Forces
-
-```
-displacement = currentLength - targetLength
-force = stiffness * displacement
+```text
+v_new = v_old + acceleration * dt
+position_new = position_old + v_new * dt
 ```
 
-Target length oscillates if actuated:
-```
-targetLength = restLength * (1 + actuationAmp * sin(tick * freq + phase))
-```
+This is an explicit force update with semi-implicit Euler position integration.
+The tests establish convergence for their bounded fixtures; arbitrary timesteps
+or arbitrary mutated bodies are not guaranteed stable.
 
-### Spring Damping
+## Node drag
 
-Uses 0.5x critical damping to reduce oscillation without over-damping:
-```
-reducedMass = (massA * massB) / (massA + massB)
-criticalDamping = 2 * sqrt(stiffness * reducedMass)
-dampingForce = relativeVelocity * criticalDamping * 0.5
-```
+Isotropic node drag contributes acceleration directly:
 
-### Anisotropic Drag (Swimming)
-
-Links act as rigid paddles. Drag depends on motion direction relative to link orientation:
-
-- **Perpendicular (broadside)**: High drag - `length * viscosity`
-- **Parallel (lengthwise)**: Low drag - `length * viscosity * 0.1`
-
-This creates thrust: when a link pushes broadside against fluid, it moves the creature.
-
-### Rotational Drag
-
-Links resist rotation:
-```
-omega = (vPerpB - vPerpA) / length  // Angular velocity
-torque = -(1/12) * length^3 * viscosity * omega
+```text
+dragRate = viscosity * size * 0.1
+acceleration -= dragRate * velocity
 ```
 
-The 1/12 factor comes from moment of inertia of a uniform rod.
+The passive-node test compares the numerical velocity with
+`v(t) = v(0) * exp(-dragRate * t)` over equal elapsed time.
 
-## Swimming Mechanics
+## Spring links and inherited actuation
 
-### Scallop Theorem
+Each link has a rest length and stiffness. Its target length is:
 
-In viscous fluid (low Reynolds number), reciprocal motion produces no net displacement. A scallop opening and closing just oscillates in place.
-
-To swim, creatures need motion that traces a loop in configuration space - at least 2 degrees of freedom changing out of phase.
-
-### How It Works Here
-
-Random actuation phases on different links naturally create configuration loops. Some links contract while others expand, creating asymmetric paddle strokes that produce net thrust.
-
-## Toroidal Wrapping
-
-All distance calculations use shortest path on torus:
-```typescript
-function toroidalDelta(x1, y1, x2, y2, width, height) {
-  let dx = x2 - x1;
-  let dy = y2 - y1;
-
-  if (dx > width/2) dx -= width;
-  else if (dx < -width/2) dx += width;
-
-  if (dy > height/2) dy -= height;
-  else if (dy < -height/2) dy += height;
-
-  return { dx, dy };
-}
+```text
+phase = inheritedPhase + World.time * inheritedFrequency * 0.1
+targetLength = restLength * (1 + sin(phase) * inheritedAmplitude * efficiency)
+springForce = stiffness * (currentLength - targetLength)
 ```
 
-This affects:
-- Link forces (springs work across boundaries)
-- Link drag (paddles work across boundaries)
-- Self-collision (nodes don't overlap across boundaries)
-- Rendering (links draw via shortest path)
+Absent gait genes leave the link passive. Energy efficiency is clamped between
+zero and one and declines below 50 energy. The canonical demonstration instead
+prescribes link rest lengths from one shared simulation-time shape cycle.
 
-## Self-Collision
+Spring damping opposes relative velocity along the link:
 
-Nodes of the same creature can't overlap. When they do, they're pushed apart proportionally to mass:
-```
-overlap = minDist - dist
-nodeA moves: overlap * (massB / totalMass)
-nodeB moves: overlap * (massA / totalMass)
+```text
+reducedMass = massA * massB / (massA + massB)
+dampingCoefficient = 0.5 * 2 * sqrt(stiffness * reducedMass)
 ```
 
-## Integration
+Equal and opposite spring/damping forces are divided by endpoint masses and
+added to their accelerations. Actuation energy cost is proportional to
+`sum(amplitude * frequency * 0.001) * efficiency * dt`. Solar energy, maintenance,
+food spawning, aging and other ecosystem rules remain per-tick; timestep
+convergence of the whole ecosystem is not claimed.
 
-Simple Euler integration:
-```
-x += vx * dt
-y += vy * dt
+## Link drag
+
+A link is approximated as a straight paddle. Its centre velocity is the average
+of endpoint velocities. Translational drag opposes its perpendicular and
+parallel velocity components with coefficients `length * viscosity` and
+`length * viscosity * 0.1`, respectively. The force is split equally between
+endpoints, then divided by their masses.
+
+Rotational drag opposes the difference in perpendicular endpoint velocities:
+
+```text
+omega = (vPerpB - vPerpA) / length
+torque = -viscosity * length^3 * omega / 12
 ```
 
-After integration, positions are wrapped to stay in world bounds.
+The factor comes from integrating the moment of linear local drag along the
+rod: `integral(r^2 dr) = length^3 / 12`. The equal and opposite endpoint forces
+produce that torque. It is a drag integral, not an inertial torque law.
+
+## What the swimming checks establish
+
+The shared canonical swimmer performs a symmetric, non-reciprocal shape cycle
+with arm lengths 45–85 and hand separation 20–70. After settling, the tests
+require body-relative shape closure, more than eight units of forward travel
+per cycle, bounded lateral drift and yaw, repeatable travel, reversed travel
+for the reversed shape loop, and timestep refinement. Passive rotational decay,
+symmetric rest and a slow reciprocal stroke are complementary negative controls.
+
+Purcell's [Life at low Reynolds number](https://doi.org/10.1119/1.10903) explains
+why reciprocal motion cannot propel a swimmer when inertia is negligible.
+BioLife retains inertia, so that argument does not validate this implementation.
+Its slow reciprocal-stroke test is a bounded numerical control, not proof of
+the scallop theorem. Forward/reverse speed magnitudes need not match.
+
+Gait amplitude, frequency and phase are inherited and can mutate. Creature
+placement remains partly random. Neither inheritance nor the canonical example
+establishes that an evolving population selects effective swimming; that would
+require a separate reproducible fitness experiment.
+
+## Toroidal geometry and collisions
+
+Spring forces, link drag and self-overlap projection use the shortest-path
+vector on the torus. Nodes wrap after position integration; link rendering
+also uses toroidal distances. Self-overlapping nodes are separated in inverse
+proportion to their masses. These are geometric corrections, not a fluid solve.
+
+Inter-creature and food collisions use a separate collision library without
+periodic ghost bodies. Those interactions do not cross the world seam. Ordinary
+Cartesian centre-of-mass calculations can also misreport a seam-spanning body.
