@@ -69,7 +69,7 @@ function gameLoop(currentTime: number): void {
       const steps = Math.min(Math.floor(elapsed / targetDt), 3) * demoPlaybackRate;
       for (let i = 0; i < steps; i++) {
         if (demoSwimmer?.alive) {
-          applyCanonicalBreaststroke(demoSwimmer, world.tick, reverseDemo);
+          applyCanonicalBreaststroke(demoSwimmer, world.time, reverseDemo);
         }
         step(world, collisionSystem, 1);
       }
@@ -84,7 +84,7 @@ function gameLoop(currentTime: number): void {
     let info = renderer.getStats(world);
     if (demoSwimmer?.alive) {
       const center = getCreatureCenter(demoSwimmer);
-      const phase = getCanonicalStrokePhase(world.tick, reverseDemo);
+      const phase = getCanonicalStrokePhase(world.time, reverseDemo);
       info += [
         '',
         `Demo: ${reverseDemo ? 'reverse ' : ''}breaststroke`,

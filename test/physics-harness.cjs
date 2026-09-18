@@ -44,6 +44,7 @@ function world(subject, viscosity = 0.08) {
     creatures: [subject],
     food: [],
     tick: 0,
+    time: 0,
   };
 }
 
@@ -51,9 +52,10 @@ function step(subject, environment, count, options = {}) {
   const { beforeStep, dt = 1 } = options;
 
   for (let index = 0; index < count; index++) {
-    if (beforeStep) beforeStep(environment.tick * dt);
+    if (beforeStep) beforeStep(environment.time);
     environment.tick++;
     updateCreaturePhysics(subject, environment, dt);
+    environment.time += dt;
   }
 }
 

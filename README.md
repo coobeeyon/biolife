@@ -83,3 +83,23 @@ The headless physics suite includes passive rotational damping, symmetry,
 and reciprocal-stroke controls, plus a deterministic breaststroke swimmer
 that checks directed travel, shape closure, reversed strokes, bounded drift,
 and timestep convergence. It does not require WebGL or a browser.
+
+### Scope of the locomotion checks
+
+The physics is a damped inertial approximation with local anisotropic link drag,
+not a full fluid or Stokes-flow solver. Forces use one shared pre-step state;
+velocity and actuation energy changes scale with elapsed time. `World.time`
+drives strokes, while `World.tick` retains the ecosystem's existing per-step
+food, aging, and maintenance rules. Changing the timestep is therefore a
+physics experiment, not an equivalent change to the entire energy economy.
+
+The reference swimmer extends its arms from 45 to 85 units and opens its hands
+from 20 to 70. After settling, it travels about 9.21 units per cycle at `dt=1`
+and about 9.20 at `dt=0.25`; reversing the stroke reverses travel. These checks
+establish bounded behavior of this particular model and swimmer. They do not
+prove that random creatures swim effectively or that evolution selects swimming.
+
+Tests also cover zero elapsed time, link-order invariance, passive drag against
+its analytic decay, mixed timestep actuation, and gait inheritance through the
+real asexual reproduction path. The reproduction fixture is bundled for Node
+because the collision dependency's extensionless imports need bundler resolution.

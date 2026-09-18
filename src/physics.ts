@@ -1,18 +1,25 @@
-import { Creature, Node, Link, World } from './types';
+import { Creature, Node, World } from './types';
 import { getEnergyEfficiency } from './creature';
 
-// Apply viscous drag to a node (circle) - isotropic
-// Reduced significantly so link drag dominates
-function applyNodeDrag(node: Node, viscosity: number): void {
-  const dragCoeff = viscosity * node.gene.size * 0.1; // 10% of original
-  node.vx *= 1 / (1 + dragCoeff);
-  node.vy *= 1 / (1 + dragCoeff);
+interface Acceleration {
+  x: number;
+  y: number;
+}
+
+// All accelerations are evaluated from the same pre-step velocities.
+function addNodeDrag(node: Node, viscosity: number, acceleration: Acceleration): void {
+  const dragRate = viscosity * node.gene.size * 0.1;
+  acceleration.x -= dragRate * node.vx;
+  acceleration.y -= dragRate * node.vy;
 }
 
 // Apply viscous drag to a link (line segment) as a rigid paddle
 // The link is a RIGID BODY with both translation and rotation
 // Anisotropic: perpendicular motion has high drag, parallel motion has low drag
-function applyLinkDrag(nodeA: Node, nodeB: Node, viscosity: number, width: number, height: number): void {
+function addLinkDrag(
+  nodeA: Node, nodeB: Node, viscosity: number, width: number, height: number,
+  accelerationA: Acceleration, accelerationB: Acceleration,
+): void {
   // Use toroidal distance
   const { dx, dy } = toroidalDelta(nodeA.x, nodeA.y, nodeB.x, nodeB.y, width, height);
   const length = Math.sqrt(dx * dx + dy * dy) || 0.001;
@@ -69,21 +76,21 @@ function applyLinkDrag(nodeA: Node, nodeB: Node, viscosity: number, width: numbe
   const rotDragFxB = -px * rotForceMag * 0.5;
   const rotDragFyB = -py * rotForceMag * 0.5;
 
-  // === APPLY FORCES ===
+  // === ACCUMULATE ACCELERATIONS ===
   const massA = nodeA.gene.size * nodeA.gene.size;
   const massB = nodeB.gene.size * nodeB.gene.size;
 
   // Translational drag split equally
-  nodeA.vx += (transDragFx * 0.5) / massA;
-  nodeA.vy += (transDragFy * 0.5) / massA;
-  nodeB.vx += (transDragFx * 0.5) / massB;
-  nodeB.vy += (transDragFy * 0.5) / massB;
+  accelerationA.x += (transDragFx * 0.5) / massA;
+  accelerationA.y += (transDragFy * 0.5) / massA;
+  accelerationB.x += (transDragFx * 0.5) / massB;
+  accelerationB.y += (transDragFy * 0.5) / massB;
 
   // Rotational drag applied differentially
-  nodeA.vx += rotDragFxA / massA;
-  nodeA.vy += rotDragFyA / massA;
-  nodeB.vx += rotDragFxB / massB;
-  nodeB.vy += rotDragFyB / massB;
+  accelerationA.x += rotDragFxA / massA;
+  accelerationA.y += rotDragFyA / massA;
+  accelerationB.x += rotDragFxB / massB;
+  accelerationB.y += rotDragFyB / massB;
 
 }
 
@@ -96,12 +103,17 @@ function getActuationCost(creature: Creature): number {
 
 // Apply spring forces between linked nodes, with oscillating rest length
 // World dimensions are passed to handle toroidal wrapping
-function applyLinkForces(creature: Creature, tick: number, dt: number, width: number, height: number): void {
+function addLinkForces(
+  creature: Creature, time: number, width: number, height: number,
+  accelerations: Acceleration[],
+): void {
   const efficiency = getEnergyEfficiency(creature);
 
   for (const link of creature.links) {
     const nodeA = creature.nodes[link.nodeA];
     const nodeB = creature.nodes[link.nodeB];
+    const accelerationA = accelerations[link.nodeA];
+    const accelerationB = accelerations[link.nodeB];
 
     if (!nodeA || !nodeB) continue;
 
@@ -112,7 +124,7 @@ function applyLinkForces(creature: Creature, tick: number, dt: number, width: nu
     // Calculate target length (rest length + actuation)
     let targetLength = link.restLength;
     if (efficiency > 0 && link.actuationAmp > 0) {
-      const phase = link.actuationPhase + tick * link.actuationFreq * 0.1;
+      const phase = link.actuationPhase + time * link.actuationFreq * 0.1;
       const wave = Math.sin(phase);
       targetLength = link.restLength * (1 + wave * link.actuationAmp * efficiency);
     }
@@ -141,16 +153,11 @@ function applyLinkForces(creature: Creature, tick: number, dt: number, width: nu
     const fx = (springForce + dampingForce) * nx;
     const fy = (springForce + dampingForce) * ny;
 
-    // Apply forces
-    nodeA.vx += fx / massA;
-    nodeA.vy += fy / massA;
-    nodeB.vx -= fx / massB;
-    nodeB.vy -= fy / massB;
-  }
-
-  // Deduct actuation energy cost
-  if (efficiency > 0) {
-    creature.energy -= getActuationCost(creature) * efficiency;
+    // Accumulate forces without changing velocities.
+    accelerationA.x += fx / massA;
+    accelerationA.y += fy / massA;
+    accelerationB.x -= fx / massB;
+    accelerationB.y -= fy / massB;
   }
 }
 
@@ -241,24 +248,33 @@ export function updateCreaturePhysics(
   world: World,
   dt: number
 ): void {
-  if (!creature.alive) return;
+  if (!creature.alive || dt === 0) return;
+  if (!Number.isFinite(dt) || dt < 0) {
+    throw new Error('Physics timestep must be finite and nonnegative');
+  }
 
-  applyLinkForces(creature, world.tick, dt, world.config.width, world.config.height);
   applySelfCollision(creature, world.config.width, world.config.height);
+  const accelerations = creature.nodes.map(() => ({ x: 0, y: 0 }));
+  addLinkForces(creature, world.time, world.config.width, world.config.height, accelerations);
 
-  // Apply drag to links (anisotropic - creates swimming thrust)
   for (const link of creature.links) {
     const nodeA = creature.nodes[link.nodeA];
     const nodeB = creature.nodes[link.nodeB];
     if (nodeA && nodeB) {
-      applyLinkDrag(nodeA, nodeB, world.config.viscosity, world.config.width, world.config.height);
+      addLinkDrag(
+        nodeA, nodeB, world.config.viscosity, world.config.width, world.config.height,
+        accelerations[link.nodeA], accelerations[link.nodeB],
+      );
     }
   }
 
-  // Apply drag to nodes (isotropic)
-  for (const node of creature.nodes) {
-    applyNodeDrag(node, world.config.viscosity);
-  }
+  creature.nodes.forEach((node, index) => {
+    const acceleration = accelerations[index];
+    addNodeDrag(node, world.config.viscosity, acceleration);
+    node.vx += acceleration.x * dt;
+    node.vy += acceleration.y * dt;
+  });
+  creature.energy -= getActuationCost(creature) * getEnergyEfficiency(creature) * dt;
 
   integrate(creature, dt);
   applyToroidalWrap(creature, world.config.width, world.config.height);

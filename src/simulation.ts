@@ -24,6 +24,7 @@ export function createWorld(config: Partial<WorldConfig> = {}): World {
     creatures: [],
     food: [],
     tick: 0,
+    time: 0,
     nextCreatureId: 0,
     nextFoodId: 0,
   };
@@ -187,6 +188,10 @@ function processDeaths(world: World): void {
 
 // Main simulation step
 export function step(world: World, collisionSystem: CollisionSystem, dt: number = 1): void {
+  if (!Number.isFinite(dt) || dt < 0) {
+    throw new Error('Simulation timestep must be finite and nonnegative');
+  }
+  if (dt === 0) return;
   world.tick++;
 
   // Spawn food
@@ -199,6 +204,7 @@ export function step(world: World, collisionSystem: CollisionSystem, dt: number 
 
   // Update physics
   updatePhysics(world, dt);
+  world.time += dt;
 
   // Update collision detection
   collisionSystem.sync(world);

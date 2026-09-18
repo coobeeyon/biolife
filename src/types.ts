@@ -89,6 +89,7 @@ export interface World {
   creatures: Creature[];
   food: Food[];
   tick: number;
+  time: number; // Elapsed physics time; independent of the number of steps.
   nextCreatureId: number;
   nextFoodId: number;
 }

@@ -1,7 +1,7 @@
 import { Creature, Link, Node, SegmentType } from './types';
 
 export const CANONICAL_SHORT_ARM_LENGTH = 45;
-export const CANONICAL_LONG_ARM_LENGTH = 75;
+export const CANONICAL_LONG_ARM_LENGTH = 85;
 export const CANONICAL_NARROW_HAND_SEPARATION = 20;
 export const CANONICAL_WIDE_HAND_SEPARATION = 70;
 export const CANONICAL_STROKE_PHASE_DURATION = 300;

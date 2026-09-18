@@ -122,3 +122,25 @@ test('gait mutation remains bounded even at extreme mutation strength', () => {
 
   assert.ok(observedGaits > 0);
 });
+
+test('actual asexual division carries the parent gait into the child runtime', () => {
+  const { createWorld, step, CollisionSystem } = require('../node_modules/.cache/biolife-tests/simulation-runtime.cjs');
+  const environment = createWorld({
+    foodSpawnRate: 0,
+    insolation: 0,
+    divisionEnergyThreshold: 100,
+    mutationRate: 0,
+  });
+  const original = structuredClone(inheritedGenome);
+  environment.creatures.push(createCreature(environment.nextCreatureId++, original, 0, 0, 150));
+  withRandom(() => 0.5, () => step(environment, new CollisionSystem(), 1));
+  assert.equal(environment.creatures.length, 2);
+  const [parent, child] = environment.creatures;
+  assert.deepEqual(child.genome, original);
+  assert.notEqual(child.genome[1].linkGaits, parent.genome[1].linkGaits);
+  assert.deepEqual(
+    child.links.map(({ actuationAmp, actuationFreq, actuationPhase }) => [actuationAmp, actuationFreq, actuationPhase]),
+    parent.links.map(({ actuationAmp, actuationFreq, actuationPhase }) => [actuationAmp, actuationFreq, actuationPhase]),
+  );
+  assert.equal(environment.time, 1);
+});

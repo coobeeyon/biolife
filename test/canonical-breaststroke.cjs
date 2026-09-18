@@ -59,7 +59,7 @@ function advanceStrokeCycle(simulation) {
   });
   applyCanonicalBreaststroke(
     simulation.subject,
-    simulation.environment.tick * simulation.dt,
+    simulation.environment.time,
     simulation.reverse,
   );
   const after = centerOfMass(simulation.subject);

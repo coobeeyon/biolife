@@ -43,7 +43,9 @@ Links are treated as rigid paddles:
 - **Rotational drag**: resists spinning
 - **Spring damping**: 0.5x critical damping to reduce jiggle
 
-Swimming works via scallop theorem - need 2+ degrees of freedom tracing a loop in configuration space. Random actuation phases create this naturally.
+The canonical non-reciprocal stroke has deterministic forward/reverse and refinement checks. This is a damped inertial toy model, not a Stokes-flow solver: the scallop theorem does not establish its correctness. Genome gaits are inherited, but selection for swimming has not been demonstrated.
+
+Spring and drag accelerations are accumulated from one pre-step state and scaled by elapsed time. `World.time` drives actuation independently of `World.tick`. Node velocities use a forward force update followed by position integration with the new velocities. The reference swimmer uses arm lengths 45–85 and hand separations 20–70. Its tests retain the >8-unit displacement requirement.
 
 ## Key Files
 
