@@ -9,7 +9,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html'),
-        swim: resolve(__dirname, 'swim.html'),
+        prototype: resolve(__dirname, 'prototype.html'),
       },
     },
   },
