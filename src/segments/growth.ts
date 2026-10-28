@@ -1,0 +1,385 @@
+// Growth: a body that builds itself from a seed in sunlight.
+//
+// The genome is a small continuous L-system. Each symbol describes one kind
+// of segment: how long and wide it grows, how strongly it photosynthesizes,
+// and which child segments sprout from its tip once it is nearly full grown.
+// Growth itself is continuous: a segment lengthens at a rate set by how much
+// energy it holds, and the discrete rewriting step (sprouting) fires when its
+// length crosses a threshold. This follows differential L-systems
+// (Prusinkiewicz, Hammel and Mjolsness, 1993).
+//
+// Energy is local. Each segment holds its own store, earns from sunlight in
+// proportion to its exposed area and photosynthetic capacity, pays upkeep for
+// its area, pays to build new length, and exchanges energy with the segment it
+// grew from by diffusion. A segment whose store goes negative dies, along with
+// everything that grew from it. Overlapping segments share the light falling
+// on the same patch of water, so crowded growth starves itself.
+//
+// Bodies have no muscles yet: joints are rigid at their genome angles. The
+// body still floats in the same syrup as the swimmers, so lengthening
+// segments push it around a little.
+
+import { Fluid, Pose, SYRUP, Segment, SegmentMotion, Shape, Vec, forceFreeVelocity, toWorld } from './swim-physics';
+
+export interface ChildGene {
+  symbol: number;
+  angle: number;                  // Radians, relative to the parent's direction
+}
+
+export interface SymbolGene {
+  name: string;
+  maxLength: number;
+  width: number;
+  photosynthesis: number;         // 0 (none) to 1 (full leaf)
+  growthRate: number;             // Length per second when well supplied
+  sproutAt: number;               // Fraction of maxLength at which children sprout
+  children: ChildGene[];
+}
+
+export interface GrowthGenome {
+  seed: number;                   // Symbol of the first segment
+  symbols: SymbolGene[];
+}
+
+export interface GrowthParams {
+  maintenance: number;            // Upkeep per unit area per second
+  photosynthesisUpkeep: number;   // Extra upkeep fraction per unit of photosynthesis
+  buildCost: number;              // Energy per unit area of new tissue
+  growthBudget: number;           // Largest share of its store a segment spends on growth per step
+  halfSaturation: number;         // Energy density at which growth runs at half speed
+  transport: number;              // Diffusion rate between joined segments
+  lightCell: number;              // Size of the patches that light is shared over
+  starvationDebt: number;         // Energy debt per unit area at which a segment dies
+  maxSegments: number;
+  seedEnergy: number;
+  seedLength: number;
+}
+
+export const DEFAULT_GROWTH: GrowthParams = {
+  maintenance: 0.25,
+  photosynthesisUpkeep: 0.6,
+  buildCost: 1.5,
+  growthBudget: 0.5,
+  halfSaturation: 0.5,
+  transport: 0.5,
+  lightCell: 0.1,
+  starvationDebt: 0.5,
+  maxSegments: 500,
+  seedEnergy: 1,
+  seedLength: 0.05,
+};
+
+// Sunlight in energy per unit area per second at a world position.
+export type Sunlight = (x: number, y: number) => number;
+
+export const uniformSun = (strength: number): Sunlight => () => strength;
+
+export interface Module {
+  symbol: number;
+  parent: number;                 // Index of the segment it grew from, or -1
+  angle: number;                  // Relative to the parent's direction
+  length: number;
+  energy: number;
+  sprouted: boolean;
+  alive: boolean;
+}
+
+export interface EnergyLedger {
+  seed: number;
+  income: number;
+  upkeep: number;
+  building: number;
+  lost: number;                   // Stored energy of segments that died
+}
+
+interface Placement {
+  base: Vec;
+  direction: number;
+}
+
+export class GrowingBody {
+  modules: Module[];
+  pose: Pose;
+  time = 0;
+  deaths = 0;
+  ledger: EnergyLedger;
+  lastIncome: number[] = [];
+
+  constructor(
+    readonly genome: GrowthGenome,
+    readonly sunlight: Sunlight,
+    readonly params: GrowthParams = DEFAULT_GROWTH,
+    pose: Pose = { x: 0, y: 0, heading: 0 },
+    readonly fluid: Fluid = SYRUP,
+  ) {
+    this.pose = { ...pose };
+    this.modules = [{
+      symbol: genome.seed,
+      parent: -1,
+      angle: 0,
+      length: params.seedLength,
+      energy: params.seedEnergy,
+      sprouted: false,
+      alive: true,
+    }];
+    this.ledger = { seed: params.seedEnergy, income: 0, upkeep: 0, building: 0, lost: 0 };
+  }
+
+  get alive(): boolean {
+    return this.modules[0].alive;
+  }
+
+  gene(module: Module): SymbolGene {
+    return this.genome.symbols[module.symbol];
+  }
+
+  area(module: Module): number {
+    return module.length * this.gene(module).width;
+  }
+
+  totalEnergy(): number {
+    return this.modules.reduce((sum, m) => sum + (m.alive ? m.energy : 0), 0);
+  }
+
+  livingCount(): number {
+    return this.modules.filter(m => m.alive).length;
+  }
+
+  // Base point and direction of every segment in the body frame. Parents
+  // always precede their children in the module list.
+  private placements(): Placement[] {
+    const placed: Placement[] = [];
+    this.modules.forEach((module, index) => {
+      if (module.parent < 0) {
+        placed[index] = { base: { x: 0, y: 0 }, direction: module.angle };
+        return;
+      }
+      const parent = placed[module.parent];
+      const parentModule = this.modules[module.parent];
+      placed[index] = {
+        base: {
+          x: parent.base.x + Math.cos(parent.direction) * parentModule.length,
+          y: parent.base.y + Math.sin(parent.direction) * parentModule.length,
+        },
+        direction: parent.direction + module.angle,
+      };
+    });
+    return placed;
+  }
+
+  private bodySegments(placed: Placement[], includeDead = false): { indices: number[]; shape: Shape } {
+    const indices: number[] = [];
+    const shape: Shape = [];
+    this.modules.forEach((module, index) => {
+      if (!module.alive && !includeDead) {
+        return;
+      }
+      const { base, direction } = placed[index];
+      indices.push(index);
+      shape.push({
+        a: base,
+        b: { x: base.x + Math.cos(direction) * module.length, y: base.y + Math.sin(direction) * module.length },
+      });
+    });
+    return { indices, shape };
+  }
+
+  // Segments in world coordinates, with their module indices. Dead segments
+  // are included only on request, for drawing.
+  worldSegments(includeDead = false): { index: number; segment: Segment }[] {
+    const { indices, shape } = this.bodySegments(this.placements(), includeDead);
+    return shape.map((segment, i) => ({
+      index: indices[i],
+      segment: { a: toWorld(segment.a, this.pose), b: toWorld(segment.b, this.pose) },
+    }));
+  }
+
+  step(dt: number): void {
+    if (!this.alive) {
+      return;
+    }
+    const p = this.params;
+    const count = this.modules.length;
+    const area = this.modules.map(m => this.area(m));
+
+    // 1. Sunlight, shared between segments that cover the same patch.
+    const income = absorbedLight(this.worldSegments(), this.modules.map(m => this.gene(m).width), this.sunlight, p.lightCell);
+    this.lastIncome = this.modules.map((m, i) => (m.alive ? (income.get(i) ?? 0) * this.gene(m).photosynthesis : 0));
+    this.modules.forEach((m, i) => {
+      if (m.alive) {
+        m.energy += this.lastIncome[i] * dt;
+        this.ledger.income += this.lastIncome[i] * dt;
+      }
+    });
+
+    // 2. Diffusion between each segment and the one it grew from. Fluxes come
+    // from the start-of-step state so the result does not depend on order.
+    const floorArea = (i: number) => Math.max(area[i], 0.05 * this.gene(this.modules[i]).width);
+    const density = this.modules.map((m, i) => m.energy / floorArea(i));
+    const flux = new Array(count).fill(0);
+    this.modules.forEach((m, i) => {
+      if (!m.alive || m.parent < 0) {
+        return;
+      }
+      const j = m.parent;
+      const flow = p.transport * Math.min(floorArea(i), floorArea(j)) * (density[j] - density[i]) * dt;
+      flux[j] -= flow;
+      flux[i] += flow;
+    });
+    this.modules.forEach((m, i) => {
+      m.energy += flux[i];
+    });
+
+    // 3. Upkeep, then 4. growth paid from what is left.
+    const growth = new Array(count).fill(0);
+    this.modules.forEach((m, i) => {
+      if (!m.alive) {
+        return;
+      }
+      const gene = this.gene(m);
+      const upkeep = p.maintenance * area[i] * (1 + p.photosynthesisUpkeep * gene.photosynthesis) * dt;
+      m.energy -= upkeep;
+      this.ledger.upkeep += upkeep;
+
+      if (m.length < gene.maxLength && m.energy > 0) {
+        const supply = Math.max(m.energy / floorArea(i), 0);
+        let dl = Math.min(gene.growthRate * (supply / (supply + p.halfSaturation)) * dt, gene.maxLength - m.length);
+        const affordable = (p.growthBudget * m.energy) / (p.buildCost * gene.width);
+        dl = Math.min(dl, affordable);
+        const cost = p.buildCost * gene.width * dl;
+        m.length += dl;
+        m.energy -= cost;
+        this.ledger.building += cost;
+        growth[i] = dl / dt;
+      }
+    });
+
+    // 5. Sprouting: the discrete rewriting step.
+    const sproutCount = this.modules.length;
+    for (let i = 0; i < sproutCount; i++) {
+      const m = this.modules[i];
+      const gene = this.gene(m);
+      if (!m.alive || m.sprouted || m.length < gene.sproutAt * gene.maxLength) {
+        continue;
+      }
+      m.sprouted = true;
+      for (const child of gene.children) {
+        if (this.livingCount() >= p.maxSegments) {
+          break;
+        }
+        this.modules.push({ symbol: child.symbol, parent: i, angle: child.angle, length: 0, energy: 0, sprouted: false, alive: true });
+        growth.push(0);
+      }
+    }
+
+    // 6. Starvation: a segment whose energy debt grows too deep for its size
+    // dies, with everything grown from it. Shallow debt is survivable, so a
+    // young segment can be refilled by the segment it grew from.
+    for (let i = 0; i < this.modules.length; i++) {
+      const m = this.modules[i];
+      const parentDead = m.parent >= 0 && !this.modules[m.parent].alive;
+      const debtLimit = -p.starvationDebt * floorArea(i);
+      if (m.alive && (m.energy < debtLimit || parentDead)) {
+        m.alive = false;
+        this.deaths++;
+        this.ledger.lost += m.energy;
+        m.energy = 0;
+      }
+    }
+
+    // 7. Lengthening segments push on the fluid; move the whole body so it
+    // stays force-free.
+    this.drift(growth, dt);
+    this.time += dt;
+  }
+
+  private drift(growth: number[], dt: number): void {
+    const placed = this.placements();
+    const { indices, shape } = this.bodySegments(placed);
+    if (shape.length === 0) {
+      return;
+    }
+    // A segment growing at its tip carries everything downstream with it.
+    const tipVelocity: Vec[] = [];
+    const baseVelocity: Vec[] = [];
+    this.modules.forEach((m, i) => {
+      const base = m.parent < 0 ? { x: 0, y: 0 } : tipVelocity[m.parent];
+      const rate = m.alive ? growth[i] : 0;
+      baseVelocity[i] = base;
+      tipVelocity[i] = {
+        x: base.x + Math.cos(placed[i].direction) * rate,
+        y: base.y + Math.sin(placed[i].direction) * rate,
+      };
+    });
+    const motion: SegmentMotion[] = indices.map(i => ({ a: baseVelocity[i], b: tipVelocity[i] }));
+    const v = forceFreeVelocity(shape, motion, this.fluid);
+    const c = Math.cos(this.pose.heading);
+    const s = Math.sin(this.pose.heading);
+    this.pose.x += (c * v.vx - s * v.vy) * dt;
+    this.pose.y += (s * v.vx + c * v.vy) * dt;
+    this.pose.heading += v.omega * dt;
+  }
+}
+
+// Light absorbed by each segment (before photosynthetic efficiency), keyed by
+// module index. Each segment's footprint is sampled into small square
+// patches. Where k different segments cover the same patch, each receives
+// 1/k of the sunlight on its own sampled area there. A lone segment
+// therefore absorbs exactly the light on its area, and stacked segments
+// split it evenly.
+export function absorbedLight(
+  segments: { index: number; segment: Segment }[],
+  widths: number[],
+  sunlight: Sunlight,
+  cell: number,
+): Map<number, number> {
+  const footprints: { index: number; patches: Map<number, { area: number; x: number; y: number }> }[] = [];
+  const occupants = new Map<number, number>();
+
+  for (const { index, segment } of segments) {
+    const length = Math.hypot(segment.b.x - segment.a.x, segment.b.y - segment.a.y);
+    if (length === 0) {
+      continue;
+    }
+    // Sample the whole footprint, along the length and across the width, so
+    // shade falls where the segment actually is.
+    const width = widths[index];
+    const along = Math.max(1, Math.ceil(length / (cell / 2)));
+    const across = Math.max(1, Math.ceil(width / (cell / 2)));
+    const sampleArea = (length * width) / (along * across);
+    const tx = (segment.b.x - segment.a.x) / length;
+    const ty = (segment.b.y - segment.a.y) / length;
+    const patches = new Map<number, { area: number; x: number; y: number }>();
+    for (let k = 0; k < along; k++) {
+      const s = (k + 0.5) / along;
+      for (let w = 0; w < across; w++) {
+        const offset = ((w + 0.5) / across - 0.5) * width;
+        const x = segment.a.x + (segment.b.x - segment.a.x) * s - ty * offset;
+        const y = segment.a.y + (segment.b.y - segment.a.y) * s + tx * offset;
+        const i = Math.floor(x / cell);
+        const j = Math.floor(y / cell);
+        const key = (i + 1e5) * 2e5 + (j + 1e5);
+        const patch = patches.get(key);
+        if (patch) {
+          patch.area += sampleArea;
+        } else {
+          patches.set(key, { area: sampleArea, x: (i + 0.5) * cell, y: (j + 0.5) * cell });
+        }
+      }
+    }
+    for (const key of patches.keys()) {
+      occupants.set(key, (occupants.get(key) ?? 0) + 1);
+    }
+    footprints.push({ index, patches });
+  }
+
+  const absorbed = new Map<number, number>();
+  for (const { index, patches } of footprints) {
+    let total = 0;
+    for (const [key, patch] of patches) {
+      total += (patch.area * sunlight(patch.x, patch.y)) / occupants.get(key)!;
+    }
+    absorbed.set(index, (absorbed.get(index) ?? 0) + total);
+  }
+  return absorbed;
+}

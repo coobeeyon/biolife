@@ -1,0 +1,113 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const {
+  DEFAULT_GROWTH,
+  GrowingBody,
+  absorbedLight,
+  uniformSun,
+} = require('../node_modules/.cache/biolife-tests/segments/growth.js');
+const { BUSH, FERN, PALE_BUSH, ROSETTE } = require('../node_modules/.cache/biolife-tests/segments/plants.js');
+
+const DT = 0.1;
+
+function grow(genome, seconds, sun = uniformSun(1), params = DEFAULT_GROWTH) {
+  const body = new GrowingBody(genome, sun, params);
+  for (let t = 0; t < seconds; t += DT) {
+    body.step(DT);
+  }
+  return body;
+}
+
+function balance(body) {
+  const l = body.ledger;
+  return l.seed + l.income - l.upkeep - l.building - l.lost - body.totalEnergy();
+}
+
+test('energy is conserved: stores equal seed plus sunlight minus upkeep, building, and losses', () => {
+  for (const genome of [FERN, BUSH, ROSETTE, PALE_BUSH]) {
+    const body = grow(genome, 300);
+    const scale = body.ledger.seed + body.ledger.income;
+    assert.ok(Math.abs(balance(body)) < 1e-9 * scale, `imbalance ${balance(body)} of ${scale}`);
+  }
+});
+
+test('a leaf alone absorbs the sunlight on its area; stacked leaves share it; separate leaves do not', () => {
+  const widths = [0.4, 0.4];
+  const leaf = (y) => ({ a: { x: 0.05, y }, b: { x: 1.05, y } });
+  const alone = absorbedLight([{ index: 0, segment: leaf(0.3) }], widths, uniformSun(2), 0.2);
+  assert.ok(Math.abs(alone.get(0) - 2 * 0.4) < 1e-9, `alone ${alone.get(0)}`);
+
+  const stacked = absorbedLight([{ index: 0, segment: leaf(0.3) }, { index: 1, segment: leaf(0.3) }], widths, uniformSun(2), 0.2);
+  assert.ok(Math.abs(stacked.get(0) - 0.4) < 1e-9 && Math.abs(stacked.get(1) - 0.4) < 1e-9);
+
+  const apart = absorbedLight([{ index: 0, segment: leaf(0.3) }, { index: 1, segment: leaf(3.3) }], widths, uniformSun(2), 0.2);
+  assert.ok(Math.abs(apart.get(0) - 0.8) < 1e-9 && Math.abs(apart.get(1) - 0.8) < 1e-9);
+});
+
+test('the rosette grows its stalk, six leaf stalks, and six leaves to full size, then stops and banks energy', () => {
+  const body = grow(ROSETTE, 300);
+  assert.equal(body.livingCount(), 13);
+  assert.equal(body.deaths, 0);
+  for (const m of body.modules) {
+    assert.ok(Math.abs(m.length - body.gene(m).maxLength) < 1e-9);
+  }
+  const before = body.totalEnergy();
+  for (let i = 0; i < 100; i++) {
+    body.step(DT);
+  }
+  assert.equal(body.livingCount(), 13);
+  assert.ok(body.totalEnergy() > before + 10, 'surplus accumulates once growth stops');
+});
+
+test('a symmetric genome grows a mirror-symmetric body that does not turn', () => {
+  const body = grow(ROSETTE, 300);
+  assert.ok(Math.abs(body.pose.y) < 1e-9 && Math.abs(body.pose.heading) < 1e-9, `${body.pose.y}, ${body.pose.heading}`);
+  // Modules 1-6 are the leaf stalks in angle order; 7-12 their leaves.
+  const m = body.modules;
+  for (const [left, right] of [[1, 6], [2, 5], [3, 4], [7, 12], [8, 11], [9, 10]]) {
+    const [a, b] = [m[left], m[right]];
+    assert.ok(a.alive && b.alive);
+    assert.ok(Math.abs(a.energy - b.energy) < 1e-6 * Math.max(1, a.energy), `${left}: ${a.energy} vs ${right}: ${b.energy}`);
+  }
+});
+
+test('a seed in darkness spends its reserve on one round of growth, then starves', () => {
+  const body = grow(BUSH, 60, uniformSun(0));
+  assert.equal(body.alive, false);
+  assert.ok(body.modules.length <= 3, `${body.modules.length} segments`);
+  assert.equal(body.ledger.income, 0);
+});
+
+test('barely photosynthetic tissue cannot pay its upkeep, but the same bush in green survives', () => {
+  assert.equal(grow(PALE_BUSH, 120).alive, false);
+  const bush = grow(BUSH, 120);
+  assert.equal(bush.alive, true);
+  assert.ok(bush.livingCount() > 30);
+});
+
+test('a forking bush shades itself and sheds starved branches while it keeps growing', () => {
+  const body = grow(BUSH, 150);
+  assert.ok(body.alive);
+  assert.ok(body.deaths > 0, 'some shaded branches die');
+  assert.ok(body.livingCount() > 100);
+});
+
+test('the fern keeps extending its stem and adding leaves', () => {
+  const early = grow(FERN, 100).livingCount();
+  const later = grow(FERN, 300).livingCount();
+  assert.ok(later > early + 10, `${early} then ${later}`);
+});
+
+test('growth is deterministic', () => {
+  const first = grow(BUSH, 100);
+  const second = grow(BUSH, 100);
+  assert.deepEqual(first.modules, second.modules);
+  assert.deepEqual(first.pose, second.pose);
+});
+
+test('growing pushes on the water, so the body drifts a little but stays put overall', () => {
+  const body = grow(FERN, 200);
+  const moved = Math.hypot(body.pose.x, body.pose.y);
+  assert.ok(moved > 0.01 && moved < 2, `moved ${moved}`);
+});

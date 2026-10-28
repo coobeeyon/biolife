@@ -22,6 +22,20 @@ The view is zoomed in, plays the validated fixed-step simulation at 4x wall
 clock speed, and reports the current stroke phase and forward distance. Add
 `&reverse=1` to run the same shape loop backward.
 
+## Stage 2: seeds grow in the sun
+
+The root page (`http://localhost:5181/`) grows four hand-written genomes from
+a single seed segment. A genome is a small continuous L-system
+(`src/segments/growth.ts`): each symbol says how long and wide a segment
+grows, how strongly it photosynthesizes, and which children sprout from its
+tip when it is full grown. Each segment keeps its own energy: it earns from
+sunlight on its area, pays upkeep and building costs, and exchanges energy
+with the segment it grew from. Where k segments overlap, each gets 1/k of the
+light, so crowded growth starves. A segment whose energy debt grows too deep
+dies with everything grown from it. `test/growth.test.cjs` checks energy
+conservation, light sharing, finite and unbounded growth, symmetry,
+starvation in the dark, and determinism.
+
 ## Stage 1: segments swim
 
 The redesign starts from rigid segments joined by hinges, swimming in syrup
@@ -29,7 +43,7 @@ The redesign starts from rigid segments joined by hinges, swimming in syrup
 hard-coded Stage 1 swimmers, run `npm run dev` and open:
 
 ```text
-http://localhost:5181/
+http://localhost:5181/swim.html
 ```
 
 - **Frog legs**: tuck, kick out, sweep together. Swims forward.

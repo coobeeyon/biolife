@@ -73,11 +73,25 @@ function lerp(a: Vec, b: Vec, s: number): Vec {
   return { x: a.x + (b.x - a.x) * s, y: a.y + (b.y - a.y) * s };
 }
 
-function quadraturePoints(swimmer: Swimmer, time: number): QuadraturePoint[] {
+// Body-frame velocities of a segment's two endpoints due to shape change.
+export interface SegmentMotion {
+  a: Vec;
+  b: Vec;
+}
+
+// Shape velocity of a swimmer whose stroke is a function of time, by central
+// difference.
+function strokeMotion(swimmer: Swimmer, time: number): SegmentMotion[] {
   const h = swimmer.period * 1e-6;
-  const now = swimmer.shapeAt(time);
   const before = swimmer.shapeAt(time - h);
   const after = swimmer.shapeAt(time + h);
+  return before.map((segment, index) => ({
+    a: { x: (after[index].a.x - segment.a.x) / (2 * h), y: (after[index].a.y - segment.a.y) / (2 * h) },
+    b: { x: (after[index].b.x - segment.b.x) / (2 * h), y: (after[index].b.y - segment.b.y) / (2 * h) },
+  }));
+}
+
+function quadraturePoints(now: Shape, motion: SegmentMotion[]): QuadraturePoint[] {
   const points: QuadraturePoint[] = [];
 
   now.forEach((segment, index) => {
@@ -90,12 +104,9 @@ function quadraturePoints(swimmer: Swimmer, time: number): QuadraturePoint[] {
     const t = { x: dx / length, y: dy / length };
 
     for (const { s, w } of GAUSS_POINTS) {
-      const r = lerp(segment.a, segment.b, s);
-      const p0 = lerp(before[index].a, before[index].b, s);
-      const p1 = lerp(after[index].a, after[index].b, s);
       points.push({
-        r,
-        u: { x: (p1.x - p0.x) / (2 * h), y: (p1.y - p0.y) / (2 * h) },
+        r: lerp(segment.a, segment.b, s),
+        u: lerp(motion[index].a, motion[index].b, s),
         t,
         weight: w * length,
       });
@@ -165,7 +176,16 @@ function solve3(m: number[][], rhs: number[]): number[] {
 
 // Rigid-body velocity that makes the swimmer force-free and torque-free.
 export function bodyVelocity(swimmer: Swimmer, time: number, fluid: Fluid = SYRUP): BodyVelocity {
-  const points = quadraturePoints(swimmer, time);
+  return forceFreeVelocity(swimmer.shapeAt(time), strokeMotion(swimmer, time), fluid);
+}
+
+// Same, for any body given its current shape and how fast each segment's
+// endpoints are moving in the body frame.
+export function forceFreeVelocity(shape: Shape, motion: SegmentMotion[], fluid: Fluid = SYRUP): BodyVelocity {
+  const points = quadraturePoints(shape, motion);
+  if (points.length === 0) {
+    return { vx: 0, vy: 0, omega: 0, power: 0 };
+  }
 
   // Drag is linear in velocity: wrench = A * [vx, vy, omega] + b.
   const columns = [
@@ -190,7 +210,8 @@ export function bodyVelocity(swimmer: Swimmer, time: number, fluid: Fluid = SYRU
 // Residual force and torque after solving; should be zero up to rounding.
 export function residualWrench(swimmer: Swimmer, time: number, fluid: Fluid = SYRUP): [number, number, number] {
   const velocity = bodyVelocity(swimmer, time, fluid);
-  return wrench(quadraturePoints(swimmer, time), fluid, velocity.vx, velocity.vy, velocity.omega, true);
+  const points = quadraturePoints(swimmer.shapeAt(time), strokeMotion(swimmer, time));
+  return wrench(points, fluid, velocity.vx, velocity.vy, velocity.omega, true);
 }
 
 export function toWorld(point: Vec, pose: Pose): Vec {
