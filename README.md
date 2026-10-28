@@ -21,6 +21,27 @@ The view is zoomed in, plays the validated fixed-step simulation at 4x wall
 clock speed, and reports the current stroke phase and forward distance. Add
 `&reverse=1` to run the same shape loop backward.
 
+## Stage 1: segments swim
+
+The redesign starts from rigid segments joined by hinges, swimming in syrup
+(see the staged development plan in the project wiki). To watch the three
+hard-coded Stage 1 swimmers, run `npm run dev` and open:
+
+```text
+http://localhost:5173/swim.html
+```
+
+- **Frog legs**: tuck, kick out, sweep together. Swims forward.
+- **Three segments** (Purcell's swimmer): two hinges moving out of step. Swims forward.
+- **Single hinge**: a fast flick and a slow return. Rocks back and forth but goes nowhere.
+
+The physics (`src/segments/swim-physics.ts`) uses resistive force theory with
+no inertia: each segment drags twice as hard broadside as lengthwise, and the
+swimmer moves so that total force and torque stay zero. `test/segments.test.cjs`
+checks force balance, zero net travel for the single hinge at any timing,
+steady forward travel, reversal, timestep convergence, and that distance per
+stroke does not depend on stroke speed.
+
 ## Overview
 
 Creatures are built from:

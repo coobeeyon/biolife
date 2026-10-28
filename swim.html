@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BioLife — segments swim</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0b1118; color: #d8e2ec; font-family: system-ui, sans-serif; }
+    header { padding: 12px 16px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+    header h1 { font-size: 16px; font-weight: 600; }
+    header p { font-size: 13px; color: #8a9bb0; }
+    .controls { display: flex; gap: 8px; align-items: center; font-size: 13px; margin-left: auto; }
+    button, select { background: #1c2733; color: #d8e2ec; border: 1px solid #33475c; border-radius: 4px; padding: 4px 10px; font: inherit; }
+    canvas { display: block; width: 100%; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Stage 1 — segments swim</h1>
+    <p>Rigid segments in syrup (no inertia). Strokes are hard-coded. Grid squares are 1 unit.</p>
+    <div class="controls">
+      <button id="play">Pause</button>
+      <label>Speed <select id="speed">
+        <option value="1">1×</option>
+        <option value="4" selected>4×</option>
+        <option value="16">16×</option>
+      </select></label>
+      <label><input type="checkbox" id="reverse"> Reverse strokes</label>
+      <button id="reset">Reset</button>
+    </div>
+  </header>
+  <canvas id="lanes"></canvas>
+  <script type="module" src="/src/segments/swim-demo.ts"></script>
+</body>
+</html>
