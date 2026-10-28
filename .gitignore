@@ -1,3 +1,7 @@
 node_modules/
 dist/
 .vite/
+
+# Recorded demo videos
+*.webm
+*.mp4

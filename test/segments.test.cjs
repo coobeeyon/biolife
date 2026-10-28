@@ -113,3 +113,39 @@ test('the frog stays exactly on its centerline', () => {
     assert.ok(Math.abs(result.yaw) < 1e-12, `yaw ${result.yaw}`);
   }
 });
+
+// Reference values from an independent world-frame implementation using
+// closed-form segment integrals and exact joint rates (review, 2026-10-28).
+// They catch formula errors that the self-consistency checks above cannot.
+test('per-stroke travel matches an independent implementation', () => {
+  const purcell = cycles(createPurcell(), 1)[0];
+  assert.ok(Math.abs(purcell.forward - 0.148497) < 1e-5, `purcell forward ${purcell.forward}`);
+  assert.ok(Math.abs(purcell.lateral - 0.040201) < 1e-5, `purcell lateral ${purcell.lateral}`);
+  assert.ok(Math.abs(purcell.dissipated - 1.86343) < 1e-4, `purcell energy ${purcell.dissipated}`);
+
+  const frog = cycles(createFrog(), 1)[0];
+  assert.ok(Math.abs(frog.forward - 0.142213) < 1e-5, `frog forward ${frog.forward}`);
+  assert.ok(Math.abs(frog.dissipated - 10.9409) < 1e-3, `frog energy ${frog.dissipated}`);
+});
+
+test('a rod whose shape slides or spins is carried back exactly, without dissipation', () => {
+  const rod = (time) => [{ a: { x: -0.5 + 0.3 * time, y: 0.2 * time }, b: { x: 0.5 + 0.3 * time, y: 0.2 * time } }];
+  const sliding = { name: 'sliding rod', period: 1, bodyLength: 1, shapeAt: rod };
+  const slide = bodyVelocity(sliding, 0.5);
+  assert.ok(Math.abs(slide.vx + 0.3) < 1e-6 && Math.abs(slide.vy + 0.2) < 1e-6, `${slide.vx}, ${slide.vy}`);
+  assert.ok(Math.abs(slide.omega) < 1e-9 && Math.abs(slide.power) < 1e-9);
+
+  const spinning = {
+    name: 'spinning rod',
+    period: 1,
+    bodyLength: 1,
+    shapeAt: (time) => {
+      const c = Math.cos(0.4 * time);
+      const s = Math.sin(0.4 * time);
+      return [{ a: { x: -0.5 * c, y: -0.5 * s }, b: { x: 0.5 * c, y: 0.5 * s } }];
+    },
+  };
+  const spin = bodyVelocity(spinning, 0.5);
+  assert.ok(Math.abs(spin.omega + 0.4) < 1e-6, `${spin.omega}`);
+  assert.ok(Math.abs(spin.power) < 1e-9);
+});

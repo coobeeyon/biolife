@@ -128,7 +128,10 @@ function drawLane(lane: Lane, index: number, width: number): void {
   const centerY = top + LANE_HEIGHT / 2 + 10;
   const widthUnits = width / PIXELS_PER_UNIT;
   const pose = lane.simulation.pose;
-  const cameraX = Math.max(0, pose.x - widthUnits * 0.7);
+  // Follow the swimmer in whichever direction it travels.
+  const ahead = pose.x - widthUnits * 0.7;
+  const behind = pose.x - 3;
+  const cameraX = ahead > 0 ? ahead : Math.min(0, behind);
   const toScreen = (p: Vec) => ({
     x: (p.x - cameraX) * PIXELS_PER_UNIT,
     y: centerY - p.y * PIXELS_PER_UNIT,

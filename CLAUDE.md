@@ -6,7 +6,17 @@ This file provides context for continuing development with Claude Code.
 
 2D artificial life simulation with soft-bodied creatures swimming in viscous fluid. Creatures evolve through natural selection - those that gather more energy reproduce more.
 
-## Current State
+## Redesign in progress
+
+BioLife is being rebuilt in gated stages (see the project wiki pages
+`biolife-design-discovery.md` and `biolife-dev-plan.md`): rigid segments
+joined by hinges, swimming in an overdamped fluid, with growth, node brains,
+and ecology to follow. Stage 1 lives in `src/segments/` and is the root page
+(`index.html`); its tests are `test/segments.test.cjs`. The original
+spring-based prototype below is now at `prototype.html` and is kept for
+reference only.
+
+## Current State (original prototype)
 
 Working simulation with:
 - Anisotropic drag physics (swimming works)
