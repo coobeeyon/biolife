@@ -9,12 +9,12 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173 in your browser.
+Open http://localhost:5181 in your browser.
 
 To watch the validated swimmer by itself, open:
 
 ```text
-http://localhost:5173/?demo=breaststroke
+http://localhost:5181/?demo=breaststroke
 ```
 
 The view is zoomed in, plays the validated fixed-step simulation at 4x wall
@@ -28,7 +28,7 @@ The redesign starts from rigid segments joined by hinges, swimming in syrup
 hard-coded Stage 1 swimmers, run `npm run dev` and open:
 
 ```text
-http://localhost:5173/swim.html
+http://localhost:5181/swim.html
 ```
 
 - **Frog legs**: tuck, kick out, sweep together. Swims forward.

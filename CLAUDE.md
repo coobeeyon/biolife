@@ -63,6 +63,6 @@ With default params:
 ## Running
 
 ```bash
-npm run dev    # Development server at localhost:5173
+npm run dev    # Development server at localhost:5181
 npm run build  # Production build
 ```

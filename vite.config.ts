@@ -2,6 +2,9 @@ import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
+  // Port 5173 is often taken by other projects on this machine; fail loudly
+  // instead of silently moving to another port.
+  server: { port: 5181, strictPort: true },
   build: {
     rollupOptions: {
       input: {
