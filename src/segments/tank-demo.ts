@@ -1,27 +1,17 @@
-// Stage 3 demo: a tank of creatures. Each grows from a seed, and any muscles
-// in its genome bend its joints, so it may swim. Creatures share the water
-// but do not yet interact: no shading between creatures and no collisions.
+// Stage 4 demo: a tank of creatures that grow, swim, shade each other, and
+// bud mutated seeds from their tips.
 
-import { DEFAULT_GROWTH, EnergyLedger, GrowingBody, GrowthGenome } from './growth';
-import { HAND_TUNED_SWIMMER, describeGenome, randomGenome, seededRandom } from './plants';
+import { EnergyLedger, GrowingBody } from './growth';
+import { HAND_TUNED_SWIMMER, describeGenome, randomGenome } from './plants';
 import { Vec } from './swim-physics';
+import { DEFAULT_TANK, Tank, TankCreature } from './tank';
 
 const DT = 0.1;
 const HEIGHT = 720;
-const TANK = { width: 48, height: 28 };   // World units; edges wrap around
+const TANK = { width: DEFAULT_TANK.width, height: DEFAULT_TANK.height };
 const CREATURES = 20;
-const MAX_SEGMENTS = 150;                 // Per creature, to keep the tank fast
 const MAX_TICKS_PER_FRAME = 20;
 const MAX_TRAIL = 1500;
-
-interface Creature {
-  label: string;
-  genome: GrowthGenome;
-  body: GrowingBody;
-  trail: Vec[];
-  travelled: number;                      // Total path length of its centre
-  lastCentre: Vec | null;
-}
 
 const canvas = document.getElementById('tank') as HTMLCanvasElement;
 const context = canvas.getContext('2d')!;
@@ -39,9 +29,10 @@ const params = new URLSearchParams(window.location.search);
 let batch = params.has('single') ? 0 : Number(params.get('batch')) || 1;
 
 let sun = Number(sunSlider.value);
-let creatures: Creature[] = [];
-let selected = 0;
-let time = 0;
+let tank: Tank;
+let trails = new Map<number, Vec[]>();
+let travelled = new Map<number, number>();
+let selectedId = 0;
 let pendingTicks = 0;
 let playing = true;
 let lastFrame = performance.now();
@@ -54,33 +45,26 @@ function wrap(value: number, size: number): number {
 }
 
 function reset(): void {
-  const random = seededRandom(batch * 7919 + 17);
-  const specs: { label: string; genome: GrowthGenome }[] = batch === 0
-    ? [{ label: 'Hand-tuned swimmer', genome: HAND_TUNED_SWIMMER }]
-    : Array.from({ length: CREATURES }, (_, k) => {
-      const seed = batch * 100 + k + 1;
-      return { label: `#${seed}`, genome: randomGenome(seed, { muscles: true }) };
-    });
-  creatures = specs.map((spec, k) => {
-    // Spread seeds over a grid with a little jitter and random headings.
-    const columns = 5;
-    const rows = Math.ceil(specs.length / columns);
-    const x = specs.length === 1 ? TANK.width / 2 : ((k % columns) + 0.5 + (random() - 0.5) * 0.4) * (TANK.width / columns);
-    const y = specs.length === 1 ? TANK.height / 2 : (Math.floor(k / columns) + 0.5 + (random() - 0.5) * 0.4) * (TANK.height / rows);
-    const body = new GrowingBody(spec.genome, () => sun, { ...DEFAULT_GROWTH, maxSegments: MAX_SEGMENTS }, {
-      x,
-      y,
-      heading: specs.length === 1 ? 0 : random() * Math.PI * 2,
-    });
-    return { ...spec, body, trail: [], travelled: 0, lastCentre: null };
-  });
-  selected = 0;
-  time = 0;
+  const founders = batch === 0
+    ? [HAND_TUNED_SWIMMER]
+    : Array.from({ length: CREATURES }, (_, k) => randomGenome(batch * 100 + k + 1, { muscles: true }));
+  tank = new Tank(founders, () => sun, DEFAULT_TANK, batch + 1);
+  trails = new Map();
+  travelled = new Map();
+  selectedId = tank.creatures[0].id;
   pendingTicks = 0;
   rates = { income: 0, upkeep: 0, building: 0, muscle: 0 };
-  lastLedger = { ...creatures[0].body.ledger };
+  lastLedger = { ...tank.creatures[0].body.ledger };
   lastRateTime = 0;
   history.replaceState(null, '', batch === 0 ? '?single' : `?batch=${batch}`);
+}
+
+function selectedCreature(): TankCreature {
+  return tank.creatures.find(c => c.id === selectedId) ?? tank.creatures[0];
+}
+
+function label(creature: TankCreature): string {
+  return creature.parent < 0 ? `founder ${creature.id}` : `${creature.id} (gen ${creature.generation}, child of ${creature.parent})`;
 }
 
 function resize(): void {
@@ -109,36 +93,29 @@ function advance(seconds: number): void {
   pendingTicks = Math.min(pendingTicks + (seconds * Number(speedSelect.value)) / DT, MAX_TICKS_PER_FRAME);
   while (pendingTicks >= 1) {
     pendingTicks -= 1;
-    time += DT;
-    for (const creature of creatures) {
-      const body = creature.body;
-      body.step(DT);
-      if (!body.alive) {
+    tank.step(DT);
+    for (const creature of tank.living()) {
+      const c = centre(creature.body);
+      if (!c) {
         continue;
       }
-      // Keep the creature's root inside the tank; edges wrap around.
-      const before = { x: body.pose.x, y: body.pose.y };
-      body.pose.x = wrap(body.pose.x, TANK.width);
-      body.pose.y = wrap(body.pose.y, TANK.height);
-      const wrapped = before.x !== body.pose.x || before.y !== body.pose.y;
-      const c = centre(body);
-      if (c) {
-        if (creature.lastCentre && !wrapped) {
-          creature.travelled += Math.hypot(c.x - creature.lastCentre.x, c.y - creature.lastCentre.y);
-        }
-        creature.lastCentre = c;
-        if (wrapped) {
-          creature.trail = [];
-        }
-        creature.trail.push(c);
-        if (creature.trail.length > MAX_TRAIL) {
-          creature.trail.shift();
-        }
+      const trail = trails.get(creature.id) ?? [];
+      const last = trail[trail.length - 1];
+      // Edges wrap; start a fresh trail rather than draw across the tank.
+      if (last && Math.hypot(c.x - last.x, c.y - last.y) > 5) {
+        trail.length = 0;
+      } else if (last) {
+        travelled.set(creature.id, (travelled.get(creature.id) ?? 0) + Math.hypot(c.x - last.x, c.y - last.y));
       }
+      trail.push(c);
+      if (trail.length > MAX_TRAIL) {
+        trail.shift();
+      }
+      trails.set(creature.id, trail);
     }
   }
 
-  const body = creatures[selected].body;
+  const body = selectedCreature().body;
   if (!body.alive || !lastLedger) {
     rates = { income: 0, upkeep: 0, building: 0, muscle: 0 };
     return;
@@ -168,28 +145,30 @@ function tissueColor(photosynthesis: number, density: number): string {
   return `rgb(${r.toFixed(0)}, ${g.toFixed(0)}, ${b.toFixed(0)})`;
 }
 
-// Fixed view of the whole tank, or a closer view for a single creature.
+// Fixed view of the whole tank, or a closer view following a lone creature.
+function single(): boolean {
+  return batch === 0 && tank.creatures.length === 1;
+}
+
 function view(width: number) {
   const tankTop = 20;
   const tankHeight = HEIGHT - 90;
-  const scale = creatures.length === 1 ? 90 : Math.min((width - 20) / TANK.width, tankHeight / TANK.height);
+  const scale = single() ? 90 : Math.min((width - 20) / TANK.width, tankHeight / TANK.height);
   const offsetX = (width - TANK.width * scale) / 2;
-  const toScreen = (p: Vec) => ({ x: offsetX + p.x * scale, y: tankTop + tankHeight - p.y * scale + (TANK.height * scale - tankHeight) / 2 });
-  return { scale, toScreen };
+  const base = (p: Vec) => ({ x: offsetX + p.x * scale, y: tankTop + tankHeight - p.y * scale + (TANK.height * scale - tankHeight) / 2 });
+  if (!single()) {
+    return { scale, toScreen: base };
+  }
+  const c = centre(tank.creatures[0].body) ?? { x: TANK.width / 2, y: TANK.height / 2 };
+  const shift = { x: width / 2 - base(c).x, y: (HEIGHT - 70) / 2 - base(c).y };
+  return { scale, toScreen: (p: Vec) => { const s = base(p); return { x: s.x + shift.x, y: s.y + shift.y }; } };
 }
 
 function draw(): void {
   const width = canvas.clientWidth;
   context.fillStyle = '#0b1118';
   context.fillRect(0, 0, width, HEIGHT);
-  let { scale, toScreen } = view(width);
-  if (creatures.length === 1) {
-    // Follow the single creature.
-    const c = centre(creatures[0].body) ?? { x: TANK.width / 2, y: TANK.height / 2 };
-    const base = view(width);
-    const shift = { x: width / 2 - base.toScreen(c).x, y: (HEIGHT - 70) / 2 - base.toScreen(c).y };
-    toScreen = (p: Vec) => { const s = base.toScreen(p); return { x: s.x + shift.x, y: s.y + shift.y }; };
-  }
+  const { scale, toScreen } = view(width);
 
   // Water, warmer with more sun, with a one-unit grid.
   const corner = toScreen({ x: 0, y: TANK.height });
@@ -207,13 +186,15 @@ function draw(): void {
     context.beginPath(); context.moveTo(a.x, a.y); context.lineTo(b.x, b.y); context.stroke();
   }
 
-  creatures.forEach((creature, k) => {
+  const chosen = selectedCreature();
+  for (const creature of tank.creatures) {
     const body = creature.body;
+    const isSelected = creature.id === chosen.id;
     // Trail.
-    context.strokeStyle = k === selected ? 'rgba(242, 179, 90, 0.7)' : 'rgba(126, 184, 230, 0.45)';
+    context.strokeStyle = isSelected ? 'rgba(242, 179, 90, 0.7)' : 'rgba(126, 184, 230, 0.35)';
     context.lineWidth = 1.5;
     context.beginPath();
-    creature.trail.forEach((p, i) => {
+    (trails.get(creature.id) ?? []).forEach((p, i) => {
       const s = toScreen(p);
       if (i === 0) context.moveTo(s.x, s.y); else context.lineTo(s.x, s.y);
     });
@@ -240,45 +221,39 @@ function draw(): void {
       context.fillStyle = '#f2b35a';
       context.beginPath(); context.arc(a.x, a.y, Math.max(2, 0.07 * scale), 0, Math.PI * 2); context.fill();
     }
-
-    // Label.
-    if (creatures.length > 1) {
+    if (isSelected && !single()) {
       const c = centre(body) ?? { x: body.pose.x, y: body.pose.y };
       const s = toScreen(c);
-      context.fillStyle = k === selected ? '#f2b35a' : 'rgba(216, 226, 236, 0.6)';
-      context.font = '11px system-ui, sans-serif';
-      context.fillText(creature.label, s.x + 8, s.y - 8);
+      context.strokeStyle = '#f2b35a';
+      context.lineWidth = 1;
+      context.beginPath(); context.arc(s.x, s.y, 14, 0, Math.PI * 2); context.stroke();
     }
-  });
+  }
 
   // Selected creature's details.
-  const chosen = creatures[selected];
   const body = chosen.body;
-  context.fillStyle = 'rgba(11, 17, 24, 0.75)';
   const lines = describeGenome(chosen.genome);
-  context.fillRect(8, 8, 520, 30 + lines.length * 14);
+  context.fillStyle = 'rgba(11, 17, 24, 0.8)';
+  context.fillRect(8, 8, 560, 30 + lines.length * 14);
   context.fillStyle = '#d8e2ec';
   context.font = '600 14px system-ui, sans-serif';
-  context.fillText(`${chosen.label}${creatures.length > 1 ? '  (click a creature to select it)' : ''}`, 16, 26);
+  context.fillText(`${label(chosen)}${single() ? '' : '  (click a creature to select it)'}`, 16, 26);
   context.fillStyle = '#8a9bb0';
   context.font = '11px ui-monospace, monospace';
   lines.forEach((line, k) => context.fillText(line, 16, 44 + k * 14));
 
-  const alive = creatures.filter(c => c.body.alive).length;
-  const movers = creatures.filter(c => c.body.alive && c.travelled > 1).length;
+  const living = tank.living();
+  const generation = Math.max(0, ...living.map(c => c.generation));
   context.fillStyle = '#d8e2ec';
   context.font = '13px system-ui, sans-serif';
   context.fillText(
-    `${time.toFixed(0)} s · ${alive} of ${creatures.length} alive · ${movers} have moved more than 1 unit` +
-      ` · selected: ${body.alive ? 'alive' : 'dead'}, ${body.livingCount()} segments, moved ${chosen.travelled.toFixed(2)} units`,
+    `${tank.time.toFixed(0)} s · ${living.length} alive (limit ${DEFAULT_TANK.maxCreatures}) · ${tank.births} born · ${tank.deaths} died · newest generation ${generation}`,
     14, HEIGHT - 34,
   );
   context.fillText(
-    `selected stores ${body.totalEnergy().toFixed(1)} · per second: sun +${rates.income.toFixed(2)}, upkeep −${rates.upkeep.toFixed(2)}, building −${rates.building.toFixed(2)}, muscles −${rates.muscle.toFixed(3)}`,
+    `selected: ${body.alive ? 'alive' : 'dead'}, ${body.livingCount()} segments, moved ${(travelled.get(chosen.id) ?? 0).toFixed(2)} · stores ${body.totalEnergy().toFixed(1)} · per second: sun +${rates.income.toFixed(2)}, upkeep −${rates.upkeep.toFixed(2)}, building −${rates.building.toFixed(2)}, muscles −${rates.muscle.toFixed(3)}, seeds ${body.ledger.seeds.toFixed(1)} total`,
     14, HEIGHT - 14,
   );
-  context.fillStyle = '#f2b35a';
-  context.fillText('● muscle', width - 80, HEIGHT - 14);
 }
 
 function frame(now: number): void {
@@ -292,30 +267,30 @@ function frame(now: number): void {
 }
 
 canvas.addEventListener('click', event => {
-  if (creatures.length === 1) {
+  if (single()) {
     return;
   }
   const rect = canvas.getBoundingClientRect();
   const click = { x: event.clientX - rect.left, y: event.clientY - rect.top };
   const { toScreen } = view(canvas.clientWidth);
-  let best = -1;
+  let best: TankCreature | null = null;
   let bestDistance = 40;
-  creatures.forEach((creature, k) => {
-    for (const { segment } of creature.body.worldSegments()) {
+  for (const creature of tank.creatures) {
+    for (const { segment } of creature.body.worldSegments(true)) {
       for (const p of [segment.a, segment.b]) {
         const s = toScreen(p);
         const d = Math.hypot(s.x - click.x, s.y - click.y);
         if (d < bestDistance) {
           bestDistance = d;
-          best = k;
+          best = creature;
         }
       }
     }
-  });
-  if (best >= 0) {
-    selected = best;
-    lastLedger = { ...creatures[selected].body.ledger };
-    lastRateTime = creatures[selected].body.time;
+  }
+  if (best) {
+    selectedId = best.id;
+    lastLedger = { ...best.body.ledger };
+    lastRateTime = best.body.time;
   }
 });
 playButton.addEventListener('click', () => {

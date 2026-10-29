@@ -16,7 +16,7 @@ function run(genome, seconds, sun = 1) {
 
 function balance(body) {
   const l = body.ledger;
-  return l.seed + l.income - l.upkeep - l.building - l.muscle - l.lost - body.totalEnergy();
+  return l.seed + l.income - l.upkeep - l.building - l.muscle - l.seeds - l.lost - body.totalEnergy();
 }
 
 test('muscle work, attributed joint by joint, adds up to all the energy lost to the water', () => {

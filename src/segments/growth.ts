@@ -51,6 +51,7 @@ export interface SymbolGene {
 export interface GrowthGenome {
   seed: number;                   // Symbol of the first segment
   symbols: SymbolGene[];
+  seedEnergy?: number;            // Energy each seed carries; defaults to the world's
 }
 
 export interface GrowthParams {
@@ -110,7 +111,15 @@ export interface EnergyLedger {
   upkeep: number;
   building: number;
   muscle: number;                 // Work muscles did against the water
+  seeds: number;                  // Energy given to seeds
   lost: number;                   // Stored energy of segments that died
+}
+
+// A seed budded off a tip, waiting for the tank to turn it into a creature.
+export interface Seed {
+  position: Vec;                  // World position of the tip it budded from
+  heading: number;                // World direction the tip was pointing
+  energy: number;
 }
 
 interface Placement {
@@ -128,6 +137,8 @@ export class GrowingBody {
   lastMusclePower = 0;            // Muscle work charged per second over the last tick
   lastNetMusclePower = 0;         // Same, counting negative work too
   lastDissipation = 0;            // Energy lost to the fluid per second over the last tick
+  seeds: Seed[] = [];             // Budded since the tank last collected them
+  canBud = false;                 // Only a tank with room for new creatures turns this on
 
   constructor(
     readonly genome: GrowthGenome,
@@ -135,8 +146,10 @@ export class GrowingBody {
     readonly params: GrowthParams = DEFAULT_GROWTH,
     pose: Pose = { x: 0, y: 0, heading: 0 },
     readonly fluid: Fluid = SYRUP,
+    startEnergy?: number,           // What its parent actually paid, if it came from a seed
   ) {
     this.pose = { ...pose };
+    const energy = startEnergy ?? this.seedEnergy;
     this.modules = [{
       symbol: genome.seed,
       parent: -1,
@@ -144,11 +157,15 @@ export class GrowingBody {
       bend: 0,
       memory: 0,
       length: params.seedLength,
-      energy: params.seedEnergy,
+      energy,
       sprouted: false,
       alive: true,
     }];
-    this.ledger = { seed: params.seedEnergy, income: 0, upkeep: 0, building: 0, muscle: 0, lost: 0 };
+    this.ledger = { seed: energy, income: 0, upkeep: 0, building: 0, muscle: 0, seeds: 0, lost: 0 };
+  }
+
+  get seedEnergy(): number {
+    return this.genome.seedEnergy ?? this.params.seedEnergy;
   }
 
   get alive(): boolean {
@@ -220,7 +237,10 @@ export class GrowingBody {
     }));
   }
 
-  step(dt: number): void {
+  // One tick. A tank holding several creatures passes in the light each
+  // segment absorbed (keyed by module index), so that creatures shade each
+  // other; a lone body works out its own.
+  step(dt: number, sharedLight?: Map<number, number>): void {
     if (!this.alive) {
       return;
     }
@@ -229,7 +249,7 @@ export class GrowingBody {
     const area = this.modules.map(m => this.area(m));
 
     // 1. Sunlight, shared between segments that cover the same patch.
-    const income = absorbedLight(this.worldSegments(), this.modules.map(m => this.gene(m).width), this.sunlight, p.lightCell);
+    const income = sharedLight ?? absorbedLight(this.worldSegments(), this.modules.map(m => this.gene(m).width), this.sunlight, p.lightCell);
     this.lastIncome = this.modules.map((m, i) => (m.alive ? (income.get(i) ?? 0) * this.gene(m).photosynthesis : 0));
     this.modules.forEach((m, i) => {
       if (m.alive) {
@@ -305,13 +325,30 @@ export class GrowingBody {
       }
     }
 
-    // 6. Muscles decide how far to bend, then 7. the body moves through the
+    // 6. Budding: a full-grown tip (a segment whose gene has no children)
+    // buds a seed in place of a child whenever it can pay the seed's energy.
+    if (this.canBud) {
+      const placed = this.placements();
+      this.modules.forEach((m, i) => {
+        const gene = this.gene(m);
+        if (!m.alive || gene.children.length > 0 || m.length < gene.maxLength || m.energy < this.seedEnergy) {
+          return;
+        }
+        const { base, direction } = placed[i];
+        const tip = { x: base.x + Math.cos(direction) * m.length, y: base.y + Math.sin(direction) * m.length };
+        m.energy -= this.seedEnergy;
+        this.ledger.seeds += this.seedEnergy;
+        this.seeds.push({ position: toWorld(tip, this.pose), heading: this.pose.heading + direction, energy: this.seedEnergy });
+      });
+    }
+
+    // 7. Muscles decide how far to bend, then 8. the body moves through the
     // water: bending and lengthening push on the fluid, the whole body moves
     // so it stays force-free, and each muscle pays for its work.
     const steps = this.muscleSteps(dt);
     this.move(growth, steps, dt);
 
-    // 8. Starvation: a segment whose energy debt grows too deep for its size
+    // 9. Starvation: a segment whose energy debt grows too deep for its size
     // dies, with everything grown from it. Shallow debt is survivable, so a
     // young segment can be refilled by the segment it grew from.
     for (let i = 0; i < this.modules.length; i++) {
