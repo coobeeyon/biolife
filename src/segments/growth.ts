@@ -46,6 +46,7 @@ export interface GrowthParams {
   photosynthesisUpkeep: number;   // Extra upkeep fraction per unit of photosynthesis
   buildCost: number;              // Energy per unit area of new tissue
   growthBudget: number;           // Largest share of its store a segment spends on growth per step
+  budLength: number;              // Length a new child starts at; the parent pays to build it
   halfSaturation: number;         // Energy density at which growth runs at half speed
   transport: number;              // Diffusion rate between joined segments
   lightCell: number;              // Size of the patches that light is shared over
@@ -60,6 +61,7 @@ export const DEFAULT_GROWTH: GrowthParams = {
   photosynthesisUpkeep: 0.6,
   buildCost: 1.5,
   growthBudget: 0.5,
+  budLength: 0.02,
   halfSaturation: 0.5,
   transport: 0.5,
   lightCell: 0.1,
@@ -254,7 +256,9 @@ export class GrowingBody {
       }
     });
 
-    // 5. Sprouting: the discrete rewriting step.
+    // 5. Sprouting: the discrete rewriting step. Like lengthening, it must
+    // be funded: the parent pays to build every new bud on this tick, and
+    // waits until it can.
     const sproutCount = this.modules.length;
     for (let i = 0; i < sproutCount; i++) {
       const m = this.modules[i];
@@ -262,12 +266,17 @@ export class GrowingBody {
       if (!m.alive || m.sprouted || m.length < gene.sproutAt * gene.maxLength) {
         continue;
       }
+      const room = Math.max(0, p.maxSegments - this.livingCount());
+      const buds = gene.children.slice(0, room);
+      const cost = buds.reduce((sum, child) => sum + p.buildCost * this.genome.symbols[child.symbol].width * p.budLength, 0);
+      if (cost > m.energy) {
+        continue;
+      }
       m.sprouted = true;
-      for (const child of gene.children) {
-        if (this.livingCount() >= p.maxSegments) {
-          break;
-        }
-        this.modules.push({ symbol: child.symbol, parent: i, angle: child.angle, length: 0, energy: 0, sprouted: false, alive: true });
+      m.energy -= cost;
+      this.ledger.building += cost;
+      for (const child of buds) {
+        this.modules.push({ symbol: child.symbol, parent: i, angle: child.angle, length: p.budLength, energy: 0, sprouted: false, alive: true });
         growth.push(0);
       }
     }

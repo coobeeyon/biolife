@@ -63,9 +63,13 @@ test('the rosette grows its stalk, six leaf stalks, and six leaves to full size,
 test('a symmetric genome grows a mirror-symmetric body that does not turn', () => {
   const body = grow(ROSETTE, 300);
   assert.ok(Math.abs(body.pose.y) < 1e-9 && Math.abs(body.pose.heading) < 1e-9, `${body.pose.y}, ${body.pose.heading}`);
-  // Modules 1-6 are the leaf stalks in angle order; 7-12 their leaves.
+  // Modules 1-6 are the leaf stalks in angle order; each leaf is matched
+  // by the stalk it grew from, since leaves sprout in whatever order their
+  // stalks can afford them.
   const m = body.modules;
-  for (const [left, right] of [[1, 6], [2, 5], [3, 4], [7, 12], [8, 11], [9, 10]]) {
+  const leafOf = (stalk) => m.findIndex(x => x.parent === stalk);
+  const pairs = [[1, 6], [2, 5], [3, 4]];
+  for (const [left, right] of [...pairs, ...pairs.map(([l, r]) => [leafOf(l), leafOf(r)])]) {
     const [a, b] = [m[left], m[right]];
     assert.ok(a.alive && b.alive);
     assert.ok(Math.abs(a.energy - b.energy) < 1e-6 * Math.max(1, a.energy), `${left}: ${a.energy} vs ${right}: ${b.energy}`);
@@ -127,4 +131,30 @@ test('random genomes are reproducible from their seed and stay within bounds', (
       }
     }
   }
+});
+
+test('sprouting is funded: the parent pays for every bud, and waits until it can', () => {
+  const params = { ...DEFAULT_GROWTH, seedEnergy: 0.3 };
+  const genome = { seed: 0, symbols: [
+    { name: 'stalk', maxLength: 0.1, width: 0.1, photosynthesis: 0, growthRate: 1, sproutAt: 1, children: [{ symbol: 1, angle: 0.5 }, { symbol: 1, angle: -0.5 }] },
+    { name: 'leaf', maxLength: 1, width: 0.4, photosynthesis: 1, growthRate: 0.05, sproutAt: 1, children: [] },
+  ] };
+  const budCost = 2 * DEFAULT_GROWTH.buildCost * 0.4 * DEFAULT_GROWTH.budLength;
+
+  // In the dark, a seed left with less than the bud cost never sprouts.
+  const poor = new GrowingBody(genome, uniformSun(0), { ...params, seedEnergy: 0.02 });
+  for (let i = 0; i < 50; i++) poor.step(DT);
+  assert.equal(poor.modules.length, 1);
+
+  // With enough, it sprouts both buds at bud length, paid from its own store.
+  const rich = new GrowingBody(genome, uniformSun(0), params);
+  let before = 0;
+  for (let i = 0; i < 50 && rich.modules.length === 1; i++) {
+    before = rich.modules[0].energy;
+    rich.step(DT);
+  }
+  assert.equal(rich.modules.length, 3);
+  assert.ok(rich.modules.slice(1).every(m => m.length === DEFAULT_GROWTH.budLength));
+  assert.ok(before >= budCost, `had ${before}, buds cost ${budCost}`);
+  assert.ok(Math.abs(balance(rich)) < 1e-12);
 });
