@@ -53,3 +53,47 @@ export const PLANTS = [
   { genome: ROSETTE, label: 'Rosette', caption: 'Six leaves on narrow stalks, then stops' },
   { genome: PALE_BUSH, label: 'Pale bush', caption: 'Same bush, barely photosynthetic' },
 ];
+
+// Small seeded random number generator (mulberry32), so a random genome can
+// be reproduced from its seed number.
+export function seededRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// A random genome: one to four segment types with random sizes, greenness,
+// growth rates, and up to three children each at random angles.
+export function randomGenome(seed: number): GrowthGenome {
+  const random = seededRandom(seed);
+  const between = (low: number, high: number) => low + (high - low) * random();
+  const typeCount = 1 + Math.floor(random() * 4);
+  const symbols = Array.from({ length: typeCount }, (_, i) => ({
+    name: `type ${i}`,
+    maxLength: between(0.2, 1.2),
+    width: between(0.05, 0.4),
+    photosynthesis: random(),
+    growthRate: between(0.03, 0.1),
+    sproutAt: 1,
+    children: Array.from({ length: Math.floor(random() * 4) }, () => ({
+      symbol: Math.floor(random() * typeCount),
+      angle: between(-Math.PI, Math.PI),
+    })),
+  }));
+  return { seed: 0, symbols };
+}
+
+// One line per segment type, for showing a genome next to what it grew.
+export function describeGenome(genome: GrowthGenome): string[] {
+  return genome.symbols.map((gene, i) => {
+    const children = gene.children.length === 0
+      ? 'no children'
+      : gene.children.map(c => `${c.symbol}@${c.angle >= 0 ? '+' : ''}${c.angle.toFixed(1)}`).join(' ');
+    return `${i}: len ${gene.maxLength.toFixed(2)} wid ${gene.width.toFixed(2)} green ${gene.photosynthesis.toFixed(2)} → ${children}`;
+  });
+}

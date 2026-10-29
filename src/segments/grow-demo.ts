@@ -1,7 +1,7 @@
 // Stage 2 demo: four hand-written genomes growing side by side from a seed.
 
 import { EnergyLedger, GrowingBody } from './growth';
-import { PLANTS } from './plants';
+import { PLANTS, describeGenome, randomGenome } from './plants';
 import { Vec } from './swim-physics';
 
 const DT = 0.1;
@@ -12,6 +12,7 @@ const MAX_SCALE = 140;            // Pixels per unit when the plant is tiny
 interface Panel {
   label: string;
   caption: string;
+  genomeLines: string[];
   body: GrowingBody;
   pendingSteps: number;
   scale: number;
@@ -28,18 +29,37 @@ const speedSelect = document.getElementById('speed') as HTMLSelectElement;
 const sunSlider = document.getElementById('sun') as HTMLInputElement;
 const sunValue = document.getElementById('sunValue') as HTMLSpanElement;
 const resetButton = document.getElementById('reset') as HTMLButtonElement;
+const newRandomButton = document.getElementById('random') as HTMLButtonElement;
+const examplesButton = document.getElementById('examples') as HTMLButtonElement;
 
 let sun = Number(sunSlider.value);
 let panels: Panel[] = [];
 let playing = true;
 let lastFrame = performance.now();
 
+// ?random=N shows four random genomes, seeds N to N+3; otherwise the
+// hand-written examples.
+const params = new URLSearchParams(window.location.search);
+let randomStart = params.has('random') ? Number(params.get('random')) || 1 : 0;
+
+function plantsToShow() {
+  if (randomStart === 0) {
+    return PLANTS;
+  }
+  return [0, 1, 2, 3].map(k => ({
+    genome: randomGenome(randomStart + k),
+    label: `Random #${randomStart + k}`,
+    caption: '',
+  }));
+}
+
 function reset(): void {
-  panels = PLANTS.map(plant => {
+  panels = plantsToShow().map(plant => {
     const body = new GrowingBody(plant.genome, () => sun);
     return {
       label: plant.label,
       caption: plant.caption,
+      genomeLines: randomStart === 0 ? [] : describeGenome(plant.genome),
       body,
       pendingSteps: 0,
       scale: MAX_SCALE,
@@ -180,6 +200,8 @@ function drawPanel(panel: Panel, index: number, panelWidth: number): void {
   context.fillStyle = '#8a9bb0';
   context.font = '13px system-ui, sans-serif';
   context.fillText(panel.caption, left + 12, top + 38);
+  context.font = '11px ui-monospace, monospace';
+  panel.genomeLines.forEach((line, k) => context.fillText(line, left + 12, top + 38 + k * 14));
 
   const r = panel.rates;
   const lines = [
@@ -211,6 +233,16 @@ sunSlider.addEventListener('input', () => {
   sunValue.textContent = sun.toFixed(2);
 });
 resetButton.addEventListener('click', reset);
+newRandomButton.addEventListener('click', () => {
+  randomStart = randomStart === 0 ? 1 : randomStart + 4;
+  history.replaceState(null, '', `?random=${randomStart}`);
+  reset();
+});
+examplesButton.addEventListener('click', () => {
+  randomStart = 0;
+  history.replaceState(null, '', window.location.pathname);
+  reset();
+});
 window.addEventListener('resize', resize);
 
 resize();

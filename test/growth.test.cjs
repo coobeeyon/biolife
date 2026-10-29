@@ -111,3 +111,20 @@ test('growing pushes on the water, so the body drifts a little but stays put ove
   const moved = Math.hypot(body.pose.x, body.pose.y);
   assert.ok(moved > 0.01 && moved < 2, `moved ${moved}`);
 });
+
+test('random genomes are reproducible from their seed and stay within bounds', () => {
+  const { randomGenome } = require('../node_modules/.cache/biolife-tests/segments/plants.js');
+  assert.deepEqual(randomGenome(7), randomGenome(7));
+  assert.notDeepEqual(randomGenome(7), randomGenome(8));
+  for (let seed = 1; seed <= 200; seed++) {
+    const genome = randomGenome(seed);
+    assert.ok(genome.symbols.length >= 1 && genome.symbols.length <= 4);
+    for (const gene of genome.symbols) {
+      assert.ok(gene.maxLength >= 0.2 && gene.maxLength <= 1.2 && gene.width >= 0.05 && gene.width <= 0.4);
+      assert.ok(gene.photosynthesis >= 0 && gene.photosynthesis <= 1 && gene.children.length <= 3);
+      for (const child of gene.children) {
+        assert.ok(child.symbol >= 0 && child.symbol < genome.symbols.length);
+      }
+    }
+  }
+});
