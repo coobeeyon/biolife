@@ -35,19 +35,33 @@ function wrapAngle(angle: number): number {
   return Math.atan2(Math.sin(angle), Math.cos(angle));
 }
 
+export const MUSCLE_INPUTS = 6;
+
 export function randomMuscle(random: () => number): MuscleGene {
   const weight = () => (random() * 2 - 1) * 3;
   return {
     strength: 0.1 + random() * 0.9,
-    memoryWeights: Array.from({ length: 5 }, weight),
-    stepWeights: Array.from({ length: 5 }, weight),
+    memoryWeights: Array.from({ length: MUSCLE_INPUTS }, weight),
+    stepWeights: Array.from({ length: MUSCLE_INPUTS }, weight),
   };
+}
+
+// Trait scores for a gene written before traits existed: mostly its old
+// green and plain split, with a little room for mouth and nose to evolve.
+export function scoresFromGreen(green: number): number[] {
+  return [Math.log(Math.max(green, 1e-3)), -3, -3, Math.log(Math.max(1 - green, 1e-3))];
+}
+
+// Pad weights from before the smell input existed.
+function padWeights(weights: number[]): number[] {
+  return [...weights, ...new Array(Math.max(0, MUSCLE_INPUTS - weights.length)).fill(0)];
 }
 
 function copyGene(gene: SymbolGene): SymbolGene {
   return {
     ...gene,
     children: gene.children.map(child => ({ ...child })),
+    ...(gene.traits ? { traits: [...gene.traits] } : {}),
     ...(gene.muscle ? {
       muscle: {
         strength: gene.muscle.strength,
@@ -69,6 +83,9 @@ export function mutate(genome: GrowthGenome, random: () => number, rates: Mutati
     gene.maxLength = clamp(scale(gene.maxLength, 0.1), 0.1, 3);
     gene.width = clamp(scale(gene.width, 0.1), 0.02, 0.6);
     gene.photosynthesis = clamp(nudge(gene.photosynthesis, 0.05), 0, 1);
+    if (gene.traits || random() < rates.pointChance) {
+      gene.traits = (gene.traits ?? scoresFromGreen(gene.photosynthesis)).map(score => clamp(nudge(score, 0.3), -8, 8));
+    }
     gene.growthRate = clamp(scale(gene.growthRate, 0.1), 0.01, 0.3);
     gene.sproutAt = clamp(nudge(gene.sproutAt, 0.05), 0.3, 1);
     for (const child of gene.children) {
@@ -76,8 +93,8 @@ export function mutate(genome: GrowthGenome, random: () => number, rates: Mutati
     }
     if (gene.muscle) {
       gene.muscle.strength = clamp(scale(gene.muscle.strength, 0.1), 0.02, 2);
-      gene.muscle.memoryWeights = gene.muscle.memoryWeights.map(w => clamp(nudge(w, 0.3), -6, 6));
-      gene.muscle.stepWeights = gene.muscle.stepWeights.map(w => clamp(nudge(w, 0.3), -6, 6));
+      gene.muscle.memoryWeights = padWeights(gene.muscle.memoryWeights).map(w => clamp(nudge(w, 0.3), -6, 6));
+      gene.muscle.stepWeights = padWeights(gene.muscle.stepWeights).map(w => clamp(nudge(w, 0.3), -6, 6));
     }
   }
 

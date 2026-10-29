@@ -10,7 +10,7 @@ const DT = 0.1;
 
 function balance(body) {
   const l = body.ledger;
-  return l.seed + l.income - l.upkeep - l.building - l.muscle - l.seeds - l.lost - body.totalEnergy();
+  return l.seed + l.income - l.upkeep - l.building - l.muscle - l.seeds + l.eaten - l.lost - body.totalEnergy();
 }
 
 test('only full-grown tips bud, each seed costs the genome seed energy, and energy is conserved', () => {
@@ -91,4 +91,75 @@ test('the tank is deterministic', () => {
     return tank.creatures.map(c => [c.id, c.parent, c.body.pose.x, c.body.totalEnergy()]);
   };
   assert.deepEqual(run(), run());
+});
+
+const { traitShares } = require('../node_modules/.cache/biolife-tests/segments/growth.js');
+
+function oneSegment(traits, extra = {}) {
+  return { seed: 0, seedEnergy: 1, symbols: [{ name: 'blob', maxLength: 0.6, width: 0.3, photosynthesis: 0, growthRate: 0.1, sproutAt: 1, children: [], traits, ...extra }] };
+}
+
+test('trait shares always add up to one, and old genomes are green and plain', () => {
+  const shares = traitShares({ photosynthesis: 0, traits: [2, -1, 0.5, 3] });
+  assert.ok(Math.abs(shares.green + shares.mouth + shares.nose + shares.plain - 1) < 1e-12);
+  assert.ok(shares.plain > shares.green && shares.green > shares.nose && shares.nose > shares.mouth);
+  assert.deepEqual(traitShares({ photosynthesis: 0.7 }), { green: 0.7, mouth: 0, nose: 0, plain: 1 - 0.7 });
+});
+
+test('a mouth eats food it touches; the same segment without a mouth does not', () => {
+  const quiet = { ...DEFAULT_TANK, initialFood: 0, maxCreatures: 1 };
+  for (const [traits, shouldEat] of [[[-9, 3, -9, -9], true], [[-9, -9, -9, 3], false]]) {
+    const tank = new Tank([oneSegment(traits)], uniformSun(1), quiet, 1);
+    const body = tank.creatures[0].body;
+    for (let t = 0; t < 10; t += DT) tank.step(DT);
+    const [segment] = body.worldSegments().map(s => s.segment);
+    tank.food.push({ x: (segment.a.x + segment.b.x) / 2, y: (segment.a.y + segment.b.y) / 2, energy: 5 });
+    const before = body.ledger.eaten;
+    for (let t = 0; t < 2; t += DT) tank.step(DT);
+    if (shouldEat) {
+      assert.ok(body.ledger.eaten - before > 0.1, `ate ${body.ledger.eaten - before}`);
+      assert.ok(Math.abs(body.ledger.eaten - tank.foodEaten * DEFAULT_TANK.digestion) < 1e-9);
+    } else {
+      assert.equal(body.ledger.eaten, before);
+    }
+    assert.ok(Math.abs(balance(body)) < 1e-9 * (body.ledger.seed + body.ledger.income + body.ledger.eaten + 1));
+  }
+});
+
+test('smell is stronger nearer food and fades with distance', () => {
+  const tank = new Tank([], uniformSun(1), { ...DEFAULT_TANK, initialFood: 0 }, 1);
+  tank.food.push({ x: 10, y: 10, energy: 4 });
+  assert.ok(Math.abs(tank.smellAt(10, 10) - 4) < 1e-12);
+  assert.ok(tank.smellAt(11, 10) > tank.smellAt(13, 10));
+  assert.ok(tank.smellAt(30, 10) < 1e-6);
+  // The tank wraps: food near one edge smells near the opposite edge.
+  tank.food = [{ x: 0.5, y: 10, energy: 4 }];
+  assert.ok(Math.abs(tank.smellAt(DEFAULT_TANK.width - 0.5, 10) - tank.smellAt(1.5, 10)) < 1e-12);
+});
+
+test('a muscle that only listens to smell moves when its nose smells food and not otherwise', () => {
+  const genome = { seed: 0, seedEnergy: 1, symbols: [
+    { name: 'nose', maxLength: 0.5, width: 0.3, photosynthesis: 0, growthRate: 0.2, sproutAt: 1, traits: [0, -9, 3, -9], children: [{ symbol: 1, angle: 0 }] },
+    { name: 'tail', maxLength: 0.5, width: 0.3, photosynthesis: 0, growthRate: 0.2, sproutAt: 1, traits: [0, -9, -9, 0], children: [],
+      muscle: { strength: 1, memoryWeights: [0, 0, 0, 0, 0, 0], stepWeights: [0, 0, 0, 0, 0, 5] } },
+  ] };
+  for (const withFood of [false, true]) {
+    const tank = new Tank([genome], uniformSun(1), { ...DEFAULT_TANK, initialFood: 0, maxCreatures: 1 }, 1);
+    const body = tank.creatures[0].body;
+    if (withFood) tank.food.push({ x: body.pose.x + 1, y: body.pose.y, energy: 20 });
+    for (let t = 0; t < 15; t += DT) tank.step(DT);
+    const bend = body.modules[1] ? Math.abs(body.modules[1].bend) : 0;
+    if (withFood) assert.ok(bend > 0.3, `bend ${bend}`); else assert.equal(bend, 0);
+  }
+});
+
+test('dead segments leave food where they died', () => {
+  let sun = 1;
+  const tank = new Tank([ROSETTE], () => sun, { ...DEFAULT_TANK, initialFood: 0 }, 1);
+  for (let t = 0; t < 120; t += DT) tank.step(DT);
+  const segments = tank.creatures[0].body.livingCount();
+  sun = 0;
+  for (let t = 0; t < 400 && tank.living().length; t += DT) tank.step(DT);
+  assert.ok(tank.food.length >= segments, `${tank.food.length} food from ${segments} segments`);
+  assert.ok(tank.food.every(food => food.energy > 0));
 });

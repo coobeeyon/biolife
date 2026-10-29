@@ -1,7 +1,7 @@
 // Hand-written growth genomes. These are scaffolding for watching the growth
 // rules work; later stages should evolve genomes rather than write them.
 
-import { GrowthGenome, SymbolGene } from './growth';
+import { GrowthGenome, SymbolGene, traitShares } from './growth';
 
 // A zigzag stem that keeps extending, putting out a leaf on alternate sides.
 export const FERN: GrowthGenome = {
@@ -99,7 +99,7 @@ export const HAND_TUNED_SWIMMER: GrowthGenome = {
 // muscles, each type has a 60% chance of a muscle with random strength and
 // net weights; muscles are drawn from a separate random stream, so the body
 // is the same one the growth page shows for that seed.
-export function randomGenome(seed: number, options: { muscles?: boolean } = {}): GrowthGenome {
+export function randomGenome(seed: number, options: { muscles?: boolean; traits?: boolean } = {}): GrowthGenome {
   const random = seededRandom(seed);
   const between = (low: number, high: number) => low + (high - low) * random();
   const typeCount = 1 + Math.floor(random() * 4);
@@ -122,10 +122,18 @@ export function randomGenome(seed: number, options: { muscles?: boolean } = {}):
       if (muscleRandom() < 0.6) {
         gene.muscle = {
           strength: 0.1 + muscleRandom() * 0.9,
-          memoryWeights: Array.from({ length: 5 }, weight),
-          stepWeights: Array.from({ length: 5 }, weight),
+          memoryWeights: Array.from({ length: 6 }, weight),
+          stepWeights: Array.from({ length: 6 }, weight),
         };
       }
+    }
+  }
+  if (options.traits) {
+    // Random scores for green, mouth, nose, and plain, from a third stream.
+    const traitRandom = seededRandom(seed + 2_000_029);
+    const score = () => (traitRandom() * 2 - 1) * 2.5;
+    for (const gene of symbols) {
+      gene.traits = [score(), score(), score(), score()];
     }
   }
   return { seed: 0, symbols };
@@ -138,6 +146,10 @@ export function describeGenome(genome: GrowthGenome): string[] {
       ? 'no children'
       : gene.children.map(c => `${c.symbol}@${c.angle >= 0 ? '+' : ''}${c.angle.toFixed(1)}`).join(' ');
     const muscle = gene.muscle ? ` · muscle ${gene.muscle.strength.toFixed(2)} rad/s` : '';
-    return `${i}: len ${gene.maxLength.toFixed(2)} wid ${gene.width.toFixed(2)} green ${gene.photosynthesis.toFixed(2)}${muscle} → ${children}`;
+    const shares = traitShares(gene);
+    const traits = gene.traits
+      ? `green ${shares.green.toFixed(2)} mouth ${shares.mouth.toFixed(2)} nose ${shares.nose.toFixed(2)} plain ${shares.plain.toFixed(2)}`
+      : `green ${shares.green.toFixed(2)}`;
+    return `${i}: len ${gene.maxLength.toFixed(2)} wid ${gene.width.toFixed(2)} ${traits}${muscle} → ${children}`;
   });
 }

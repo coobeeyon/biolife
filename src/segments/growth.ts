@@ -28,9 +28,11 @@ export interface ChildGene {
 
 // A muscle sits at the base of a segment and bends it against the segment it
 // grew from. Each tick a tiny net reads the muscle's own bend, its parent's
-// bend, the mean bend of its children, and its own memory, and outputs a new
-// memory and a bending step. Weights are in input order:
-// [own bend, parent bend, children's mean bend, memory, bias].
+// bend, the mean bend of its children, its own memory, and the smell sensed
+// by the two segments it joins, and outputs a new memory and a bending step.
+// Weights are in input order:
+// [own bend, parent bend, children's mean bend, memory, bias, smell].
+// A missing smell weight counts as zero.
 export interface MuscleGene {
   strength: number;               // Largest bending rate, radians per second
   memoryWeights: number[];
@@ -41,7 +43,8 @@ export interface SymbolGene {
   name: string;
   maxLength: number;
   width: number;
-  photosynthesis: number;         // 0 (none) to 1 (full leaf)
+  photosynthesis: number;         // 0 (none) to 1 (full leaf); used when traits is absent
+  traits?: number[];              // Scores for [green, mouth, nose, plain]; softmax gives the shares
   growthRate: number;             // Length per second when well supplied
   sproutAt: number;               // Fraction of maxLength at which children sprout
   children: ChildGene[];
@@ -56,7 +59,10 @@ export interface GrowthGenome {
 
 export interface GrowthParams {
   maintenance: number;            // Upkeep per unit area per second
-  photosynthesisUpkeep: number;   // Extra upkeep fraction per unit of photosynthesis
+  photosynthesisUpkeep: number;   // Extra upkeep fraction per unit of green share
+  mouthUpkeep: number;            // Extra upkeep fraction per unit of mouth share
+  noseUpkeep: number;             // Extra upkeep fraction per unit of nose share
+  remainsFraction: number;        // Share of a dead segment's building cost left as food
   buildCost: number;              // Energy per unit area of new tissue
   growthBudget: number;           // Largest share of its store a segment spends on growth per step
   budLength: number;              // Length a new child starts at; the parent pays to build it
@@ -74,6 +80,9 @@ export interface GrowthParams {
 export const DEFAULT_GROWTH: GrowthParams = {
   maintenance: 0.25,
   photosynthesisUpkeep: 0.6,
+  mouthUpkeep: 0.6,
+  noseUpkeep: 0.6,
+  remainsFraction: 0.5,
   buildCost: 1.5,
   growthBudget: 0.5,
   budLength: 0.02,
@@ -87,6 +96,27 @@ export const DEFAULT_GROWTH: GrowthParams = {
   seedEnergy: 1,
   seedLength: 0.05,
 };
+
+export interface TraitShares {
+  green: number;
+  mouth: number;
+  nose: number;
+  plain: number;
+}
+
+// How a segment type divides its capacity. All shares sum to 1, so a segment
+// cannot be fully everything at once. Genomes written before traits existed
+// are part green, part plain.
+export function traitShares(gene: SymbolGene): TraitShares {
+  if (!gene.traits) {
+    return { green: gene.photosynthesis, mouth: 0, nose: 0, plain: 1 - gene.photosynthesis };
+  }
+  const top = Math.max(...gene.traits);
+  const weights = gene.traits.map(score => Math.exp(score - top));
+  const total = weights.reduce((a, b) => a + b, 0);
+  const [green, mouth, nose, plain] = weights.map(w => w / total);
+  return { green, mouth, nose, plain };
+}
 
 // Sunlight in energy per unit area per second at a world position.
 export type Sunlight = (x: number, y: number) => number;
@@ -112,7 +142,14 @@ export interface EnergyLedger {
   building: number;
   muscle: number;                 // Work muscles did against the water
   seeds: number;                  // Energy given to seeds
+  eaten: number;                  // Energy taken in by mouths
   lost: number;                   // Stored energy of segments that died
+}
+
+// What a dead segment leaves behind, for the tank to turn into food.
+export interface Remains {
+  position: Vec;
+  energy: number;
 }
 
 // A seed budded off a tip, waiting for the tank to turn it into a creature.
@@ -138,6 +175,7 @@ export class GrowingBody {
   lastNetMusclePower = 0;         // Same, counting negative work too
   lastDissipation = 0;            // Energy lost to the fluid per second over the last tick
   seeds: Seed[] = [];             // Budded since the tank last collected them
+  remains: Remains[] = [];        // Left by segments that died since the tank last collected them
   canBud = false;                 // Only a tank with room for new creatures turns this on
 
   constructor(
@@ -161,7 +199,7 @@ export class GrowingBody {
       sprouted: false,
       alive: true,
     }];
-    this.ledger = { seed: energy, income: 0, upkeep: 0, building: 0, muscle: 0, seeds: 0, lost: 0 };
+    this.ledger = { seed: energy, income: 0, upkeep: 0, building: 0, muscle: 0, seeds: 0, eaten: 0, lost: 0 };
   }
 
   get seedEnergy(): number {
@@ -174,6 +212,16 @@ export class GrowingBody {
 
   gene(module: Module): SymbolGene {
     return this.genome.symbols[module.symbol];
+  }
+
+  shares(module: Module): TraitShares {
+    return traitShares(this.gene(module));
+  }
+
+  // Energy a mouth took in, delivered by the tank before the tick.
+  feed(index: number, energy: number): void {
+    this.modules[index].energy += energy;
+    this.ledger.eaten += energy;
   }
 
   area(module: Module): number {
@@ -240,7 +288,7 @@ export class GrowingBody {
   // One tick. A tank holding several creatures passes in the light each
   // segment absorbed (keyed by module index), so that creatures shade each
   // other; a lone body works out its own.
-  step(dt: number, sharedLight?: Map<number, number>): void {
+  step(dt: number, sharedLight?: Map<number, number>, smell?: Map<number, number>): void {
     if (!this.alive) {
       return;
     }
@@ -250,7 +298,7 @@ export class GrowingBody {
 
     // 1. Sunlight, shared between segments that cover the same patch.
     const income = sharedLight ?? absorbedLight(this.worldSegments(), this.modules.map(m => this.gene(m).width), this.sunlight, p.lightCell);
-    this.lastIncome = this.modules.map((m, i) => (m.alive ? (income.get(i) ?? 0) * this.gene(m).photosynthesis : 0));
+    this.lastIncome = this.modules.map((m, i) => (m.alive ? (income.get(i) ?? 0) * this.shares(m).green : 0));
     this.modules.forEach((m, i) => {
       if (m.alive) {
         m.energy += this.lastIncome[i] * dt;
@@ -283,7 +331,9 @@ export class GrowingBody {
         return;
       }
       const gene = this.gene(m);
-      const upkeep = p.maintenance * area[i] * (1 + p.photosynthesisUpkeep * gene.photosynthesis) * dt;
+      const shares = this.shares(m);
+      const upkeep = p.maintenance * area[i]
+        * (1 + p.photosynthesisUpkeep * shares.green + p.mouthUpkeep * shares.mouth + p.noseUpkeep * shares.nose) * dt;
       m.energy -= upkeep;
       this.ledger.upkeep += upkeep;
 
@@ -345,12 +395,14 @@ export class GrowingBody {
     // 7. Muscles decide how far to bend, then 8. the body moves through the
     // water: bending and lengthening push on the fluid, the whole body moves
     // so it stays force-free, and each muscle pays for its work.
-    const steps = this.muscleSteps(dt);
+    const steps = this.muscleSteps(dt, smell);
     this.move(growth, steps, dt);
 
     // 9. Starvation: a segment whose energy debt grows too deep for its size
     // dies, with everything grown from it. Shallow debt is survivable, so a
     // young segment can be refilled by the segment it grew from.
+    // What it built partly remains, with any energy it still held, as food.
+    const placedNow = this.placements();
     for (let i = 0; i < this.modules.length; i++) {
       const m = this.modules[i];
       const parentDead = m.parent >= 0 && !this.modules[m.parent].alive;
@@ -358,6 +410,12 @@ export class GrowingBody {
       if (m.alive && (m.energy < debtLimit || parentDead)) {
         m.alive = false;
         this.deaths++;
+        const { base, direction } = placedNow[i];
+        const middle = { x: base.x + Math.cos(direction) * m.length / 2, y: base.y + Math.sin(direction) * m.length / 2 };
+        const food = p.remainsFraction * p.buildCost * this.area(m) + Math.max(0, m.energy);
+        if (food > 0) {
+          this.remains.push({ position: toWorld(middle, this.pose), energy: food });
+        }
         this.ledger.lost += m.energy;
         m.energy = 0;
       }
@@ -374,7 +432,7 @@ export class GrowingBody {
   // Each muscle's bending step for this tick, from its net. All nets read
   // the start-of-tick state, so the result does not depend on order. A
   // muscle whose segment has no energy cannot move.
-  private muscleSteps(dt: number): number[] {
+  private muscleSteps(dt: number, smell?: Map<number, number>): number[] {
     const p = this.params;
     const childSum = new Array(this.modules.length).fill(0);
     const childCount = new Array(this.modules.length).fill(0);
@@ -394,8 +452,9 @@ export class GrowingBody {
       const muscle = this.gene(m).muscle!;
       const parentBend = this.hasMuscle(m.parent) ? this.modules[m.parent].bend : 0;
       const childBend = childCount[i] > 0 ? childSum[i] / childCount[i] : 0;
+      const smelled = (smell?.get(i) ?? 0) + (smell?.get(m.parent) ?? 0);
       const dot = (w: number[], memory: number) =>
-        w[0] * m.bend + w[1] * parentBend + w[2] * childBend + w[3] * memory + w[4];
+        w[0] * m.bend + w[1] * parentBend + w[2] * childBend + w[3] * memory + w[4] + (w[5] ?? 0) * smelled;
       const memory = Math.tanh(dot(muscle.memoryWeights, m.memory));
       memories[i] = memory;
       if (m.energy <= 0) {

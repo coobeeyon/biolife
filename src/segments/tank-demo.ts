@@ -1,7 +1,7 @@
 // Stage 4 demo: a tank of creatures that grow, swim, shade each other, and
 // bud mutated seeds from their tips.
 
-import { EnergyLedger, GrowingBody } from './growth';
+import { EnergyLedger, GrowingBody, TraitShares } from './growth';
 import { HAND_TUNED_SWIMMER, describeGenome, randomGenome } from './plants';
 import { Vec } from './swim-physics';
 import { DEFAULT_TANK, Tank, TankCreature } from './tank';
@@ -47,7 +47,7 @@ function wrap(value: number, size: number): number {
 function reset(): void {
   const founders = batch === 0
     ? [HAND_TUNED_SWIMMER]
-    : Array.from({ length: CREATURES }, (_, k) => randomGenome(batch * 100 + k + 1, { muscles: true }));
+    : Array.from({ length: CREATURES }, (_, k) => randomGenome(batch * 100 + k + 1, { muscles: true, traits: true }));
   tank = new Tank(founders, () => sun, DEFAULT_TANK, batch + 1);
   trails = new Map();
   travelled = new Map();
@@ -134,14 +134,18 @@ function advance(seconds: number): void {
   }
 }
 
-function tissueColor(photosynthesis: number, density: number): string {
+// Colour mixes the segment's trait shares: green leaf, red mouth, blue nose,
+// tan plain structure. Brighter means more stored energy; magenta means debt.
+function tissueColor(shares: TraitShares, density: number): string {
   if (density < 0) {
-    return '#d9534f';
+    return '#d24bd8';
   }
   const brightness = 0.45 + 0.55 * Math.min(1, density / 4);
-  const r = (150 - 90 * photosynthesis) * brightness;
-  const g = (125 + 95 * photosynthesis) * brightness;
-  const b = (90 - 40 * photosynthesis) * brightness;
+  const mix = (green: number, mouth: number, nose: number, plain: number) =>
+    (shares.green * green + shares.mouth * mouth + shares.nose * nose + shares.plain * plain) * brightness;
+  const r = mix(60, 230, 80, 165);
+  const g = mix(220, 70, 140, 140);
+  const b = mix(60, 50, 245, 100);
   return `rgb(${r.toFixed(0)}, ${g.toFixed(0)}, ${b.toFixed(0)})`;
 }
 
@@ -186,6 +190,13 @@ function draw(): void {
     context.beginPath(); context.moveTo(a.x, a.y); context.lineTo(b.x, b.y); context.stroke();
   }
 
+  // Food: brown dots, bigger with more energy.
+  context.fillStyle = '#b8864b';
+  for (const food of tank.food) {
+    const s = toScreen(food);
+    context.beginPath(); context.arc(s.x, s.y, Math.max(1.5, Math.sqrt(food.energy) * 0.12 * scale), 0, Math.PI * 2); context.fill();
+  }
+
   const chosen = selectedCreature();
   for (const creature of tank.creatures) {
     const body = creature.body;
@@ -209,7 +220,10 @@ function draw(): void {
       const area = Math.max(body.area(m), 0.05 * gene.width);
       const a = toScreen(segment.a);
       const b = toScreen(segment.b);
-      context.strokeStyle = m.alive ? tissueColor(gene.photosynthesis, m.energy / area) : 'rgba(120, 120, 120, 0.3)';
+      if (!m.alive) {
+        continue;
+      }
+      context.strokeStyle = tissueColor(body.shares(m), m.energy / area);
       context.lineWidth = Math.max(1.5, gene.width * scale);
       context.beginPath(); context.moveTo(a.x, a.y); context.lineTo(b.x, b.y); context.stroke();
     }
@@ -218,7 +232,7 @@ function draw(): void {
         continue;
       }
       const a = toScreen(segment.a);
-      context.fillStyle = '#f2b35a';
+      context.fillStyle = '#ffffff';
       context.beginPath(); context.arc(a.x, a.y, Math.max(2, 0.07 * scale), 0, Math.PI * 2); context.fill();
     }
     if (isSelected && !single()) {
@@ -247,11 +261,11 @@ function draw(): void {
   context.fillStyle = '#d8e2ec';
   context.font = '13px system-ui, sans-serif';
   context.fillText(
-    `${tank.time.toFixed(0)} s · ${living.length} alive (limit ${DEFAULT_TANK.maxCreatures}) · ${tank.births} born · ${tank.deaths} died · newest generation ${generation}`,
+    `${tank.time.toFixed(0)} s · ${living.length} alive (limit ${DEFAULT_TANK.maxCreatures}) · ${tank.births} born · ${tank.deaths} died · newest generation ${generation} · ${tank.food.length} food, ${tank.foodEaten.toFixed(1)} eaten`,
     14, HEIGHT - 34,
   );
   context.fillText(
-    `selected: ${body.alive ? 'alive' : 'dead'}, ${body.livingCount()} segments, moved ${(travelled.get(chosen.id) ?? 0).toFixed(2)} · stores ${body.totalEnergy().toFixed(1)} · per second: sun +${rates.income.toFixed(2)}, upkeep −${rates.upkeep.toFixed(2)}, building −${rates.building.toFixed(2)}, muscles −${rates.muscle.toFixed(3)}, seeds ${body.ledger.seeds.toFixed(1)} total`,
+    `selected: ${body.alive ? 'alive' : 'dead'}, ${body.livingCount()} segments, moved ${(travelled.get(chosen.id) ?? 0).toFixed(2)} · stores ${body.totalEnergy().toFixed(1)} · per second: sun +${rates.income.toFixed(2)}, upkeep −${rates.upkeep.toFixed(2)}, building −${rates.building.toFixed(2)}, muscles −${rates.muscle.toFixed(3)} · eaten ${body.ledger.eaten.toFixed(1)}, seeds ${body.ledger.seeds.toFixed(1)} total`,
     14, HEIGHT - 14,
   );
 }
