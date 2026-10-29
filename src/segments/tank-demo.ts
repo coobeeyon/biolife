@@ -1,15 +1,27 @@
-// Stage 3 demo: one creature in one tank. It grows from a seed, and any
-// muscles in its genome bend its joints, so it may swim.
+// Stage 3 demo: a tank of creatures. Each grows from a seed, and any muscles
+// in its genome bend its joints, so it may swim. Creatures share the water
+// but do not yet interact: no shading between creatures and no collisions.
 
-import { EnergyLedger, GrowingBody, GrowthGenome } from './growth';
-import { HAND_TUNED_SWIMMER, describeGenome, randomGenome } from './plants';
+import { DEFAULT_GROWTH, EnergyLedger, GrowingBody, GrowthGenome } from './growth';
+import { HAND_TUNED_SWIMMER, describeGenome, randomGenome, seededRandom } from './plants';
 import { Vec } from './swim-physics';
 
 const DT = 0.1;
-const HEIGHT = 640;
-const MAX_STEPS_PER_FRAME = 30;
-const PIXELS_PER_UNIT = 90;
-const MAX_TRAIL = 3000;
+const HEIGHT = 720;
+const TANK = { width: 48, height: 28 };   // World units; edges wrap around
+const CREATURES = 20;
+const MAX_SEGMENTS = 150;                 // Per creature, to keep the tank fast
+const MAX_TICKS_PER_FRAME = 20;
+const MAX_TRAIL = 1500;
+
+interface Creature {
+  label: string;
+  genome: GrowthGenome;
+  body: GrowingBody;
+  trail: Vec[];
+  travelled: number;                      // Total path length of its centre
+  lastCentre: Vec | null;
+}
 
 const canvas = document.getElementById('tank') as HTMLCanvasElement;
 const context = canvas.getContext('2d')!;
@@ -21,41 +33,54 @@ const resetButton = document.getElementById('reset') as HTMLButtonElement;
 const randomButton = document.getElementById('random') as HTMLButtonElement;
 const handTunedButton = document.getElementById('handTuned') as HTMLButtonElement;
 
-// ?random=N shows random genome N; otherwise the hand-tuned swimmer.
+// ?batch=N shows twenty random genomes, seeds 100N+1 to 100N+20.
+// ?single shows the hand-tuned swimmer alone. Default: batch 1.
 const params = new URLSearchParams(window.location.search);
-let randomSeed = params.has('random') ? Number(params.get('random')) || 1 : 0;
+let batch = params.has('single') ? 0 : Number(params.get('batch')) || 1;
 
 let sun = Number(sunSlider.value);
-let body: GrowingBody;
-let label = '';
-let genomeLines: string[] = [];
-let trail: Vec[] = [];
-let camera: Vec = { x: 0, y: 0 };
-let pendingSteps = 0;
+let creatures: Creature[] = [];
+let selected = 0;
+let time = 0;
+let pendingTicks = 0;
 let playing = true;
 let lastFrame = performance.now();
 let rates = { income: 0, upkeep: 0, building: 0, muscle: 0 };
-let lastLedger: EnergyLedger;
+let lastLedger: EnergyLedger | null = null;
 let lastRateTime = 0;
-let scale = PIXELS_PER_UNIT;
 
-function currentGenome(): GrowthGenome {
-  return randomSeed === 0 ? HAND_TUNED_SWIMMER : randomGenome(randomSeed, { muscles: true });
+function wrap(value: number, size: number): number {
+  return ((value % size) + size) % size;
 }
 
 function reset(): void {
-  const genome = currentGenome();
-  body = new GrowingBody(genome, () => sun);
-  label = randomSeed === 0 ? 'Hand-tuned swimmer' : `Random #${randomSeed}`;
-  genomeLines = describeGenome(genome);
-  trail = [];
-  camera = { x: 0, y: 0 };
-  pendingSteps = 0;
+  const random = seededRandom(batch * 7919 + 17);
+  const specs: { label: string; genome: GrowthGenome }[] = batch === 0
+    ? [{ label: 'Hand-tuned swimmer', genome: HAND_TUNED_SWIMMER }]
+    : Array.from({ length: CREATURES }, (_, k) => {
+      const seed = batch * 100 + k + 1;
+      return { label: `#${seed}`, genome: randomGenome(seed, { muscles: true }) };
+    });
+  creatures = specs.map((spec, k) => {
+    // Spread seeds over a grid with a little jitter and random headings.
+    const columns = 5;
+    const rows = Math.ceil(specs.length / columns);
+    const x = specs.length === 1 ? TANK.width / 2 : ((k % columns) + 0.5 + (random() - 0.5) * 0.4) * (TANK.width / columns);
+    const y = specs.length === 1 ? TANK.height / 2 : (Math.floor(k / columns) + 0.5 + (random() - 0.5) * 0.4) * (TANK.height / rows);
+    const body = new GrowingBody(spec.genome, () => sun, { ...DEFAULT_GROWTH, maxSegments: MAX_SEGMENTS }, {
+      x,
+      y,
+      heading: specs.length === 1 ? 0 : random() * Math.PI * 2,
+    });
+    return { ...spec, body, trail: [], travelled: 0, lastCentre: null };
+  });
+  selected = 0;
+  time = 0;
+  pendingTicks = 0;
   rates = { income: 0, upkeep: 0, building: 0, muscle: 0 };
-  lastLedger = { ...body.ledger };
+  lastLedger = { ...creatures[0].body.ledger };
   lastRateTime = 0;
-  scale = PIXELS_PER_UNIT;
-  history.replaceState(null, '', randomSeed === 0 ? window.location.pathname : `?random=${randomSeed}`);
+  history.replaceState(null, '', batch === 0 ? '?single' : `?batch=${batch}`);
 }
 
 function resize(): void {
@@ -66,8 +91,7 @@ function resize(): void {
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
 }
 
-// Centre of the living body, for the camera and the trail.
-function bodyCentre(): Vec | null {
+function centre(body: GrowingBody): Vec | null {
   const segments = body.worldSegments();
   if (segments.length === 0) {
     return null;
@@ -82,19 +106,40 @@ function bodyCentre(): Vec | null {
 }
 
 function advance(seconds: number): void {
-  pendingSteps = Math.min(pendingSteps + (seconds * Number(speedSelect.value)) / DT, MAX_STEPS_PER_FRAME);
-  while (pendingSteps >= 1) {
-    body.step(DT);
-    pendingSteps -= 1;
-    const centre = bodyCentre();
-    if (centre && body.alive) {
-      trail.push(centre);
-      if (trail.length > MAX_TRAIL) {
-        trail.shift();
+  pendingTicks = Math.min(pendingTicks + (seconds * Number(speedSelect.value)) / DT, MAX_TICKS_PER_FRAME);
+  while (pendingTicks >= 1) {
+    pendingTicks -= 1;
+    time += DT;
+    for (const creature of creatures) {
+      const body = creature.body;
+      body.step(DT);
+      if (!body.alive) {
+        continue;
+      }
+      // Keep the creature's root inside the tank; edges wrap around.
+      const before = { x: body.pose.x, y: body.pose.y };
+      body.pose.x = wrap(body.pose.x, TANK.width);
+      body.pose.y = wrap(body.pose.y, TANK.height);
+      const wrapped = before.x !== body.pose.x || before.y !== body.pose.y;
+      const c = centre(body);
+      if (c) {
+        if (creature.lastCentre && !wrapped) {
+          creature.travelled += Math.hypot(c.x - creature.lastCentre.x, c.y - creature.lastCentre.y);
+        }
+        creature.lastCentre = c;
+        if (wrapped) {
+          creature.trail = [];
+        }
+        creature.trail.push(c);
+        if (creature.trail.length > MAX_TRAIL) {
+          creature.trail.shift();
+        }
       }
     }
   }
-  if (!body.alive) {
+
+  const body = creatures[selected].body;
+  if (!body.alive || !lastLedger) {
     rates = { income: 0, upkeep: 0, building: 0, muscle: 0 };
     return;
   }
@@ -123,97 +168,113 @@ function tissueColor(photosynthesis: number, density: number): string {
   return `rgb(${r.toFixed(0)}, ${g.toFixed(0)}, ${b.toFixed(0)})`;
 }
 
+// Fixed view of the whole tank, or a closer view for a single creature.
+function view(width: number) {
+  const tankTop = 20;
+  const tankHeight = HEIGHT - 90;
+  const scale = creatures.length === 1 ? 90 : Math.min((width - 20) / TANK.width, tankHeight / TANK.height);
+  const offsetX = (width - TANK.width * scale) / 2;
+  const toScreen = (p: Vec) => ({ x: offsetX + p.x * scale, y: tankTop + tankHeight - p.y * scale + (TANK.height * scale - tankHeight) / 2 });
+  return { scale, toScreen };
+}
+
 function draw(): void {
   const width = canvas.clientWidth;
-  const segments = body.worldSegments(true);
-
-  // Zoom out if the body outgrows the view; follow its centre smoothly.
-  const living = segments.filter(({ index }) => body.modules[index].alive);
-  if (living.length > 0) {
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    for (const { segment } of living) {
-      for (const p of [segment.a, segment.b]) {
-        minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
-        minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
-      }
-    }
-    scale = Math.min(scale, (width * 0.6) / (maxX - minX + 1), (HEIGHT * 0.6) / (maxY - minY + 1));
+  context.fillStyle = '#0b1118';
+  context.fillRect(0, 0, width, HEIGHT);
+  let { scale, toScreen } = view(width);
+  if (creatures.length === 1) {
+    // Follow the single creature.
+    const c = centre(creatures[0].body) ?? { x: TANK.width / 2, y: TANK.height / 2 };
+    const base = view(width);
+    const shift = { x: width / 2 - base.toScreen(c).x, y: (HEIGHT - 70) / 2 - base.toScreen(c).y };
+    toScreen = (p: Vec) => { const s = base.toScreen(p); return { x: s.x + shift.x, y: s.y + shift.y }; };
   }
-  const centre = bodyCentre();
-  if (centre) {
-    camera.x += (centre.x - camera.x) * 0.05;
-    camera.y += (centre.y - camera.y) * 0.05;
-  }
-  const toScreen = (p: Vec) => ({
-    x: width / 2 + (p.x - camera.x) * scale,
-    y: HEIGHT / 2 - (p.y - camera.y) * scale,
-  });
 
-  // Water, warmer with more sun, with a one-unit grid so motion is visible.
+  // Water, warmer with more sun, with a one-unit grid.
+  const corner = toScreen({ x: 0, y: TANK.height });
   const glow = Math.min(1, sun / 2);
   context.fillStyle = `rgb(${(14 + 30 * glow).toFixed(0)}, ${(22 + 22 * glow).toFixed(0)}, ${(32 - 6 * glow).toFixed(0)})`;
-  context.fillRect(0, 0, width, HEIGHT);
+  context.fillRect(corner.x, corner.y, TANK.width * scale, TANK.height * scale);
   context.strokeStyle = 'rgba(255, 255, 255, 0.05)';
   context.lineWidth = 1;
-  const left = camera.x - width / 2 / scale;
-  const top = camera.y + HEIGHT / 2 / scale;
-  for (let gx = Math.floor(left); gx <= left + width / scale + 1; gx++) {
-    const x = toScreen({ x: gx, y: 0 }).x;
-    context.beginPath(); context.moveTo(x, 0); context.lineTo(x, HEIGHT); context.stroke();
-  }
-  for (let gy = Math.floor(top - HEIGHT / scale) - 1; gy <= top + 1; gy++) {
-    const y = toScreen({ x: 0, y: gy }).y;
-    context.beginPath(); context.moveTo(0, y); context.lineTo(width, y); context.stroke();
-  }
-
-  // Trail of the body's centre.
-  context.strokeStyle = 'rgba(126, 184, 230, 0.5)';
-  context.lineWidth = 1.5;
-  context.beginPath();
-  trail.forEach((p, i) => {
-    const s = toScreen(p);
-    if (i === 0) context.moveTo(s.x, s.y); else context.lineTo(s.x, s.y);
-  });
-  context.stroke();
-
-  // Body, then a dot at every joint that has a muscle.
-  context.lineCap = 'round';
-  for (const { index, segment } of segments) {
-    const m = body.modules[index];
-    const gene = body.gene(m);
-    const area = Math.max(body.area(m), 0.05 * gene.width);
-    const a = toScreen(segment.a);
-    const b = toScreen(segment.b);
-    context.strokeStyle = m.alive ? tissueColor(gene.photosynthesis, m.energy / area) : 'rgba(120, 120, 120, 0.35)';
-    context.lineWidth = Math.max(1.5, gene.width * scale);
+  for (let gx = 0; gx <= TANK.width; gx++) {
+    const a = toScreen({ x: gx, y: 0 }); const b = toScreen({ x: gx, y: TANK.height });
     context.beginPath(); context.moveTo(a.x, a.y); context.lineTo(b.x, b.y); context.stroke();
   }
-  for (const { index, segment } of segments) {
-    if (!body.modules[index].alive || !body.hasMuscle(index)) {
-      continue;
-    }
-    const a = toScreen(segment.a);
-    context.fillStyle = '#f2b35a';
-    context.beginPath(); context.arc(a.x, a.y, Math.max(3, 0.06 * scale), 0, Math.PI * 2); context.fill();
+  for (let gy = 0; gy <= TANK.height; gy++) {
+    const a = toScreen({ x: 0, y: gy }); const b = toScreen({ x: TANK.width, y: gy });
+    context.beginPath(); context.moveTo(a.x, a.y); context.lineTo(b.x, b.y); context.stroke();
   }
 
-  // Text.
+  creatures.forEach((creature, k) => {
+    const body = creature.body;
+    // Trail.
+    context.strokeStyle = k === selected ? 'rgba(242, 179, 90, 0.7)' : 'rgba(126, 184, 230, 0.45)';
+    context.lineWidth = 1.5;
+    context.beginPath();
+    creature.trail.forEach((p, i) => {
+      const s = toScreen(p);
+      if (i === 0) context.moveTo(s.x, s.y); else context.lineTo(s.x, s.y);
+    });
+    context.stroke();
+
+    // Body.
+    context.lineCap = 'round';
+    const segments = body.worldSegments(true);
+    for (const { index, segment } of segments) {
+      const m = body.modules[index];
+      const gene = body.gene(m);
+      const area = Math.max(body.area(m), 0.05 * gene.width);
+      const a = toScreen(segment.a);
+      const b = toScreen(segment.b);
+      context.strokeStyle = m.alive ? tissueColor(gene.photosynthesis, m.energy / area) : 'rgba(120, 120, 120, 0.3)';
+      context.lineWidth = Math.max(1.5, gene.width * scale);
+      context.beginPath(); context.moveTo(a.x, a.y); context.lineTo(b.x, b.y); context.stroke();
+    }
+    for (const { index, segment } of segments) {
+      if (!body.modules[index].alive || !body.hasMuscle(index)) {
+        continue;
+      }
+      const a = toScreen(segment.a);
+      context.fillStyle = '#f2b35a';
+      context.beginPath(); context.arc(a.x, a.y, Math.max(2, 0.07 * scale), 0, Math.PI * 2); context.fill();
+    }
+
+    // Label.
+    if (creatures.length > 1) {
+      const c = centre(body) ?? { x: body.pose.x, y: body.pose.y };
+      const s = toScreen(c);
+      context.fillStyle = k === selected ? '#f2b35a' : 'rgba(216, 226, 236, 0.6)';
+      context.font = '11px system-ui, sans-serif';
+      context.fillText(creature.label, s.x + 8, s.y - 8);
+    }
+  });
+
+  // Selected creature's details.
+  const chosen = creatures[selected];
+  const body = chosen.body;
+  context.fillStyle = 'rgba(11, 17, 24, 0.75)';
+  const lines = describeGenome(chosen.genome);
+  context.fillRect(8, 8, 520, 30 + lines.length * 14);
   context.fillStyle = '#d8e2ec';
-  context.font = '600 15px system-ui, sans-serif';
-  context.fillText(label, 14, 24);
+  context.font = '600 14px system-ui, sans-serif';
+  context.fillText(`${chosen.label}${creatures.length > 1 ? '  (click a creature to select it)' : ''}`, 16, 26);
   context.fillStyle = '#8a9bb0';
   context.font = '11px ui-monospace, monospace';
-  genomeLines.forEach((line, k) => context.fillText(line, 14, 44 + k * 14));
+  lines.forEach((line, k) => context.fillText(line, 16, 44 + k * 14));
 
-  const swum = trail.length > 0 ? Math.hypot(trail[trail.length - 1].x - trail[0].x, trail[trail.length - 1].y - trail[0].y) : 0;
-  const status = !body.alive ? 'dead' : 'alive';
+  const alive = creatures.filter(c => c.body.alive).length;
+  const movers = creatures.filter(c => c.body.alive && c.travelled > 1).length;
+  context.fillStyle = '#d8e2ec';
   context.font = '13px system-ui, sans-serif';
   context.fillText(
-    `${status} · ${body.time.toFixed(0)} s · ${body.livingCount()} segments · ${body.deaths} died · moved ${swum.toFixed(2)} units from start`,
+    `${time.toFixed(0)} s · ${alive} of ${creatures.length} alive · ${movers} have moved more than 1 unit` +
+      ` · selected: ${body.alive ? 'alive' : 'dead'}, ${body.livingCount()} segments, moved ${chosen.travelled.toFixed(2)} units`,
     14, HEIGHT - 34,
   );
   context.fillText(
-    `stored ${body.totalEnergy().toFixed(1)} · per second: sun +${rates.income.toFixed(2)}, upkeep −${rates.upkeep.toFixed(2)}, building −${rates.building.toFixed(2)}, muscles −${rates.muscle.toFixed(3)}`,
+    `selected stores ${body.totalEnergy().toFixed(1)} · per second: sun +${rates.income.toFixed(2)}, upkeep −${rates.upkeep.toFixed(2)}, building −${rates.building.toFixed(2)}, muscles −${rates.muscle.toFixed(3)}`,
     14, HEIGHT - 14,
   );
   context.fillStyle = '#f2b35a';
@@ -230,6 +291,33 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 
+canvas.addEventListener('click', event => {
+  if (creatures.length === 1) {
+    return;
+  }
+  const rect = canvas.getBoundingClientRect();
+  const click = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  const { toScreen } = view(canvas.clientWidth);
+  let best = -1;
+  let bestDistance = 40;
+  creatures.forEach((creature, k) => {
+    for (const { segment } of creature.body.worldSegments()) {
+      for (const p of [segment.a, segment.b]) {
+        const s = toScreen(p);
+        const d = Math.hypot(s.x - click.x, s.y - click.y);
+        if (d < bestDistance) {
+          bestDistance = d;
+          best = k;
+        }
+      }
+    }
+  });
+  if (best >= 0) {
+    selected = best;
+    lastLedger = { ...creatures[selected].body.ledger };
+    lastRateTime = creatures[selected].body.time;
+  }
+});
 playButton.addEventListener('click', () => {
   playing = !playing;
   playButton.textContent = playing ? 'Pause' : 'Play';
@@ -240,11 +328,11 @@ sunSlider.addEventListener('input', () => {
 });
 resetButton.addEventListener('click', reset);
 randomButton.addEventListener('click', () => {
-  randomSeed = 1 + Math.floor(Math.random() * 99999);
+  batch = 1 + Math.floor(Math.random() * 9999);
   reset();
 });
 handTunedButton.addEventListener('click', () => {
-  randomSeed = 0;
+  batch = 0;
   reset();
 });
 window.addEventListener('resize', resize);
