@@ -19,11 +19,22 @@
 // body still floats in the same syrup as the swimmers, so lengthening
 // segments push it around a little.
 
-import { Fluid, Pose, SYRUP, Segment, SegmentMotion, Shape, Vec, forceFreeVelocity, toWorld } from './swim-physics';
+import { Fluid, Pose, SYRUP, Segment, SegmentMotion, Shape, Vec, forceFreeVelocity, pointForces, toWorld } from './swim-physics';
 
 export interface ChildGene {
   symbol: number;
   angle: number;                  // Radians, relative to the parent's direction
+}
+
+// A muscle sits at the base of a segment and bends it against the segment it
+// grew from. Each tick a tiny net reads the muscle's own bend, its parent's
+// bend, the mean bend of its children, and its own memory, and outputs a new
+// memory and a bending step. Weights are in input order:
+// [own bend, parent bend, children's mean bend, memory, bias].
+export interface MuscleGene {
+  strength: number;               // Largest bending rate, radians per second
+  memoryWeights: number[];
+  stepWeights: number[];
 }
 
 export interface SymbolGene {
@@ -34,6 +45,7 @@ export interface SymbolGene {
   growthRate: number;             // Length per second when well supplied
   sproutAt: number;               // Fraction of maxLength at which children sprout
   children: ChildGene[];
+  muscle?: MuscleGene;            // Absent: the joint at its base is rigid
 }
 
 export interface GrowthGenome {
@@ -51,6 +63,8 @@ export interface GrowthParams {
   transport: number;              // Diffusion rate between joined segments
   lightCell: number;              // Size of the patches that light is shared over
   starvationDebt: number;         // Energy debt per unit area at which a segment dies
+  maxBend: number;                // Largest bend either way from a joint's genome angle
+  physicsSubsteps: number;        // Fluid solves per tick while muscles move
   maxSegments: number;
   seedEnergy: number;
   seedLength: number;
@@ -66,6 +80,8 @@ export const DEFAULT_GROWTH: GrowthParams = {
   transport: 0.5,
   lightCell: 0.1,
   starvationDebt: 0.5,
+  maxBend: 1.2,
+  physicsSubsteps: 5,
   maxSegments: 500,
   seedEnergy: 1,
   seedLength: 0.05,
@@ -79,7 +95,9 @@ export const uniformSun = (strength: number): Sunlight => () => strength;
 export interface Module {
   symbol: number;
   parent: number;                 // Index of the segment it grew from, or -1
-  angle: number;                  // Relative to the parent's direction
+  angle: number;                  // Genome angle relative to the parent's direction
+  bend: number;                   // Muscle's current bend away from that angle
+  memory: number;                 // Muscle net's memory
   length: number;
   energy: number;
   sprouted: boolean;
@@ -91,6 +109,7 @@ export interface EnergyLedger {
   income: number;
   upkeep: number;
   building: number;
+  muscle: number;                 // Work muscles did against the water
   lost: number;                   // Stored energy of segments that died
 }
 
@@ -106,6 +125,9 @@ export class GrowingBody {
   deaths = 0;
   ledger: EnergyLedger;
   lastIncome: number[] = [];
+  lastMusclePower = 0;            // Muscle work charged per second over the last tick
+  lastNetMusclePower = 0;         // Same, counting negative work too
+  lastDissipation = 0;            // Energy lost to the fluid per second over the last tick
 
   constructor(
     readonly genome: GrowthGenome,
@@ -119,12 +141,14 @@ export class GrowingBody {
       symbol: genome.seed,
       parent: -1,
       angle: 0,
+      bend: 0,
+      memory: 0,
       length: params.seedLength,
       energy: params.seedEnergy,
       sprouted: false,
       alive: true,
     }];
-    this.ledger = { seed: params.seedEnergy, income: 0, upkeep: 0, building: 0, lost: 0 };
+    this.ledger = { seed: params.seedEnergy, income: 0, upkeep: 0, building: 0, muscle: 0, lost: 0 };
   }
 
   get alive(): boolean {
@@ -163,7 +187,7 @@ export class GrowingBody {
           x: parent.base.x + Math.cos(parent.direction) * parentModule.length,
           y: parent.base.y + Math.sin(parent.direction) * parentModule.length,
         },
-        direction: parent.direction + module.angle,
+        direction: parent.direction + module.angle + module.bend,
       };
     });
     return placed;
@@ -276,12 +300,18 @@ export class GrowingBody {
       m.energy -= cost;
       this.ledger.building += cost;
       for (const child of buds) {
-        this.modules.push({ symbol: child.symbol, parent: i, angle: child.angle, length: p.budLength, energy: 0, sprouted: false, alive: true });
+        this.modules.push({ symbol: child.symbol, parent: i, angle: child.angle, bend: 0, memory: 0, length: p.budLength, energy: 0, sprouted: false, alive: true });
         growth.push(0);
       }
     }
 
-    // 6. Starvation: a segment whose energy debt grows too deep for its size
+    // 6. Muscles decide how far to bend, then 7. the body moves through the
+    // water: bending and lengthening push on the fluid, the whole body moves
+    // so it stays force-free, and each muscle pays for its work.
+    const steps = this.muscleSteps(dt);
+    this.move(growth, steps, dt);
+
+    // 8. Starvation: a segment whose energy debt grows too deep for its size
     // dies, with everything grown from it. Shallow debt is survivable, so a
     // young segment can be refilled by the segment it grew from.
     for (let i = 0; i < this.modules.length; i++) {
@@ -296,37 +326,125 @@ export class GrowingBody {
       }
     }
 
-    // 7. Lengthening segments push on the fluid; move the whole body so it
-    // stays force-free.
-    this.drift(growth, dt);
     this.time += dt;
   }
 
-  private drift(growth: number[], dt: number): void {
-    const placed = this.placements();
-    const { indices, shape } = this.bodySegments(placed);
-    if (shape.length === 0) {
-      return;
-    }
-    // A segment growing at its tip carries everything downstream with it.
-    const tipVelocity: Vec[] = [];
-    const baseVelocity: Vec[] = [];
+  hasMuscle(index: number): boolean {
+    const m = this.modules[index];
+    return m.parent >= 0 && this.gene(m).muscle !== undefined;
+  }
+
+  // Each muscle's bending step for this tick, from its net. All nets read
+  // the start-of-tick state, so the result does not depend on order. A
+  // muscle whose segment has no energy cannot move.
+  private muscleSteps(dt: number): number[] {
+    const p = this.params;
+    const childSum = new Array(this.modules.length).fill(0);
+    const childCount = new Array(this.modules.length).fill(0);
     this.modules.forEach((m, i) => {
-      const base = m.parent < 0 ? { x: 0, y: 0 } : tipVelocity[m.parent];
-      const rate = m.alive ? growth[i] : 0;
-      baseVelocity[i] = base;
-      tipVelocity[i] = {
-        x: base.x + Math.cos(placed[i].direction) * rate,
-        y: base.y + Math.sin(placed[i].direction) * rate,
-      };
+      if (m.alive && this.hasMuscle(i)) {
+        childSum[m.parent] += m.bend;
+        childCount[m.parent] += 1;
+      }
     });
-    const motion: SegmentMotion[] = indices.map(i => ({ a: baseVelocity[i], b: tipVelocity[i] }));
-    const v = forceFreeVelocity(shape, motion, this.fluid);
-    const c = Math.cos(this.pose.heading);
-    const s = Math.sin(this.pose.heading);
-    this.pose.x += (c * v.vx - s * v.vy) * dt;
-    this.pose.y += (s * v.vx + c * v.vy) * dt;
-    this.pose.heading += v.omega * dt;
+
+    const steps = new Array(this.modules.length).fill(0);
+    const memories = this.modules.map(m => m.memory);
+    this.modules.forEach((m, i) => {
+      if (!m.alive || !this.hasMuscle(i)) {
+        return;
+      }
+      const muscle = this.gene(m).muscle!;
+      const parentBend = this.hasMuscle(m.parent) ? this.modules[m.parent].bend : 0;
+      const childBend = childCount[i] > 0 ? childSum[i] / childCount[i] : 0;
+      const dot = (w: number[], memory: number) =>
+        w[0] * m.bend + w[1] * parentBend + w[2] * childBend + w[3] * memory + w[4];
+      const memory = Math.tanh(dot(muscle.memoryWeights, m.memory));
+      memories[i] = memory;
+      if (m.energy <= 0) {
+        return;
+      }
+      const step = muscle.strength * dt * Math.tanh(dot(muscle.stepWeights, memory));
+      steps[i] = Math.max(-p.maxBend, Math.min(p.maxBend, m.bend + step)) - m.bend;
+    });
+    this.modules.forEach((m, i) => {
+      m.memory = memories[i];
+    });
+    return steps;
+  }
+
+  // Apply this tick's bending and growth in substeps. In each substep the
+  // fluid solve gives the body's motion and the drag on every part; a
+  // muscle's power is the torque it must supply against the drag on
+  // everything beyond it, times its bending rate. Muscles are charged only
+  // for positive work: they cannot harvest energy when the water pushes
+  // them along.
+  private move(growth: number[], steps: number[], dt: number): void {
+    const substeps = steps.some(step => step !== 0) ? this.params.physicsSubsteps : 1;
+    const h = dt / substeps;
+    const rates = steps.map(step => step / dt);
+    let muscleWork = 0;
+    let netMuscleWork = 0;
+    let dissipated = 0;
+
+    for (let k = 0; k < substeps; k++) {
+      // Evaluate at the midpoint of the substep.
+      this.modules.forEach((m, i) => { m.bend += (steps[i] / substeps) / 2; });
+      const placed = this.placements();
+      const { indices, shape } = this.bodySegments(placed);
+      if (shape.length > 0) {
+        const tipVelocity: Vec[] = [];
+        const baseVelocity: Vec[] = [];
+        const spin: number[] = [];
+        this.modules.forEach((m, i) => {
+          const parentSpin = m.parent < 0 ? 0 : spin[m.parent];
+          spin[i] = parentSpin + (m.alive ? rates[i] : 0);
+          const base = m.parent < 0 ? { x: 0, y: 0 } : tipVelocity[m.parent];
+          const dx = Math.cos(placed[i].direction) * m.length;
+          const dy = Math.sin(placed[i].direction) * m.length;
+          const grow = m.alive ? growth[i] : 0;
+          baseVelocity[i] = base;
+          tipVelocity[i] = {
+            x: base.x - spin[i] * dy + Math.cos(placed[i].direction) * grow,
+            y: base.y + spin[i] * dx + Math.sin(placed[i].direction) * grow,
+          };
+        });
+        const motion: SegmentMotion[] = indices.map(i => ({ a: baseVelocity[i], b: tipVelocity[i] }));
+        const v = forceFreeVelocity(shape, motion, this.fluid);
+        dissipated += v.power * h;
+
+        if (rates.some(rate => rate !== 0)) {
+          const torque = new Array(this.modules.length).fill(0);
+          for (const { segment, r, f } of pointForces(shape, motion, v, this.fluid)) {
+            for (let j = indices[segment]; j >= 0; j = this.modules[j].parent) {
+              if (rates[j] !== 0) {
+                const joint = placed[j].base;
+                torque[j] += (r.x - joint.x) * f.y - (r.y - joint.y) * f.x;
+              }
+            }
+          }
+          this.modules.forEach((m, i) => {
+            const power = -torque[i] * rates[i];
+            netMuscleWork += power * h;
+            if (power > 0) {
+              m.energy -= power * h;
+              this.ledger.muscle += power * h;
+              muscleWork += power * h;
+            }
+          });
+        }
+
+        const c = Math.cos(this.pose.heading);
+        const s = Math.sin(this.pose.heading);
+        this.pose.x += (c * v.vx - s * v.vy) * h;
+        this.pose.y += (s * v.vx + c * v.vy) * h;
+        this.pose.heading += v.omega * h;
+      }
+      this.modules.forEach((m, i) => { m.bend += (steps[i] / substeps) / 2; });
+    }
+    this.lastMusclePower = muscleWork / dt;
+    this.lastNetMusclePower = netMuscleWork / dt;
+    this.lastDissipation = dissipated / dt;
   }
 }
 

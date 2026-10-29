@@ -10,6 +10,7 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, 'index.html'),
         swim: resolve(__dirname, 'swim.html'),
+        grow: resolve(__dirname, 'grow.html'),
         prototype: resolve(__dirname, 'prototype.html'),
       },
     },

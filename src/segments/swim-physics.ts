@@ -63,6 +63,7 @@ const GAUSS_POINTS = [
 ];
 
 interface QuadraturePoint {
+  segment: number;
   r: Vec;       // Position in body frame
   u: Vec;       // Velocity from shape change alone, in body frame
   t: Vec;       // Unit tangent
@@ -105,6 +106,7 @@ function quadraturePoints(now: Shape, motion: SegmentMotion[]): QuadraturePoint[
 
     for (const { s, w } of GAUSS_POINTS) {
       points.push({
+        segment: index,
         r: lerp(segment.a, segment.b, s),
         u: lerp(motion[index].a, motion[index].b, s),
         t,
@@ -205,6 +207,22 @@ export function forceFreeVelocity(shape: Shape, motion: SegmentMotion[], fluid: 
   }
 
   return { vx, vy, omega, power };
+}
+
+// Drag force on each quadrature point (already weighted by its share of
+// segment length), given the body's solved velocity. Used to work out the
+// torque each joint must supply.
+export function pointForces(
+  shape: Shape,
+  motion: SegmentMotion[],
+  velocity: BodyVelocity,
+  fluid: Fluid = SYRUP,
+): { segment: number; r: Vec; f: Vec }[] {
+  return quadraturePoints(shape, motion).map(point => {
+    const v = pointVelocity(point, velocity.vx, velocity.vy, velocity.omega, true);
+    const f = dragDensity(v, point.t, fluid);
+    return { segment: point.segment, r: point.r, f: { x: f.x * point.weight, y: f.y * point.weight } };
+  });
 }
 
 // Residual force and torque after solving; should be zero up to rounding.
