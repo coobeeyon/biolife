@@ -94,14 +94,15 @@ export const HAND_TUNED_SWIMMER: GrowthGenome = {
   ],
 };
 
-// The hand-tuned swimmer with a broad, fully green leaf grown from the tip
-// of its head, to see whether its muscles can live off the leaf's sap.
+// The hand-tuned swimmer with a rosette of five broad, fully green leaves
+// fanned out from the tip of its head, to see whether its muscles can live
+// off the leaves' sap.
 export const LEAFY_SWIMMER: GrowthGenome = {
   seed: 0,
   symbols: [
     HAND_TUNED_SWIMMER.symbols[0],
     HAND_TUNED_SWIMMER.symbols[1],
-    { ...HAND_TUNED_SWIMMER.symbols[2], children: [{ symbol: 3, angle: 0 }] },
+    { ...HAND_TUNED_SWIMMER.symbols[2], children: [-1.2, -0.6, 0, 0.6, 1.2].map(angle => ({ symbol: 3, angle })) },
     { name: 'leaf', maxLength: 1, width: 0.6, photosynthesis: 1, growthRate: 0.08, sproutAt: 1, children: [] },
   ],
 };

@@ -37,7 +37,7 @@ const handTunedButton = document.getElementById('handTuned') as HTMLButtonElemen
 
 // ?batch=N shows twenty random genomes, seeds 100N+1 to 100N+20.
 // ?single shows the hand-tuned swimmer alone; ?single=leafy shows it with a
-// green leaf on its head. Default: batch 1.
+// rosette of green leaves for a head. Default: batch 1.
 const params = new URLSearchParams(window.location.search);
 let batch = params.has('single') ? 0 : Number(params.get('batch')) || 1;
 const leafy = params.get('single') === 'leafy';
@@ -62,7 +62,7 @@ function reset(): void {
   const random = seededRandom(batch * 7919 + 17);
   const specs: { label: string; genome: GrowthGenome }[] = batch === 0
     ? [leafy
-      ? { label: 'Hand-tuned swimmer with a green head', genome: LEAFY_SWIMMER }
+      ? { label: 'Hand-tuned swimmer with a rosette of leaves for a head', genome: LEAFY_SWIMMER }
       : { label: 'Hand-tuned swimmer', genome: HAND_TUNED_SWIMMER }]
     : Array.from({ length: CREATURES }, (_, k) => {
       const seed = batch * 100 + k + 1;
