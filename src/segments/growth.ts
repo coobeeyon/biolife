@@ -128,7 +128,13 @@ export interface Module {
   energy: number;
   sprouted: boolean;
   alive: boolean;
+  muscleState?: MuscleState;      // What its muscle did last tick, for display
 }
+
+// Last tick, a muscle pushed and paid for it (active), wanted to push but
+// had no energy or ran out partway (broke), or its net asked for no push
+// (idle).
+export type MuscleState = 'active' | 'broke' | 'idle';
 
 export interface EnergyLedger {
   seed: number;
@@ -470,10 +476,17 @@ export class GrowingBody {
         w[0] * m.bend + w[1] * parentBend + w[2] * childBend + w[3] * memory + w[4];
       const memory = Math.tanh(dot(muscle.memoryWeights, m.memory));
       memories[i] = memory;
-      if (m.energy <= 0) {
+      const wanted = muscle.strength * dt * Math.tanh(dot(muscle.stepWeights, memory));
+      if (wanted === 0) {
+        m.muscleState = 'idle';
         return;
       }
-      steps[i] = muscle.strength * dt * Math.tanh(dot(muscle.stepWeights, memory));
+      if (m.energy <= 0) {
+        m.muscleState = 'broke';
+        return;
+      }
+      m.muscleState = 'active';
+      steps[i] = wanted;
     });
     this.modules.forEach((m, i) => {
       m.memory = memories[i];
@@ -578,6 +591,7 @@ export class GrowingBody {
               // Out of energy: spend what is left and stop pushing.
               cost = Math.max(0, m.energy);
               pushing[i] = false;
+              m.muscleState = 'broke';
             }
             m.energy -= cost;
             this.ledger.muscle += cost;

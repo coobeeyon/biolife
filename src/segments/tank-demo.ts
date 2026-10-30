@@ -330,14 +330,28 @@ function draw(): void {
       context.lineWidth = Math.max(1.5, gene.width * scale);
       context.beginPath(); context.moveTo(a.x, a.y); context.lineTo(b.x, b.y); context.stroke();
     }
-    // Muscles: small dots at the joints they bend.
-    context.fillStyle = '#f2b35a';
+    // Muscles at the joints they bend: a solid orange dot if it pushed last
+    // tick, a hollow grey ring if it wanted to but was broke, a faint dot if
+    // its net asked for nothing.
     for (const { index, segment } of segments) {
       if (!body.hasMuscle(index)) {
         continue;
       }
       const a = toScreen(segment.a);
-      context.beginPath(); context.arc(a.x, a.y, Math.max(1.5, 0.05 * scale), 0, Math.PI * 2); context.fill();
+      const radius = Math.max(2, 0.06 * scale);
+      const state = body.modules[index].muscleState;
+      context.beginPath(); context.arc(a.x, a.y, radius, 0, Math.PI * 2);
+      if (state === 'broke') {
+        context.strokeStyle = '#8a9bb0';
+        context.lineWidth = 1.2;
+        context.stroke();
+      } else if (state === 'active') {
+        context.fillStyle = '#f2b35a';
+        context.fill();
+      } else {
+        context.fillStyle = 'rgba(242, 179, 90, 0.3)';
+        context.fill();
+      }
     }
     // Mouths: a thin red ring at the tip showing its reach.
     context.strokeStyle = '#eb463c';

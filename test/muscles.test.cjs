@@ -151,3 +151,18 @@ test('a muscle never spends more than its segment has stored', () => {
   }
   assert.equal(body.deaths, 0, 'its muscles no longer starve it to death');
 });
+test('a muscle reports whether it pushed, was broke, or was idle', () => {
+  let sun = 1;
+  const body = new GrowingBody(HAND_TUNED_SWIMMER, () => sun);
+  for (let t = 0; t < 60; t += DT) body.step(DT);
+  const states = new Set();
+  for (let t = 0; t < 60; t += DT) {
+    body.step(DT);
+    states.add(body.modules[1].muscleState);
+  }
+  assert.ok(states.has('active'), 'it pushes when it can');
+  sun = 0;
+  for (const m of body.modules) m.energy = 0;
+  body.step(DT);
+  assert.equal(body.modules[1].muscleState, 'broke');
+});
