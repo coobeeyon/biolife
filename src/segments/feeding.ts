@@ -1,4 +1,5 @@
-// Mouths. A mouth sits at the tip of a segment whose gene has one. Each tick
+// Mouths. A mouth sits at the tip of a segment whose gene has one, while
+// that segment has no living children. Each tick
 // it eats from food particles within its reach and eats living segments of
 // other creatures within its reach (never its own creature): first their
 // stored energy, then their tissue, worth what it cost to build, so eating
@@ -57,7 +58,7 @@ export function feedMouths(
 
   bodies.forEach((body, c) => {
     for (const { index, segment } of segments[c]) {
-      const mouth = body.gene(body.modules[index]).mouth;
+      const mouth = body.activeMouth(index);
       if (!mouth) {
         continue;
       }

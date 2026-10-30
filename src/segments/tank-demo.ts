@@ -327,7 +327,7 @@ function draw(): void {
     context.strokeStyle = '#eb463c';
     context.lineWidth = 1.5;
     for (const { index, segment } of segments) {
-      const mouth = body.gene(body.modules[index]).mouth;
+      const mouth = body.activeMouth(index);
       if (!mouth) {
         continue;
       }

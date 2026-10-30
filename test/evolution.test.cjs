@@ -153,3 +153,20 @@ test('a mouth costs upkeep for its size, eating or not', () => {
   const ticks = Math.round(30 / 0.1);
   assert.ok(Math.abs(extra - 0.5 * Math.PI * 0.2 * 0.2 * 0.1 * ticks) < 0.05 * extra, `extra upkeep ${extra}`);
 });
+
+test('a mouth only exists while its segment is a tip with no living children', () => {
+  const genome = { seed: 0, symbols: [
+    { name: 'stem', maxLength: 0.5, width: 0.2, photosynthesis: 0.9, growthRate: 0.5, sproutAt: 1, mouth: { size: 0.2 }, children: [{ symbol: 1, angle: 0.4 }] },
+    { name: 'leaf', maxLength: 0.5, width: 0.2, photosynthesis: 0.9, growthRate: 0.5, sproutAt: 1, children: [] },
+  ] };
+  const body = new GrowingBody(genome, uniformSun(1));
+  body.step(0.1);
+  assert.ok(body.activeMouth(0), 'a young stem with no children yet is a tip, so its mouth works');
+  for (let t = 0; t < 30; t += 0.1) body.step(0.1);
+  assert.equal(body.modules.length, 2);
+  assert.equal(body.activeMouth(0), undefined, 'once its child grows, the stem tip is a joint');
+  const upkeepWithChild = body.ledger.upkeep;
+  body.modules[1].alive = false;
+  assert.ok(body.activeMouth(0), 'when the child dies, the mouth comes back');
+  assert.ok(upkeepWithChild > 0);
+});

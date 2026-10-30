@@ -50,7 +50,10 @@ export interface SymbolGene {
 }
 
 // A mouth sits at the tip of a segment. It eats food and drains stored
-// energy from other creatures' segments within its reach.
+// energy from other creatures' segments within its reach. It only exists
+// while its segment is a tip of the tree, with no living children; a tip
+// that has grown children is a joint, and its mouth is switched off and
+// costs nothing until those children die.
 export interface MouthGene {
   size: number;                   // Reach of the mouth around the tip
 }
@@ -191,6 +194,17 @@ export class GrowingBody {
     this.ledger.eaten += energy;
   }
 
+  // The mouth on a segment, if its gene has one and the segment currently
+  // has no living children.
+  activeMouth(index: number): MouthGene | undefined {
+    const m = this.modules[index];
+    const mouth = this.gene(m).mouth;
+    if (!mouth || !m.alive) {
+      return undefined;
+    }
+    return this.modules.some(child => child.alive && child.parent === index) ? undefined : mouth;
+  }
+
   // What a segment can give to a mouth: its store, then its own tissue,
   // worth what it cost to build.
   edible(index: number): number {
@@ -322,7 +336,8 @@ export class GrowingBody {
         return;
       }
       const gene = this.gene(m);
-      const mouthArea = gene.mouth ? Math.PI * gene.mouth.size * gene.mouth.size : 0;
+      const mouth = this.activeMouth(i);
+      const mouthArea = mouth ? Math.PI * mouth.size * mouth.size : 0;
       const upkeep = (p.maintenance * area[i] * (1 + p.photosynthesisUpkeep * gene.photosynthesis) + p.mouthUpkeep * mouthArea) * dt;
       m.energy -= upkeep;
       this.ledger.upkeep += upkeep;
