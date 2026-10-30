@@ -161,7 +161,8 @@ function tissueColor(photosynthesis: number, density: number): string {
   if (density < 0) {
     return '#d9534f';
   }
-  const brightness = 0.45 + 0.55 * Math.min(1, density / 4);
+  // Never dimmer than 70%, so living tissue never looks like dead grey.
+  const brightness = 0.7 + 0.3 * Math.min(1, density / 4);
   const r = (150 - 90 * photosynthesis) * brightness;
   const g = (125 + 95 * photosynthesis) * brightness;
   const b = (90 - 40 * photosynthesis) * brightness;
@@ -228,7 +229,16 @@ function draw(): void {
       const area = Math.max(body.area(m), 0.05 * gene.width);
       const a = toScreen(segment.a);
       const b = toScreen(segment.b);
-      context.strokeStyle = m.alive ? tissueColor(gene.photosynthesis, m.energy / area) : 'rgba(120, 120, 120, 0.3)';
+      if (!m.alive) {
+        // Dead tissue: a thin dashed grey line, nothing like living colour.
+        context.strokeStyle = 'rgba(170, 170, 170, 0.6)';
+        context.lineWidth = 1;
+        context.setLineDash([3, 3]);
+        context.beginPath(); context.moveTo(a.x, a.y); context.lineTo(b.x, b.y); context.stroke();
+        context.setLineDash([]);
+        continue;
+      }
+      context.strokeStyle = tissueColor(gene.photosynthesis, m.energy / area);
       context.lineWidth = Math.max(1.5, gene.width * scale);
       context.beginPath(); context.moveTo(a.x, a.y); context.lineTo(b.x, b.y); context.stroke();
     }
@@ -245,9 +255,9 @@ function draw(): void {
     if (creatures.length > 1) {
       const c = centre(body) ?? { x: body.pose.x, y: body.pose.y };
       const s = toScreen(c);
-      context.fillStyle = k === selected ? '#f2b35a' : 'rgba(216, 226, 236, 0.6)';
+      context.fillStyle = k === selected ? '#f2b35a' : body.alive ? 'rgba(216, 226, 236, 0.75)' : 'rgba(150, 150, 150, 0.6)';
       context.font = '11px system-ui, sans-serif';
-      context.fillText(creature.label, s.x + 8, s.y - 8);
+      context.fillText(body.alive ? creature.label : `${creature.label} dead`, s.x + 8, s.y - 8);
     }
   });
 
