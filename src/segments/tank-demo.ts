@@ -166,9 +166,6 @@ function advance(seconds: number): void {
 }
 
 function tissueColor(photosynthesis: number, density: number): string {
-  if (density < 0) {
-    return '#d9534f';
-  }
   const brightness = 0.45 + 0.55 * Math.min(1, density / 4);
   const r = (150 - 90 * photosynthesis) * brightness;
   const g = (125 + 95 * photosynthesis) * brightness;

@@ -112,9 +112,6 @@ function advance(seconds: number): void {
 }
 
 function tissueColor(photosynthesis: number, density: number): string {
-  if (density < 0) {
-    return '#d9534f';
-  }
   // Tan stem to green leaf; brighter with more stored energy per unit area.
   const brightness = 0.45 + 0.55 * Math.min(1, density / 4);
   const r = (150 - 90 * photosynthesis) * brightness;

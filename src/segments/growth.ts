@@ -62,7 +62,6 @@ export interface GrowthParams {
   halfSaturation: number;         // Energy density at which growth runs at half speed
   transport: number;              // Diffusion rate between joined segments
   lightCell: number;              // Size of the patches that light is shared over
-  starvationDebt: number;         // Energy debt per unit area at which a segment dies
   remainsFraction: number;        // Share of a dead segment's building cost left as food
   maxBend: number;                // Largest bend either way from a joint's genome angle
   physicsSubsteps: number;        // Fluid solves per tick while muscles move
@@ -80,7 +79,6 @@ export const DEFAULT_GROWTH: GrowthParams = {
   halfSaturation: 0.5,
   transport: 0.5,
   lightCell: 0.1,
-  starvationDebt: 0.5,
   remainsFraction: 1,
   maxBend: 1.2,
   physicsSubsteps: 5,
@@ -320,17 +318,14 @@ export class GrowingBody {
     const steps = this.muscleSteps(dt);
     this.move(growth, steps, dt);
 
-    // 8. Starvation: a segment whose energy debt grows too deep for its size
-    // dies, with everything grown from it. Shallow debt is survivable, so a
-    // young segment can be refilled by the segment it grew from. A dead
-    // segment turns into food where it was: what it cost to build, plus any
-    // energy it still held.
+    // 8. Starvation, last: a segment whose store has gone below zero dies,
+    // with everything grown from it. A dead segment turns into food where it
+    // was: what it cost to build, plus any energy it still held.
     const placed = this.placements();
     for (let i = 0; i < this.modules.length; i++) {
       const m = this.modules[i];
       const parentDead = m.parent >= 0 && !this.modules[m.parent].alive;
-      const debtLimit = -p.starvationDebt * floorArea(i);
-      if (m.alive && (m.energy < debtLimit || parentDead)) {
+      if (m.alive && (m.energy < 0 || parentDead)) {
         m.alive = false;
         this.deaths++;
         const { base, direction } = placed[i];

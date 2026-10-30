@@ -71,7 +71,7 @@ test('joints never bend past their limit', () => {
   }
 });
 
-test('a muscle in energy debt cannot move', () => {
+test('a muscle with nothing stored cannot move', () => {
   let sun = 1;
   const body = new GrowingBody(HAND_TUNED_SWIMMER, () => sun);
   for (let t = 0; t < 120; t += DT) body.step(DT);
