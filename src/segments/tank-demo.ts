@@ -4,7 +4,7 @@
 import { EnergyLedger, GrowingBody, TraitShares } from './growth';
 import { HAND_TUNED_SWIMMER, describeGenome, randomGenome } from './plants';
 import { Vec } from './swim-physics';
-import { DEFAULT_TANK, Tank, TankCreature } from './tank';
+import { DEFAULT_TANK, MIN_SHARE, Tank, TankCreature } from './tank';
 
 const DT = 0.1;
 const HEIGHT = 720;
@@ -236,6 +236,30 @@ function draw(): void {
       context.lineWidth = Math.max(1.5, gene.width * scale);
       context.beginPath(); context.moveTo(a.x, a.y); context.lineTo(b.x, b.y); context.stroke();
     }
+    // Working mouths and noses are usually small shares that barely tint
+    // the colour, so mark them: a red dot mid-segment for a mouth, a blue
+    // dot at the tip for a nose, larger for a bigger share.
+    for (const { index, segment } of segments) {
+      const m = body.modules[index];
+      if (!m.alive) {
+        continue;
+      }
+      const shares = body.shares(m);
+      const a = toScreen(segment.a);
+      const b = toScreen(segment.b);
+      if (shares.mouth >= MIN_SHARE) {
+        context.fillStyle = '#ff4d3d';
+        context.beginPath();
+        context.arc((a.x + b.x) / 2, (a.y + b.y) / 2, Math.max(2.5, (0.06 + 0.25 * shares.mouth) * scale), 0, Math.PI * 2);
+        context.fill();
+      }
+      if (shares.nose >= MIN_SHARE) {
+        context.fillStyle = '#4da3ff';
+        context.beginPath();
+        context.arc(b.x, b.y, Math.max(2.5, (0.06 + 0.25 * shares.nose) * scale), 0, Math.PI * 2);
+        context.fill();
+      }
+    }
     for (const { index, segment } of segments) {
       if (!body.modules[index].alive || !body.hasMuscle(index)) {
         continue;
@@ -270,7 +294,7 @@ function draw(): void {
   context.fillStyle = '#d8e2ec';
   context.font = '13px system-ui, sans-serif';
   context.fillText(
-    `${tank.time.toFixed(0)} s · ${living.length} alive (limit ${TANK_OPTIONS.maxCreatures}) · ${tank.births} born · ${tank.deaths} died · newest generation ${generation} · ${tank.food.length} food, ${tank.foodEaten.toFixed(1)} eaten`,
+    `${tank.time.toFixed(0)} s · ${living.length} alive (limit ${TANK_OPTIONS.maxCreatures}) · ${tank.births} born · ${tank.deaths} died · newest generation ${generation} · ${tank.food.length} food, ${tank.foodEaten.toFixed(1)} food eaten, ${tank.bitten.toFixed(1)} bitten from the living`,
     14, HEIGHT - 34,
   );
   context.fillText(
