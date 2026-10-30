@@ -5,6 +5,7 @@
 // (the literature's per-gene mutation rate), and rare structural changes
 // happen at their own per-genome chances.
 
+import { copyNet, randomNet } from './brain';
 import { GrowthGenome, MuscleGene, SymbolGene } from './growth';
 
 const MAX_CHILDREN = 4;
@@ -23,7 +24,7 @@ function wrapAngle(angle: number): number {
 }
 
 function copyMuscle(muscle: MuscleGene): MuscleGene {
-  return { strength: muscle.strength, memoryWeights: [...muscle.memoryWeights], stepWeights: [...muscle.stepWeights] };
+  return { strength: muscle.strength, net: copyNet(muscle.net) };
 }
 
 export function copyGene(gene: SymbolGene): SymbolGene {
@@ -115,8 +116,9 @@ export interface MutationRates {
 
 // Per-number rate after the genetic-algorithm literature (De Jong 0.001 per
 // bit; Grefenstette 0.01; Schaffer et al. 0.005-0.01; rule of thumb about one
-// change per offspring, 1/L): with about 30 numbers in a typical genome,
-// 3% gives about one nudge per newborn.
+// change per offspring, 1/L). 3% was set when a typical genome had about 30
+// numbers (about one nudge per newborn); each muscle's net now adds 182, so
+// a typical genome has about 200 to 300 and a newborn gets six to nine.
 export const DEFAULT_MUTATION: MutationRates = {
   pointChance: 0.03,
   addChild: 0.05,
@@ -129,12 +131,7 @@ export const DEFAULT_MUTATION: MutationRates = {
 };
 
 export function randomMuscle(random: () => number): MuscleGene {
-  const weight = () => (random() * 2 - 1) * 3;
-  return {
-    strength: 0.1 + random() * 0.9,
-    memoryWeights: Array.from({ length: 5 }, weight),
-    stepWeights: Array.from({ length: 5 }, weight),
-  };
+  return { strength: 0.1 + random() * 0.9, net: randomNet(random) };
 }
 
 // Every number has a small chance of a small nudge. Rarely, the structure
@@ -163,8 +160,12 @@ export function mutate(genome: GrowthGenome, random: () => number, rates: Mutati
     }
     if (gene.muscle) {
       gene.muscle.strength = clamp(scale(gene.muscle.strength, 0.1), 0.02, 2);
-      gene.muscle.memoryWeights = gene.muscle.memoryWeights.map(w => clamp(nudge(w, 0.3), -6, 6));
-      gene.muscle.stepWeights = gene.muscle.stepWeights.map(w => clamp(nudge(w, 0.3), -6, 6));
+      // Net weights and biases start with spreads of about 0.3 to 0.7; a
+      // nudge is a tenth of a unit.
+      for (const layer of gene.muscle.net) {
+        layer.weights = layer.weights.map(row => row.map(w => nudge(w, 0.1)));
+        layer.biases = layer.biases.map(b => nudge(b, 0.1));
+      }
     }
   }
 

@@ -1,6 +1,7 @@
 // Hand-written growth genomes. These are scaffolding for watching the growth
 // rules work; later stages should evolve genomes rather than write them.
 
+import { linearNet, randomNet } from './brain';
 import { GrowthGenome, SymbolGene } from './growth';
 
 // A zigzag stem that keeps extending, putting out a leaf on alternate sides.
@@ -83,13 +84,13 @@ export const HAND_TUNED_SWIMMER: GrowthGenome = {
       name: 'middle',
       ...SWIMMER_BODY,
       children: [{ symbol: 2, angle: 0 }],
-      muscle: { strength: 0.5, memoryWeights: [-0.9, 0, 0, 2, 0.01], stepWeights: [0, 0, 0, 3, 0] },
+      muscle: { strength: 0.5, net: linearNet([-0.9, 0, 0, 2, 0.01], [0, 0, 0, 3, 0]) },
     },
     {
       name: 'head',
       ...SWIMMER_BODY,
       children: [],
-      muscle: { strength: 0.5, memoryWeights: [-1, 4, 0, 0, 0], stepWeights: [0, 0, 0, 3, 0] },
+      muscle: { strength: 0.5, net: linearNet([-1, 4, 0, 0, 0], [0, 0, 0, 3, 0]) },
     },
   ],
 };
@@ -130,14 +131,9 @@ export function randomGenome(seed: number, options: { muscles?: boolean; mouths?
   }));
   if (options.muscles) {
     const muscleRandom = seededRandom(seed + 1_000_003);
-    const weight = () => (muscleRandom() * 2 - 1) * 3;
     for (const gene of symbols) {
       if (muscleRandom() < 0.6) {
-        gene.muscle = {
-          strength: 0.1 + muscleRandom() * 0.9,
-          memoryWeights: Array.from({ length: 5 }, weight),
-          stepWeights: Array.from({ length: 5 }, weight),
-        };
+        gene.muscle = { strength: 0.1 + muscleRandom() * 0.9, net: randomNet(muscleRandom) };
       }
     }
   }

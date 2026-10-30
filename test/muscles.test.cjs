@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 
 const { DEFAULT_GROWTH, GrowingBody, uniformSun } = require('../node_modules/.cache/biolife-tests/segments/growth.js');
 const { HAND_TUNED_SWIMMER, randomGenome } = require('../node_modules/.cache/biolife-tests/segments/plants.js');
+const { linearNet } = require('../node_modules/.cache/biolife-tests/segments/brain.js');
 
 const DT = 0.1;
 
@@ -70,7 +71,7 @@ test('a muscled joint left alone springs back toward its genome angle', () => {
   const genome = { seed: 0, symbols: [
     { name: 'base', maxLength: 0.5, width: 0.2, photosynthesis: 0.9, growthRate: 0.5, sproutAt: 1, children: [{ symbol: 1, angle: 0.3 }] },
     { name: 'arm', maxLength: 0.5, width: 0.2, photosynthesis: 0.9, growthRate: 0.5, sproutAt: 1, children: [],
-      muscle: { strength: 1, memoryWeights: [0, 0, 0, 0, 0], stepWeights: [0, 0, 0, 0, 0] } },
+      muscle: { strength: 1, net: linearNet([0, 0, 0, 0, 0], [0, 0, 0, 0, 0]) } },
   ] };
   const body = run(genome, 30);
   body.modules[1].bend = 1;
@@ -84,7 +85,7 @@ test('a muscle that keeps pushing settles where its push balances the spring, wi
   const genome = (strength) => ({ seed: 0, symbols: [
     { name: 'base', maxLength: 0.5, width: 0.2, photosynthesis: 0.9, growthRate: 0.5, sproutAt: 1, children: [{ symbol: 1, angle: 0 }] },
     { name: 'arm', maxLength: 0.5, width: 0.2, photosynthesis: 0.9, growthRate: 0.5, sproutAt: 1, children: [],
-      muscle: { strength, memoryWeights: [0, 0, 0, 0, 0], stepWeights: [0, 0, 0, 0, 20] } },
+      muscle: { strength, net: linearNet([0, 0, 0, 0, 0], [0, 0, 0, 0, 20]) } },
   ] });
   for (const strength of [0.3, 0.9]) {
     const body = run(genome(strength), 60);
@@ -125,7 +126,7 @@ test('a muscle holding a bend pays for the force it holds, even though nothing m
   const genome = { seed: 0, symbols: [
     { name: 'base', maxLength: 0.5, width: 0.4, photosynthesis: 1, growthRate: 0.5, sproutAt: 1, children: [{ symbol: 1, angle: 0 }] },
     { name: 'arm', maxLength: 0.5, width: 0.4, photosynthesis: 1, growthRate: 0.5, sproutAt: 1, children: [],
-      muscle: { strength: 0.2, memoryWeights: [0, 0, 0, 0, 0], stepWeights: [0, 0, 0, 0, 20] } },
+      muscle: { strength: 0.2, net: linearNet([0, 0, 0, 0, 0], [0, 0, 0, 0, 20]) } },
   ] };
   const body = run(genome, 120);
   const arm = body.modules[1];

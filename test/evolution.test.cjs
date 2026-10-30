@@ -65,11 +65,11 @@ test('breeding with no crossover and no mutation copies the first parent exactly
   assert.deepEqual(breed(a, b, 0, none, seededRandom(1)), copyGenome(a));
 });
 
-test('at the default rate a newborn gets about one number nudged', () => {
+test('at the default rate each number has its per-number chance of a nudge', () => {
   const { DEFAULT_MUTATION } = require('../node_modules/.cache/biolife-tests/segments/evolution.js');
   const parent = randomGenome(41, { muscles: true, mouths: true });
   const numbers = genome => genome.symbols.flatMap(g => [g.maxLength, g.width, g.photosynthesis, g.growthRate, g.sproutAt,
-    ...g.children.map(c => c.angle), ...(g.muscle ? [g.muscle.strength, ...g.muscle.memoryWeights, ...g.muscle.stepWeights] : []),
+    ...g.children.map(c => c.angle), ...(g.muscle ? [g.muscle.strength, ...g.muscle.net.flatMap(l => [...l.weights.flat(), ...l.biases])] : []),
     ...(g.mouth ? [g.mouth.size] : [])]);
   const before = numbers(parent);
   const structureless = { ...DEFAULT_MUTATION, addChild: 0, removeChild: 0, addMuscle: 0, removeMuscle: 0, addMouth: 0, removeMouth: 0, duplicateType: 0 };

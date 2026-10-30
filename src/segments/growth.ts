@@ -19,6 +19,7 @@
 // body still floats in the same syrup as the swimmers, so lengthening
 // segments push it around a little.
 
+import { Layer, runNet } from './brain';
 import { Fluid, Pose, SYRUP, Segment, SegmentMotion, Shape, Vec, forceFreeVelocity, pointForces, toWorld } from './swim-physics';
 
 export interface ChildGene {
@@ -27,14 +28,12 @@ export interface ChildGene {
 }
 
 // A muscle sits at the base of a segment and bends it against the segment it
-// grew from. Each tick a tiny net reads the muscle's own bend, its parent's
-// bend, the mean bend of its children, and its own memory, and outputs a new
-// memory and a bending step. Weights are in input order:
-// [own bend, parent bend, children's mean bend, memory, bias].
+// grew from. Each tick its net (see brain.ts) reads the muscle's own bend, its
+// parent's bend, the mean bend of its children, and its own memory, and
+// outputs a new memory and a bending step.
 export interface MuscleGene {
   strength: number;               // Largest bending rate, radians per second
-  memoryWeights: number[];
-  stepWeights: number[];
+  net: Layer[];
 }
 
 export interface SymbolGene {
@@ -507,11 +506,9 @@ export class GrowingBody {
       const muscle = this.gene(m).muscle!;
       const parentBend = this.hasMuscle(m.parent) ? this.modules[m.parent].bend : 0;
       const childBend = childCount[i] > 0 ? childSum[i] / childCount[i] : 0;
-      const dot = (w: number[], memory: number) =>
-        w[0] * m.bend + w[1] * parentBend + w[2] * childBend + w[3] * memory + w[4];
-      const memory = Math.tanh(dot(muscle.memoryWeights, m.memory));
+      const [memory, step] = runNet(muscle.net, [m.bend, parentBend, childBend, m.memory]);
       memories[i] = memory;
-      const wanted = muscle.strength * dt * Math.tanh(dot(muscle.stepWeights, memory));
+      const wanted = muscle.strength * dt * step;
       if (wanted === 0) {
         m.muscleState = 'idle';
         return;
