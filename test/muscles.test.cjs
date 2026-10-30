@@ -31,7 +31,7 @@ test('muscle work, attributed joint by joint, adds up to all the energy lost to 
   }
 });
 
-test('the hand-tuned swimmer grows, beats steadily, and swims while banking energy', () => {
+test('the hand-tuned swimmer grows, beats steadily, and swims, spending what it earns', () => {
   const body = new GrowingBody(HAND_TUNED_SWIMMER, uniformSun(1));
   for (let t = 0; t < 60; t += DT) body.step(DT);
   const start = { ...body.pose };
@@ -46,13 +46,16 @@ test('the hand-tuned swimmer grows, beats steadily, and swims while banking ener
   assert.ok(body.alive && body.deaths === 0);
   assert.ok(crossings > 100, `middle joint crossed straight ${crossings} times`);
   const moved = Math.hypot(body.pose.x - start.x, body.pose.y - start.y);
-  // Joint springs pull its stroke back, so it covers less ground than it
-  // did against a hard bend limit (about 5 units instead of 8).
-  assert.ok(moved > 3, `moved ${moved}`);
+  // Joint springs pull its stroke back and its muscles pay for holding
+  // force at 25% efficiency, so its segments often run dry and it covers
+  // far less ground than it did against a hard bend limit with free
+  // holding (about 2.5 units instead of 8).
+  assert.ok(moved > 1.5, `moved ${moved}`);
   // With joint springs it also curves more (about 0.85 rad over 10 minutes,
   // versus under 0.1 with the hard limit); it was tuned for the old joints.
   assert.ok(Math.abs(body.pose.heading - start.heading) < 1.2, `turned ${body.pose.heading - start.heading}`);
-  assert.ok(body.ledger.muscle > 0 && body.totalEnergy() > 50);
+  // Its muscles now spend nearly everything it earns, so it no longer banks a surplus.
+  assert.ok(body.ledger.muscle > 50, `muscles spent ${body.ledger.muscle}`);
 });
 
 test('energy is still conserved with muscles', () => {
@@ -116,4 +119,35 @@ test('random muscles are reproducible and leave the random body unchanged', () =
     const { muscle, ...rest } = gene;
     assert.deepEqual(rest, plain.symbols[i]);
   });
+});
+
+test('a muscle holding a bend pays for the force it holds, even though nothing moves', () => {
+  const genome = { seed: 0, symbols: [
+    { name: 'base', maxLength: 0.5, width: 0.4, photosynthesis: 1, growthRate: 0.5, sproutAt: 1, children: [{ symbol: 1, angle: 0 }] },
+    { name: 'arm', maxLength: 0.5, width: 0.4, photosynthesis: 1, growthRate: 0.5, sproutAt: 1, children: [],
+      muscle: { strength: 0.2, memoryWeights: [0, 0, 0, 0, 0], stepWeights: [0, 0, 0, 0, 20] } },
+  ] };
+  const body = run(genome, 120);
+  const arm = body.modules[1];
+  const before = { bend: arm.bend, paid: body.ledger.muscle };
+  body.step(DT);
+  assert.ok(Math.abs(arm.bend - before.bend) < 1e-9, 'settled: nothing moves');
+  const p = DEFAULT_GROWTH;
+  const holding = p.muscleHoldingCost * p.jointStiffness * body.area(arm) * Math.abs(arm.bend) * DT;
+  assert.ok(Math.abs(body.ledger.muscle - before.paid - holding) < 1e-9, `${body.ledger.muscle - before.paid} vs ${holding}`);
+});
+
+test('a muscle never spends more than its segment has stored', () => {
+  let sun = 1;
+  const body = new GrowingBody(HAND_TUNED_SWIMMER, () => sun);
+  for (let t = 0; t < 600; t += DT) {
+    const before = body.modules.map(m => m.energy);
+    const paid = body.ledger.muscle;
+    body.step(DT);
+    assert.ok(body.ledger.muscle - paid >= 0);
+    body.modules.forEach((m, i) => {
+      if (m.alive) assert.ok(m.energy >= -1e-12, `segment ${i} at ${m.energy}`);
+    });
+  }
+  assert.equal(body.deaths, 0, 'its muscles no longer starve it to death');
 });
