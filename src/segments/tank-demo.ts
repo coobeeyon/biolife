@@ -8,7 +8,15 @@ import { DEFAULT_TANK, Tank, TankCreature } from './tank';
 
 const DT = 0.1;
 const HEIGHT = 720;
-const TANK = { width: DEFAULT_TANK.width, height: DEFAULT_TANK.height };
+// ?w=16&h=10&limit=3000 changes the tank's size and population limit.
+const query = new URLSearchParams(window.location.search);
+const TANK_OPTIONS = {
+  ...DEFAULT_TANK,
+  width: Number(query.get('w')) || DEFAULT_TANK.width,
+  height: Number(query.get('h')) || DEFAULT_TANK.height,
+  maxCreatures: Number(query.get('limit')) || DEFAULT_TANK.maxCreatures,
+};
+const TANK = { width: TANK_OPTIONS.width, height: TANK_OPTIONS.height };
 const CREATURES = 20;
 const MAX_TICKS_PER_FRAME = 20;
 const MAX_TRAIL = 1500;
@@ -48,7 +56,7 @@ function reset(): void {
   const founders = batch === 0
     ? [HAND_TUNED_SWIMMER]
     : Array.from({ length: CREATURES }, (_, k) => randomGenome(batch * 100 + k + 1, { muscles: true, traits: true }));
-  tank = new Tank(founders, () => sun, DEFAULT_TANK, batch + 1);
+  tank = new Tank(founders, () => sun, TANK_OPTIONS, batch + 1);
   trails = new Map();
   travelled = new Map();
   selectedId = tank.creatures[0].id;
@@ -56,7 +64,8 @@ function reset(): void {
   rates = { income: 0, upkeep: 0, building: 0, muscle: 0 };
   lastLedger = { ...tank.creatures[0].body.ledger };
   lastRateTime = 0;
-  history.replaceState(null, '', batch === 0 ? '?single' : `?batch=${batch}`);
+  const keep = ['w', 'h', 'limit'].filter(key => query.has(key)).map(key => `&${key}=${query.get(key)}`).join('');
+  history.replaceState(null, '', (batch === 0 ? '?single' : `?batch=${batch}`) + keep);
 }
 
 function selectedCreature(): TankCreature {
@@ -261,7 +270,7 @@ function draw(): void {
   context.fillStyle = '#d8e2ec';
   context.font = '13px system-ui, sans-serif';
   context.fillText(
-    `${tank.time.toFixed(0)} s · ${living.length} alive (limit ${DEFAULT_TANK.maxCreatures}) · ${tank.births} born · ${tank.deaths} died · newest generation ${generation} · ${tank.food.length} food, ${tank.foodEaten.toFixed(1)} eaten`,
+    `${tank.time.toFixed(0)} s · ${living.length} alive (limit ${TANK_OPTIONS.maxCreatures}) · ${tank.births} born · ${tank.deaths} died · newest generation ${generation} · ${tank.food.length} food, ${tank.foodEaten.toFixed(1)} eaten`,
     14, HEIGHT - 34,
   );
   context.fillText(

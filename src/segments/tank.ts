@@ -44,7 +44,7 @@ export interface Food {
 export const DEFAULT_TANK: TankOptions = {
   width: 48,
   height: 28,
-  maxCreatures: 40,
+  maxCreatures: 300,
   growth: { ...DEFAULT_GROWTH, maxSegments: 60, lightCell: 0.2 },
   dispersal: 2,
   deadLinger: 0,
