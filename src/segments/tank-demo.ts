@@ -2,9 +2,12 @@
 // in its genome bend its joints, so it may swim. Creatures share the water
 // but do not yet interact: no shading between creatures and no collisions.
 // A segment that dies turns into a food particle where it was; nothing eats
-// food yet.
+// food yet. When a whole creature dies, a newborn takes its place: two
+// parents are picked from the living, weighted by stored energy, and the
+// crossover and mutation chances on the page decide how its genome is made.
 
 import { DEFAULT_GROWTH, EnergyLedger, GrowingBody, GrowthGenome, Remains } from './growth';
+import { breed, pickWeighted } from './evolution';
 import { HAND_TUNED_SWIMMER, LEAFY_SWIMMER, describeGenome, randomGenome, seededRandom } from './plants';
 import { Vec } from './swim-physics';
 
@@ -17,7 +20,9 @@ const MAX_TICKS_PER_FRAME = 20;
 const MAX_TRAIL = 1500;
 
 interface Creature {
+  name: string;                           // Short name: #seed for founders, nN for newborns
   label: string;
+  generation: number;
   genome: GrowthGenome;
   body: GrowingBody;
   trail: Vec[];
@@ -34,6 +39,10 @@ const sunValue = document.getElementById('sunValue') as HTMLSpanElement;
 const resetButton = document.getElementById('reset') as HTMLButtonElement;
 const randomButton = document.getElementById('random') as HTMLButtonElement;
 const handTunedButton = document.getElementById('handTuned') as HTMLButtonElement;
+const crossoverSlider = document.getElementById('crossover') as HTMLInputElement;
+const crossoverValue = document.getElementById('crossoverValue') as HTMLSpanElement;
+const mutationSlider = document.getElementById('mutation') as HTMLInputElement;
+const mutationValue = document.getElementById('mutationValue') as HTMLSpanElement;
 
 // ?batch=N shows twenty random genomes, seeds 100N+1 to 100N+20.
 // ?single shows the hand-tuned swimmer alone; ?single=leafy shows it with a
@@ -45,6 +54,8 @@ const leafy = params.get('single') === 'leafy';
 let sun = Number(sunSlider.value);
 let creatures: Creature[] = [];
 let food: Remains[] = [];
+let births = 0;
+let breedRandom = seededRandom(1);
 let selected = 0;
 let time = 0;
 let pendingTicks = 0;
@@ -79,8 +90,10 @@ function reset(): void {
       y,
       heading: specs.length === 1 ? 0 : random() * Math.PI * 2,
     });
-    return { ...spec, body, trail: [], travelled: 0, lastCentre: null };
+    return { ...spec, name: spec.label, generation: 0, body, trail: [], travelled: 0, lastCentre: null };
   });
+  births = 0;
+  breedRandom = seededRandom(batch * 104729 + 3);
   selected = 0;
   time = 0;
   food = [];
@@ -113,6 +126,38 @@ function centre(body: GrowingBody): Vec | null {
   return { x: x / (2 * segments.length), y: y / (2 * segments.length) };
 }
 
+// Replace a dead creature with a newborn bred from the living.
+function replace(dead: Creature): void {
+  const living = creatures.filter(c => c.body.alive);
+  let genome: GrowthGenome;
+  let generation = 0;
+  let label: string;
+  births++;
+  const name = `n${births}`;
+  if (living.length === 0) {
+    const seed = batch * 100 + 50 + births;
+    genome = randomGenome(seed, { muscles: true });
+    label = `${name}: random #${seed} (everything had died)`;
+  } else {
+    const weights = living.map(c => c.body.totalEnergy());
+    const a = living[pickWeighted(weights, breedRandom)];
+    const b = living[pickWeighted(weights, breedRandom)];
+    genome = breed(a.genome, b.genome, Number(crossoverSlider.value) / 100, Number(mutationSlider.value) / 100, breedRandom);
+    generation = Math.max(a.generation, b.generation) + 1;
+    label = `${name}: generation ${generation}, from ${a.name} and ${b.name}`;
+  }
+  const body = new GrowingBody(genome, () => sun, { ...DEFAULT_GROWTH, maxSegments: MAX_SEGMENTS }, {
+    x: breedRandom() * TANK.width,
+    y: breedRandom() * TANK.height,
+    heading: breedRandom() * Math.PI * 2,
+  });
+  Object.assign(dead, { name, label, generation, genome, body, trail: [], travelled: 0, lastCentre: null });
+  if (creatures[selected] === dead) {
+    lastLedger = { ...body.ledger };
+    lastRateTime = 0;
+  }
+}
+
 function advance(seconds: number): void {
   pendingTicks = Math.min(pendingTicks + (seconds * Number(speedSelect.value)) / DT, MAX_TICKS_PER_FRAME);
   while (pendingTicks >= 1) {
@@ -126,6 +171,9 @@ function advance(seconds: number): void {
       }
       body.remains = [];
       if (!body.alive) {
+        if (batch !== 0) {
+          replace(creature);
+        }
         continue;
       }
       // Keep the creature's root inside the tank; edges wrap around.
@@ -264,7 +312,7 @@ function draw(): void {
       const s = toScreen(c);
       context.fillStyle = k === selected ? '#f2b35a' : 'rgba(216, 226, 236, 0.6)';
       context.font = '11px system-ui, sans-serif';
-      context.fillText(creature.label, s.x + 8, s.y - 8);
+      context.fillText(creature.name, s.x + 8, s.y - 8);
     }
   });
 
@@ -282,11 +330,12 @@ function draw(): void {
   lines.forEach((line, k) => context.fillText(line, 16, 44 + k * 14));
 
   const alive = creatures.filter(c => c.body.alive).length;
+  const newestGeneration = Math.max(...creatures.map(c => c.generation));
   const movers = creatures.filter(c => c.body.alive && c.travelled > 1).length;
   context.fillStyle = '#d8e2ec';
   context.font = '13px system-ui, sans-serif';
   context.fillText(
-    `${time.toFixed(0)} s · ${alive} of ${creatures.length} alive · ${movers} have moved more than 1 unit · ${food.length} food (${food.reduce((sum, item) => sum + item.energy, 0).toFixed(1)} energy)` +
+    `${time.toFixed(0)} s · ${alive} of ${creatures.length} alive · ${births} born · newest generation ${newestGeneration} · ${movers} have moved more than 1 unit · ${food.length} food (${food.reduce((sum, item) => sum + item.energy, 0).toFixed(1)} energy)` +
       ` · selected: ${body.alive ? 'alive' : 'dead'}, ${body.livingCount()} segments, moved ${chosen.travelled.toFixed(2)} units`,
     14, HEIGHT - 34,
   );
@@ -344,6 +393,8 @@ sunSlider.addEventListener('input', () => {
   sunValue.textContent = sun.toFixed(2);
 });
 resetButton.addEventListener('click', reset);
+crossoverSlider.addEventListener('input', () => { crossoverValue.textContent = `${crossoverSlider.value}%`; });
+mutationSlider.addEventListener('input', () => { mutationValue.textContent = `${mutationSlider.value}%`; });
 randomButton.addEventListener('click', () => {
   batch = 1 + Math.floor(Math.random() * 9999);
   reset();
