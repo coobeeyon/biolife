@@ -170,3 +170,13 @@ test('a mouth only exists while its segment is a tip with no living children', (
   assert.ok(body.activeMouth(0), 'when the child dies, the mouth comes back');
   assert.ok(upkeepWithChild > 0);
 });
+
+test('a mouth grows with its segment, so a new bud has a tiny mouth', () => {
+  const body = new GrowingBody(oneSegment({ mouth: { size: 0.2 } }), uniformSun(1));
+  const sizeAt = () => body.activeMouth(0).size;
+  const start = sizeAt();
+  assert.ok(Math.abs(start - 0.2 * body.modules[0].length / 0.8) < 1e-12, `starts at ${start}`);
+  for (let t = 0; t < 30; t += 0.1) body.step(0.1);
+  assert.ok(Math.abs(sizeAt() - 0.2) < 1e-12, 'full size once full grown');
+  assert.ok(body.alive);
+});

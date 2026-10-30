@@ -53,7 +53,9 @@ export interface SymbolGene {
 // energy from other creatures' segments within its reach. It only exists
 // while its segment is a tip of the tree, with no living children; a tip
 // that has grown children is a joint, and its mouth is switched off and
-// costs nothing until those children die.
+// costs nothing until those children die. A mouth grows with its segment:
+// its reach is the gene's size times how far the segment has grown, so a
+// new bud has a tiny mouth.
 export interface MouthGene {
   size: number;                   // Reach of the mouth around the tip
 }
@@ -195,14 +197,17 @@ export class GrowingBody {
   }
 
   // The mouth on a segment, if its gene has one and the segment currently
-  // has no living children.
+  // has no living children, scaled by how far the segment has grown.
   activeMouth(index: number): MouthGene | undefined {
     const m = this.modules[index];
-    const mouth = this.gene(m).mouth;
-    if (!mouth || !m.alive) {
+    const gene = this.gene(m);
+    if (!gene.mouth || !m.alive) {
       return undefined;
     }
-    return this.modules.some(child => child.alive && child.parent === index) ? undefined : mouth;
+    if (this.modules.some(child => child.alive && child.parent === index)) {
+      return undefined;
+    }
+    return { size: gene.mouth.size * Math.min(1, m.length / gene.maxLength) };
   }
 
   // What a segment can give to a mouth: its store, then its own tissue,
