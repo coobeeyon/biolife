@@ -74,6 +74,7 @@ export interface GrowthParams {
   jointRelaxTime: number;         // Seconds for an unpushed muscled joint to relax about two thirds of the way back
   muscleHoldingCost: number;      // Energy per second per unit of torque a muscle exerts, moving or not
   muscleEfficiency: number;       // Share of a muscle's spent energy that becomes positive work
+  mouthUpkeep: number;            // Energy per second per unit of mouth area (π size²), eating or not
   physicsSubsteps: number;        // Fluid solves per tick while muscles move
   maxSegments: number;
   seedEnergy: number;
@@ -94,6 +95,7 @@ export const DEFAULT_GROWTH: GrowthParams = {
   jointRelaxTime: 2,
   muscleHoldingCost: 1,
   muscleEfficiency: 0.25,
+  mouthUpkeep: 0.5,
   physicsSubsteps: 5,
   maxSegments: 500,
   seedEnergy: 1,
@@ -130,7 +132,8 @@ export interface EnergyLedger {
   building: number;
   muscle: number;                 // Work muscles did against the water
   eaten: number;                  // Energy mouths took in, after digestion
-  bitten: number;                 // Energy other creatures' mouths drained from it
+  bitten: number;                 // Stored energy other creatures' mouths drained from it
+  tissueEaten: number;            // Building cost of its tissue other creatures' mouths ate
   lost: number;                   // Stored energy of segments that died
 }
 
@@ -171,7 +174,7 @@ export class GrowingBody {
       sprouted: false,
       alive: true,
     }];
-    this.ledger = { seed: params.seedEnergy, income: 0, upkeep: 0, building: 0, muscle: 0, eaten: 0, bitten: 0, lost: 0 };
+    this.ledger = { seed: params.seedEnergy, income: 0, upkeep: 0, building: 0, muscle: 0, eaten: 0, bitten: 0, tissueEaten: 0, lost: 0 };
   }
 
   get alive(): boolean {
@@ -188,10 +191,31 @@ export class GrowingBody {
     this.ledger.eaten += energy;
   }
 
-  // Energy another creature's mouth drained from a segment.
+  // What a segment can give to a mouth: its store, then its own tissue,
+  // worth what it cost to build.
+  edible(index: number): number {
+    const m = this.modules[index];
+    return Math.max(0, m.energy) + this.params.buildCost * this.area(m);
+  }
+
+  // Another creature's mouth eats from a segment: first its store, then its
+  // tissue, which shrinks. A segment eaten to nothing dies at the end of
+  // its next tick, with everything grown from it.
   bite(index: number, energy: number): void {
-    this.modules[index].energy -= energy;
-    this.ledger.bitten += energy;
+    const m = this.modules[index];
+    const fromStore = Math.min(energy, Math.max(0, m.energy));
+    m.energy -= fromStore;
+    this.ledger.bitten += fromStore;
+    const fromTissue = energy - fromStore;
+    if (fromTissue > 0) {
+      const width = this.gene(m).width;
+      m.length = Math.max(0, m.length - fromTissue / (this.params.buildCost * width));
+      this.ledger.tissueEaten += fromTissue;
+      if (m.length <= 1e-6) {
+        m.length = 0;
+        m.energy = -1e-12;
+      }
+    }
   }
 
   area(module: Module): number {
@@ -298,7 +322,8 @@ export class GrowingBody {
         return;
       }
       const gene = this.gene(m);
-      const upkeep = p.maintenance * area[i] * (1 + p.photosynthesisUpkeep * gene.photosynthesis) * dt;
+      const mouthArea = gene.mouth ? Math.PI * gene.mouth.size * gene.mouth.size : 0;
+      const upkeep = (p.maintenance * area[i] * (1 + p.photosynthesisUpkeep * gene.photosynthesis) + p.mouthUpkeep * mouthArea) * dt;
       m.energy -= upkeep;
       this.ledger.upkeep += upkeep;
 

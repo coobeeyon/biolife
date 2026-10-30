@@ -93,26 +93,63 @@ test('a mouth eats food at its tip and keeps 80% of it; a body without one does 
   const plain = grown(oneSegment({}), { x: 20, y: 10, heading: 0 });
   const tipOf = body => body.worldSegments()[0].segment.b;
   const food = [{ position: { ...tipOf(eater) }, energy: 5 }, { position: { ...tipOf(plain) }, energy: 5 }];
-  const result = feedMouths([eater, plain], food, TANK, 1);
-  const rate = 2 * Math.PI * 0.2 * 0.2;
+  const result = feedMouths([eater, plain], food, TANK, 0.1);
+  const rate = 20 * Math.PI * 0.2 * 0.2 * 0.1;
   assert.ok(Math.abs(result.eaten - rate) < 1e-9 && Math.abs(food[0].energy - (5 - rate)) < 1e-9);
   assert.equal(food[1].energy, 5);
   assert.ok(Math.abs(eater.ledger.eaten - 0.8 * rate) < 1e-9);
   assert.equal(plain.ledger.eaten, 0);
 });
 
-test('a mouth drains stored energy from another creature it touches, never from its own body', () => {
-  const eater = grown(oneSegment({ mouth: { size: 0.2 }, children: [] }), { x: 10, y: 10, heading: 0 });
+function preyNextTo(eater) {
   const tip = eater.worldSegments()[0].segment.b;
-  const prey = grown(oneSegment({}), { x: tip.x, y: tip.y - 0.4, heading: Math.PI / 2 });
-  const before = prey.modules[0].energy;
-  const result = feedMouths([eater, prey], [], TANK, 0.1);
-  assert.ok(result.drained > 0);
-  assert.ok(Math.abs(prey.ledger.bitten - result.drained) < 1e-12 && Math.abs(prey.modules[0].energy - (before - result.drained)) < 1e-12);
-  assert.ok(Math.abs(eater.ledger.eaten - 0.8 * result.drained) < 1e-12);
-  assert.equal(eater.ledger.bitten, 0, 'its own segment touches its mouth but is never drained');
-  // A prey with nothing stored has nothing to give.
-  prey.modules[0].energy = 0;
-  const empty = feedMouths([eater, prey], [], TANK, 0.1);
-  assert.equal(empty.drained, 0);
+  return grown(oneSegment({}), { x: tip.x, y: tip.y - 0.4, heading: Math.PI / 2 });
+}
+
+test('a mouth eats another creature: its store first, then its tissue, which shrinks', () => {
+  const eater = grown(oneSegment({ mouth: { size: 0.2 } }), { x: 10, y: 10, heading: 0 });
+  const prey = preyNextTo(eater);
+  prey.modules[0].energy = 0.01;
+  const length = prey.modules[0].length;
+  // A short bite, so it takes less than the whole prey segment is worth.
+  const result = feedMouths([eater, prey], [], TANK, 0.05);
+  const rate = 20 * Math.PI * 0.2 * 0.2 * 0.05;
+  assert.ok(Math.abs(result.drained - rate) < 1e-9, `${result.drained} vs ${rate}`);
+  assert.ok(Math.abs(prey.ledger.bitten - 0.01) < 1e-12, 'store goes first');
+  assert.equal(prey.modules[0].energy, 0);
+  const shrink = (rate - 0.01) / (1.5 * 0.2);
+  assert.ok(Math.abs(prey.modules[0].length - (length - shrink)) < 1e-9, 'then tissue, worth its building cost');
+  assert.ok(Math.abs(prey.ledger.tissueEaten - (rate - 0.01)) < 1e-12);
+  assert.ok(Math.abs(eater.ledger.eaten - 0.8 * rate) < 1e-12);
+  assert.equal(eater.ledger.bitten + eater.ledger.tissueEaten, 0, 'its own segment touches its mouth but is never eaten');
+});
+
+test('a creature eaten down to nothing dies; one that shrinks out of reach regrows', () => {
+  // Bitten at its tip, a segment shrinks back out of reach and grows again,
+  // like a grazed plant.
+  const grazer = grown(oneSegment({ mouth: { size: 0.2 } }), { x: 10, y: 10, heading: 0 });
+  const grazed = preyNextTo(grazer);
+  for (let t = 0; t < 30; t += 0.1) {
+    feedMouths([grazer, grazed], [], TANK, 0.1);
+    grazed.step(0.1);
+  }
+  assert.ok(grazed.alive && grazed.ledger.tissueEaten > 0);
+  // Bitten at its base, it cannot shrink away and is eaten to nothing.
+  const eater = grown(oneSegment({ mouth: { size: 0.2 } }), { x: 10, y: 10, heading: 0 });
+  const tip = eater.worldSegments()[0].segment.b;
+  const prey = grown(oneSegment({}), { x: tip.x, y: tip.y, heading: Math.PI / 2 });
+  for (let t = 0; t < 60 && prey.alive; t += 0.1) {
+    feedMouths([eater, prey], [], TANK, 0.1);
+    prey.step(0.1);
+  }
+  assert.equal(prey.alive, false);
+});
+
+test('a mouth costs upkeep for its size, eating or not', () => {
+  const genome = (mouth) => ({ seed: 0, symbols: [{ name: 'blob', maxLength: 0.8, width: 0.2, photosynthesis: 0.9, growthRate: 0.5, sproutAt: 1, children: [], ...(mouth ? { mouth } : {}) }] });
+  const plain = grown(genome(null), { x: 0, y: 0, heading: 0 });
+  const mouthed = grown(genome({ size: 0.2 }), { x: 0, y: 0, heading: 0 });
+  const extra = mouthed.ledger.upkeep - plain.ledger.upkeep;
+  const ticks = Math.round(30 / 0.1);
+  assert.ok(Math.abs(extra - 0.5 * Math.PI * 0.2 * 0.2 * 0.1 * ticks) < 0.05 * extra, `extra upkeep ${extra}`);
 });

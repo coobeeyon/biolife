@@ -1,9 +1,10 @@
 // Mouths. A mouth sits at the tip of a segment whose gene has one. Each tick
-// it eats from food particles within its reach and drains stored energy
-// from living segments of other creatures within its reach (never its own
-// creature). It takes in energy at a rate set by its size, shared among
-// everything it touches, and keeps a fixed share; the rest is lost, which is
-// what a mouth costs. A bitten segment only gives up what it has stored.
+// it eats from food particles within its reach and eats living segments of
+// other creatures within its reach (never its own creature): first their
+// stored energy, then their tissue, worth what it cost to build, so eating
+// a living thing takes the sunlight it banked by growing. It takes in energy
+// at a rate set by its size, shared among everything it touches, and keeps
+// a fixed share. A mouth also pays upkeep for its size, eating or not.
 
 import { GrowingBody, Remains } from './growth';
 import { Segment, Vec } from './swim-physics';
@@ -13,7 +14,7 @@ export interface FeedingParams {
   digestion: number;              // Share of what a mouth takes that it keeps
 }
 
-export const DEFAULT_FEEDING: FeedingParams = { eatRate: 2, digestion: 0.8 };
+export const DEFAULT_FEEDING: FeedingParams = { eatRate: 20, digestion: 0.8 };
 
 export interface Tank {
   width: number;
@@ -41,7 +42,7 @@ function distanceToSegment(p: Vec, segment: Segment, tank: Tank): number {
 
 export interface FeedingResult {
   eaten: number;                  // Food energy taken from particles
-  drained: number;                // Energy taken from living segments
+  drained: number;                // Energy taken from living segments, store and tissue
 }
 
 export function feedMouths(
@@ -89,7 +90,7 @@ export function feedMouths(
         body.feed(index, taken * params.digestion);
       }
       for (const prey of preyTouched) {
-        const taken = Math.min(each, Math.max(0, prey.body.modules[prey.index].energy));
+        const taken = Math.min(each, prey.body.edible(prey.index));
         if (taken > 0) {
           prey.body.bite(prey.index, taken);
           result.drained += taken;
