@@ -107,7 +107,7 @@ test('trait shares always add up to one, and old genomes are green and plain', (
 });
 
 test('a mouth eats food it touches; the same segment without a mouth does not', () => {
-  const quiet = { ...DEFAULT_TANK, initialFood: 0, maxCreatures: 1 };
+  const quiet = { ...DEFAULT_TANK, initialFood: 0, foodSpawnRate: 0, maxCreatures: 1 };
   for (const [traits, shouldEat] of [[[-9, 3, -9, -9], true], [[-9, -9, -9, 3], false]]) {
     const tank = new Tank([oneSegment(traits)], uniformSun(1), quiet, 1);
     const body = tank.creatures[0].body;
@@ -127,7 +127,7 @@ test('a mouth eats food it touches; the same segment without a mouth does not', 
 });
 
 test('smell is stronger nearer food and fades with distance', () => {
-  const tank = new Tank([], uniformSun(1), { ...DEFAULT_TANK, initialFood: 0 }, 1);
+  const tank = new Tank([], uniformSun(1), { ...DEFAULT_TANK, initialFood: 0, foodSpawnRate: 0 }, 1);
   tank.food.push({ x: 10, y: 10, energy: 4 });
   assert.ok(Math.abs(tank.smellAt(10, 10) - 4) < 1e-12);
   assert.ok(tank.smellAt(11, 10) > tank.smellAt(13, 10));
@@ -144,7 +144,7 @@ test('a muscle that only listens to smell moves when its nose smells food and no
       muscle: { strength: 1, memoryWeights: [0, 0, 0, 0, 0, 0], stepWeights: [0, 0, 0, 0, 0, 5] } },
   ] };
   for (const withFood of [false, true]) {
-    const tank = new Tank([genome], uniformSun(1), { ...DEFAULT_TANK, initialFood: 0, maxCreatures: 1 }, 1);
+    const tank = new Tank([genome], uniformSun(1), { ...DEFAULT_TANK, initialFood: 0, foodSpawnRate: 0, maxCreatures: 1 }, 1);
     const body = tank.creatures[0].body;
     if (withFood) tank.food.push({ x: body.pose.x + 1, y: body.pose.y, energy: 20 });
     for (let t = 0; t < 15; t += DT) tank.step(DT);
@@ -155,11 +155,41 @@ test('a muscle that only listens to smell moves when its nose smells food and no
 
 test('dead segments leave food where they died', () => {
   let sun = 1;
-  const tank = new Tank([ROSETTE], () => sun, { ...DEFAULT_TANK, initialFood: 0 }, 1);
+  const tank = new Tank([ROSETTE], () => sun, { ...DEFAULT_TANK, initialFood: 0, foodSpawnRate: 0 }, 1);
   for (let t = 0; t < 120; t += DT) tank.step(DT);
   const segments = tank.creatures[0].body.livingCount();
   sun = 0;
   for (let t = 0; t < 400 && tank.living().length; t += DT) tank.step(DT);
   assert.ok(tank.food.length >= segments, `${tank.food.length} food from ${segments} segments`);
   assert.ok(tank.food.every(food => food.energy > 0));
+});
+
+test('food does not rot, and new food keeps appearing up to the limit', () => {
+  const options = { ...DEFAULT_TANK, initialFood: 0, foodSpawnRate: 2, maxFood: 50 };
+  const tank = new Tank([], uniformSun(1), options, 1);
+  tank.food.push({ x: 5, y: 5, energy: 3 });
+  for (let t = 0; t < 10; t += DT) tank.step(DT);
+  assert.equal(tank.food[0].energy, 3);
+  assert.ok(Math.abs(tank.food.length - 21) <= 1, `${tank.food.length} food after 10 s`);
+  for (let t = 0; t < 60; t += DT) tank.step(DT);
+  assert.equal(tank.food.length, 50);
+});
+
+test('a segment with children can fruit instead, becoming a tip that buds seeds', () => {
+  const genome = (budChance) => ({ seed: 0, seedEnergy: 0.5, symbols: [
+    { name: 'stem', maxLength: 0.5, width: 0.3, photosynthesis: 0.9, growthRate: 0.2, sproutAt: 1, budChance, children: [{ symbol: 1, angle: 0.5 }] },
+    { name: 'leaf', maxLength: 0.5, width: 0.3, photosynthesis: 0.9, growthRate: 0.2, sproutAt: 1, budChance, children: [] },
+  ] });
+  const options = { ...DEFAULT_TANK, initialFood: 0, foodSpawnRate: 0, maxCreatures: 1 };
+  const fruiting = new Tank([genome(1)], uniformSun(1), { ...options, maxCreatures: 5 }, 1);
+  for (let t = 0; t < 60; t += DT) fruiting.step(DT);
+  const founder = fruiting.creatures.find(c => c.parent < 0);
+  assert.equal(founder.body.modules.length, 1, 'never grew its child');
+  assert.equal(founder.body.modules[0].fruiting, true);
+  assert.ok(fruiting.births > 0);
+
+  const growing = new Tank([genome(0)], uniformSun(1), options, 1);
+  for (let t = 0; t < 60; t += DT) growing.step(DT);
+  assert.equal(growing.creatures[0].body.modules.length, 2);
+  assert.equal(growing.creatures[0].body.modules[0].fruiting, false);
 });

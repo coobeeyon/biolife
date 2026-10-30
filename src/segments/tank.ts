@@ -8,7 +8,8 @@
 // Creatures do not collide or push each other through the water.
 //
 // When a segment dies, part of what it was built from, plus any energy it
-// still held, becomes a food particle where it died. Food slowly rots. A
+// still held, becomes a food particle where it died. Food does not rot, and
+// new food keeps appearing at random places, up to a limit. A
 // segment with a mouth share eats food it touches, and food gives off a smell
 // that segments with a nose share can sense; muscles hear what their two
 // segments smell.
@@ -28,7 +29,9 @@ export interface TankOptions {
   initialFood: number;            // Food particles scattered at the start
   initialFoodEnergy: number;
   foodRadius: number;             // Reach of a food particle for touching mouths
-  foodRotTime: number;            // Seconds for food to rot to about a third
+  foodSpawnRate: number;          // New food particles per second
+  foodSpawnEnergy: number;
+  maxFood: number;                // No new food appears while there is this much
   eatRate: number;                // Energy per second per unit of mouth area
   digestion: number;              // Share of eaten energy a mouth keeps
   smellRange: number;             // Distance over which a food's smell fades
@@ -51,7 +54,9 @@ export const DEFAULT_TANK: TankOptions = {
   initialFood: 40,
   initialFoodEnergy: 2,
   foodRadius: 0.15,
-  foodRotTime: 300,
+  foodSpawnRate: 0.5,
+  foodSpawnEnergy: 2,
+  maxFood: 300,
   eatRate: 2,
   digestion: 0.8,
   smellRange: 3,
@@ -71,6 +76,7 @@ export class Tank {
   creatures: TankCreature[] = [];
   food: Food[] = [];
   foodEaten = 0;
+  private foodDue = 0;
   time = 0;
   births = 0;
   deaths = 0;
@@ -123,6 +129,7 @@ export class Tank {
 
   private add(genome: GrowthGenome, parent: number, generation: number, x: number, y: number, heading: number, energy?: number): void {
     const body = new GrowingBody(genome, this.sunlight, this.options.growth, { x, y, heading }, undefined, energy);
+    body.random = seededRandom(Math.floor(this.random() * 2 ** 31));
     this.creatures.push({ id: this.nextId++, parent, generation, genome, body, diedAt: null });
   }
 
@@ -207,7 +214,7 @@ export class Tank {
       }
     });
 
-    // 5. What died becomes food; food rots.
+    // 5. What died becomes food, and new food appears.
     for (const creature of living) {
       for (const remains of creature.body.remains) {
         this.food.push({
@@ -218,11 +225,12 @@ export class Tank {
       }
       creature.body.remains = [];
     }
-    const rot = Math.exp(-dt / this.options.foodRotTime);
-    this.food = this.food.filter(food => {
-      food.energy *= rot;
-      return food.energy > 0.01;
-    });
+    const spawns = Math.floor(this.foodDue + this.options.foodSpawnRate * dt);
+    this.foodDue += this.options.foodSpawnRate * dt - spawns;
+    for (let k = 0; k < spawns && this.food.length < this.options.maxFood; k++) {
+      this.food.push({ x: this.random() * width, y: this.random() * height, energy: this.options.foodSpawnEnergy });
+    }
+    this.food = this.food.filter(food => food.energy > 0.01);
 
     // 6. Seeds become creatures, as long as there is room. A seed that does
     // not fit is lost.

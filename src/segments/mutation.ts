@@ -88,6 +88,9 @@ export function mutate(genome: GrowthGenome, random: () => number, rates: Mutati
     }
     gene.growthRate = clamp(scale(gene.growthRate, 0.1), 0.01, 0.3);
     gene.sproutAt = clamp(nudge(gene.sproutAt, 0.05), 0.3, 1);
+    if (gene.budChance !== undefined || random() < rates.pointChance) {
+      gene.budChance = clamp(nudge(gene.budChance ?? 0.1, 0.05), 0, 1);
+    }
     for (const child of gene.children) {
       child.angle = wrapAngle(nudge(child.angle, 0.15));
     }

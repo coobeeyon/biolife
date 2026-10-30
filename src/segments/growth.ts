@@ -48,6 +48,7 @@ export interface SymbolGene {
   growthRate: number;             // Length per second when well supplied
   sproutAt: number;               // Fraction of maxLength at which children sprout
   children: ChildGene[];
+  budChance?: number;             // Chance it buds a seed instead of its children; defaults to the world's
   muscle?: MuscleGene;            // Absent: the joint at its base is rigid
 }
 
@@ -63,6 +64,7 @@ export interface GrowthParams {
   mouthUpkeep: number;            // Extra upkeep fraction per unit of mouth share
   noseUpkeep: number;             // Extra upkeep fraction per unit of nose share
   remainsFraction: number;        // Share of a dead segment's building cost left as food
+  budChance: number;              // Default chance a segment buds a seed instead of its children
   buildCost: number;              // Energy per unit area of new tissue
   growthBudget: number;           // Largest share of its store a segment spends on growth per step
   budLength: number;              // Length a new child starts at; the parent pays to build it
@@ -83,6 +85,7 @@ export const DEFAULT_GROWTH: GrowthParams = {
   mouthUpkeep: 0.6,
   noseUpkeep: 0.6,
   remainsFraction: 0.5,
+  budChance: 0.1,
   buildCost: 1.5,
   growthBudget: 0.5,
   budLength: 0.02,
@@ -133,6 +136,7 @@ export interface Module {
   energy: number;
   sprouted: boolean;
   alive: boolean;
+  fruiting?: boolean;             // Chose to bud seeds instead of its children
 }
 
 export interface EnergyLedger {
@@ -177,6 +181,7 @@ export class GrowingBody {
   seeds: Seed[] = [];             // Budded since the tank last collected them
   remains: Remains[] = [];        // Left by segments that died since the tank last collected them
   canBud = false;                 // Only a tank with room for new creatures turns this on
+  random: () => number = () => 1; // The tank supplies a seeded stream; alone, a body never fruits
 
   constructor(
     readonly genome: GrowthGenome,
@@ -360,6 +365,15 @@ export class GrowingBody {
       if (!m.alive || m.sprouted || m.length < gene.sproutAt * gene.maxLength) {
         continue;
       }
+      // Once, on reaching its sprouting point, a segment with children in
+      // its gene may instead become a tip that buds seeds.
+      if (m.fruiting === undefined && gene.children.length > 0) {
+        m.fruiting = this.random() < (gene.budChance ?? p.budChance);
+        if (m.fruiting) {
+          m.sprouted = true;
+          continue;
+        }
+      }
       const room = Math.max(0, p.maxSegments - this.livingCount());
       const buds = gene.children.slice(0, room);
       const cost = buds.reduce((sum, child) => sum + p.buildCost * this.genome.symbols[child.symbol].width * p.budLength, 0);
@@ -375,13 +389,15 @@ export class GrowingBody {
       }
     }
 
-    // 6. Budding: a full-grown tip (a segment whose gene has no children)
-    // buds a seed in place of a child whenever it can pay the seed's energy.
+    // 6. Budding: a full-grown tip (a segment whose gene has no children, or
+    // that chose to fruit instead of growing its children) buds a seed
+    // whenever it can pay the seed's energy.
     if (this.canBud) {
       const placed = this.placements();
       this.modules.forEach((m, i) => {
         const gene = this.gene(m);
-        if (!m.alive || gene.children.length > 0 || m.length < gene.maxLength || m.energy < this.seedEnergy) {
+        const isTip = gene.children.length === 0 || m.fruiting === true;
+        if (!m.alive || !isTip || m.length < gene.maxLength || m.energy < this.seedEnergy) {
           return;
         }
         const { base, direction } = placed[i];
