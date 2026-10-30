@@ -230,7 +230,7 @@ export class GrowingBody {
     if (!gene.mouth || !m.alive) {
       return undefined;
     }
-    if (this.modules.some(child => child.alive && child.parent === index)) {
+    if (this.hasLivingChild(index)) {
       return undefined;
     }
     return { size: gene.mouth.size * Math.min(1, m.length / gene.maxLength) };
@@ -253,6 +253,7 @@ export class GrowingBody {
     this.ledger.bitten += fromStore;
     const fromTissue = energy - fromStore;
     if (fromTissue > 0) {
+      this.shapeVersion++;
       const width = this.gene(m).width;
       m.length = Math.max(0, m.length - fromTissue / (this.params.buildCost * width));
       this.ledger.tissueEaten += fromTissue;
@@ -317,14 +318,47 @@ export class GrowingBody {
   // Segments in world coordinates, with their module indices. Dead segments
   // are included only on request, for drawing.
   worldSegments(includeDead = false): { index: number; segment: Segment }[] {
+    const pose = this.pose;
+    const cached = this.worldCache;
+    if (!includeDead && cached && cached.version === this.shapeVersion
+      && cached.x === pose.x && cached.y === pose.y && cached.heading === pose.heading) {
+      return cached.segments;
+    }
     const { indices, shape } = this.bodySegments(this.placements(), includeDead);
-    return shape.map((segment, i) => ({
+    const segments = shape.map((segment, i) => ({
       index: indices[i],
-      segment: { a: toWorld(segment.a, this.pose), b: toWorld(segment.b, this.pose) },
+      segment: { a: toWorld(segment.a, pose), b: toWorld(segment.b, pose) },
     }));
+    if (!includeDead) {
+      this.worldCache = { version: this.shapeVersion, x: pose.x, y: pose.y, heading: pose.heading, segments };
+    }
+    return segments;
   }
 
-  step(dt: number): void {
+  // Shape bookkeeping is reused until the body changes: every tick and every
+  // bite bumps the version. Callers must treat the returned arrays as
+  // read-only.
+  private shapeVersion = 0;
+  private worldCache: { version: number; x: number; y: number; heading: number; segments: { index: number; segment: Segment }[] } | null = null;
+  private tipCache: { version: number; hasLivingChild: boolean[] } | null = null;
+
+  private hasLivingChild(index: number): boolean {
+    if (!this.tipCache || this.tipCache.version !== this.shapeVersion) {
+      const hasLivingChild = new Array(this.modules.length).fill(false);
+      for (const m of this.modules) {
+        if (m.alive && m.parent >= 0) {
+          hasLivingChild[m.parent] = true;
+        }
+      }
+      this.tipCache = { version: this.shapeVersion, hasLivingChild };
+    }
+    return this.tipCache.hasLivingChild[index] ?? false;
+  }
+
+  // One tick. A tank passes in the light each segment absorbed (keyed by
+  // module index) when creatures shade each other; a lone body works out its
+  // own.
+  step(dt: number, sharedLight?: Map<number, number>): void {
     if (!this.alive) {
       return;
     }
@@ -333,7 +367,7 @@ export class GrowingBody {
     const area = this.modules.map(m => this.area(m));
 
     // 1. Sunlight, shared between segments that cover the same patch.
-    const income = this.ownLight();
+    const income = sharedLight ?? this.ownLight();
     this.lastIncome = this.modules.map((m, i) => (m.alive ? (income.get(i) ?? 0) * this.gene(m).photosynthesis : 0));
     this.modules.forEach((m, i) => {
       if (m.alive) {
@@ -442,6 +476,7 @@ export class GrowingBody {
       }
     }
 
+    this.shapeVersion++;
     this.time += dt;
   }
 

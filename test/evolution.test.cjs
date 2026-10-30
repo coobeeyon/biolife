@@ -186,7 +186,9 @@ test('a mouth only exists while its segment is a tip with no living children', (
   assert.equal(body.modules.length, 2);
   assert.equal(body.activeMouth(0), undefined, 'once its child grows, the stem tip is a joint');
   const upkeepWithChild = body.ledger.upkeep;
-  body.modules[1].alive = false;
+  body.modules[1].energy = -1;
+  body.step(0.1);
+  assert.equal(body.modules[1].alive, false, 'the starved child died');
   assert.ok(body.activeMouth(0), 'when the child dies, the mouth comes back');
   assert.ok(upkeepWithChild > 0);
 });

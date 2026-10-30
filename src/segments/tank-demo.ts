@@ -11,6 +11,7 @@
 
 import { DEFAULT_GROWTH, EnergyLedger, GrowingBody, GrowthGenome, Remains } from './growth';
 import { DEFAULT_MUTATION, breed, pickWeighted } from './evolution';
+import { canopyLight } from './canopy';
 import { feedMouths } from './feeding';
 import { HAND_TUNED_SWIMMER, LEAFY_SWIMMER, describeGenome, randomGenome, seededRandom } from './plants';
 import { Vec } from './swim-physics';
@@ -196,9 +197,13 @@ function advance(seconds: number): void {
     foodEaten += fed.eaten;
     drained += fed.drained;
     food = food.filter(item => item.energy > 0.01);
+    // Sunlight is shared: creatures shade each other as well as themselves.
+    const light = canopyLight(creatures.map(c => c.body), TANK, () => sun);
+    creatures.forEach((creature, k) => {
+      creature.body.step(DT, light[k]);
+    });
     for (const creature of creatures) {
       const body = creature.body;
-      body.step(DT);
       for (const remains of body.remains) {
         food.push({ position: { x: wrap(remains.position.x, TANK.width), y: wrap(remains.position.y, TANK.height) }, energy: remains.energy });
       }
