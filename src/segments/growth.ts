@@ -196,6 +196,26 @@ export class GrowingBody {
     this.ledger.eaten += energy;
   }
 
+  // Light this body absorbs. Working it out means sampling every segment's
+  // footprint, so the result is reused until some segment end has moved
+  // more than a hundredth of a unit, segments have been added or lost, or
+  // the sunlight where the body sits has changed.
+  private lightCache: { ends: number[]; sun: number; light: Map<number, number> } | null = null;
+
+  private ownLight(): Map<number, number> {
+    const segments = this.worldSegments();
+    const ends = segments.flatMap(({ index, segment }) => [index, segment.a.x, segment.a.y, segment.b.x, segment.b.y]);
+    const sun = this.sunlight(this.pose.x, this.pose.y);
+    const cache = this.lightCache;
+    if (cache && cache.sun === sun && cache.ends.length === ends.length
+      && ends.every((value, k) => (k % 5 === 0 ? value === cache.ends[k] : Math.abs(value - cache.ends[k]) <= 0.01))) {
+      return cache.light;
+    }
+    const light = absorbedLight(segments, this.modules.map(m => this.gene(m).width), this.sunlight, this.params.lightCell);
+    this.lightCache = { ends, sun, light };
+    return light;
+  }
+
   // The mouth on a segment, if its gene has one and the segment currently
   // has no living children, scaled by how far the segment has grown.
   activeMouth(index: number): MouthGene | undefined {
@@ -307,7 +327,7 @@ export class GrowingBody {
     const area = this.modules.map(m => this.area(m));
 
     // 1. Sunlight, shared between segments that cover the same patch.
-    const income = absorbedLight(this.worldSegments(), this.modules.map(m => this.gene(m).width), this.sunlight, p.lightCell);
+    const income = this.ownLight();
     this.lastIncome = this.modules.map((m, i) => (m.alive ? (income.get(i) ?? 0) * this.gene(m).photosynthesis : 0));
     this.modules.forEach((m, i) => {
       if (m.alive) {
@@ -477,10 +497,25 @@ export class GrowingBody {
   // the rest of the tick and only the spring acts.
   private move(growth: number[], steps: number[], relax: number, dt: number): void {
     const muscled = this.modules.map((m, i) => m.alive && this.hasMuscle(i));
+    // An idle joint that has relaxed to within a ten-thousandth of a radian
+    // of its genome angle is treated as there, so it stops moving.
+    this.modules.forEach((m, i) => {
+      if (muscled[i] && steps[i] === 0 && Math.abs(m.bend) < 1e-4) {
+        m.bend = 0;
+      }
+    });
     const push = steps.map((step, i) => (muscled[i] ? step * relax : 0));
     const pull = this.modules.map((m, i) => (muscled[i] ? m.bend * (relax - 1) : 0));
     const pushing = steps.map(step => step !== 0);
     const moving = push.some(x => x !== 0) || pull.some(x => x !== 0);
+    // Nothing growing, bending, or pushing: the body stays exactly where it is.
+    if (!moving && !pushing.some(Boolean) && growth.every(rate => rate === 0)) {
+      this.lastMusclePower = 0;
+      this.lastNetMusclePower = 0;
+      this.lastJointPower = 0;
+      this.lastDissipation = 0;
+      return;
+    }
     const substeps = moving ? this.params.physicsSubsteps : 1;
     const h = dt / substeps;
     const stiffness = this.params.jointStiffness;

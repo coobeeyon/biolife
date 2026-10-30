@@ -3,7 +3,9 @@
 // but do not yet interact: no shading between creatures and no collisions.
 // A segment that dies turns into a food particle where it was. Mouths, at
 // the tips of segments whose genes have one, eat food and drain stored
-// energy from other creatures' segments they touch. When a whole creature dies, a newborn takes its place: two
+// energy from other creatures' segments they touch. When a whole creature
+// dies, a newborn takes its place, and every 100 game seconds an extra
+// newborn joins regardless, so the population grows. For each newborn two
 // parents are picked from the living, weighted by stored energy, and the
 // crossover and mutation chances on the page decide how its genome is made.
 
@@ -56,6 +58,8 @@ let sun = Number(sunSlider.value);
 let creatures: Creature[] = [];
 let food: Remains[] = [];
 let births = 0;
+const EXTRA_BIRTH_INTERVAL = 100;          // Game seconds between unconditional extra newborns
+let nextExtraBirth = EXTRA_BIRTH_INTERVAL;
 let foodEaten = 0;
 let drained = 0;
 let breedRandom = seededRandom(1);
@@ -96,6 +100,7 @@ function reset(): void {
     return { ...spec, name: spec.label, generation: 0, body, trail: [], travelled: 0, lastCentre: null };
   });
   births = 0;
+  nextExtraBirth = EXTRA_BIRTH_INTERVAL;
   foodEaten = 0;
   drained = 0;
   breedRandom = seededRandom(batch * 104729 + 3);
@@ -139,8 +144,8 @@ function centre(body: GrowingBody): Vec | null {
   return { x: x / (2 * segments.length), y: y / (2 * segments.length) };
 }
 
-// Replace a dead creature with a newborn bred from the living.
-function replace(dead: Creature): void {
+// A newborn bred from the living: two parents weighted by stored energy.
+function newborn(): Creature {
   const living = creatures.filter(c => c.body.alive);
   let genome: GrowthGenome;
   let generation = 0;
@@ -164,9 +169,14 @@ function replace(dead: Creature): void {
     y: breedRandom() * TANK.height,
     heading: breedRandom() * Math.PI * 2,
   });
-  Object.assign(dead, { name, label, generation, genome, body, trail: [], travelled: 0, lastCentre: null });
+  return { name, label, generation, genome, body, trail: [], travelled: 0, lastCentre: null };
+}
+
+// Replace a dead creature with a newborn.
+function replace(dead: Creature): void {
+  Object.assign(dead, newborn());
   if (creatures[selected] === dead) {
-    lastLedger = { ...body.ledger };
+    lastLedger = { ...dead.body.ledger };
     lastRateTime = 0;
   }
 }
@@ -176,6 +186,11 @@ function advance(seconds: number): void {
   while (pendingTicks >= 1) {
     pendingTicks -= 1;
     time += DT;
+    // Every 100 game seconds an extra newborn joins the tank, whatever happens.
+    if (batch !== 0 && time >= nextExtraBirth) {
+      creatures.push(newborn());
+      nextExtraBirth += EXTRA_BIRTH_INTERVAL;
+    }
     const fed = feedMouths(creatures.map(c => c.body), food, TANK, DT);
     foodEaten += fed.eaten;
     drained += fed.drained;

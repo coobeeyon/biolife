@@ -101,15 +101,27 @@ export function feedMouths(
     }
   });
 
+  // Food bucketed by cell too.
+  const foodGrid = new Map<number, Remains[]>();
+  for (const item of food) {
+    const key = cellKey(wrapCell(Math.floor(item.position.x / CELL), columns), wrapCell(Math.floor(item.position.y / CELL), rows));
+    const bucket = foodGrid.get(key);
+    if (bucket) bucket.push(item); else foodGrid.set(key, [item]);
+  }
+
   for (const mouth of mouths) {
     const body = bodies[mouth.body];
-    const foodTouched = food.filter(item => {
-      if (item.energy <= 0) {
-        return false;
+    const foodTouched: Remains[] = [];
+    for (let i = Math.floor((mouth.tip.x - mouth.size) / CELL); i <= Math.floor((mouth.tip.x + mouth.size) / CELL); i++) {
+      for (let j = Math.floor((mouth.tip.y - mouth.size) / CELL); j <= Math.floor((mouth.tip.y + mouth.size) / CELL); j++) {
+        for (const item of foodGrid.get(cellKey(wrapCell(i, columns), wrapCell(j, rows))) ?? []) {
+          const d = offset(item.position, mouth.tip, tank);
+          if (item.energy > 0 && Math.hypot(d.x, d.y) <= mouth.size) {
+            foodTouched.push(item);
+          }
+        }
       }
-      const d = offset(item.position, mouth.tip, tank);
-      return Math.hypot(d.x, d.y) <= mouth.size;
-    });
+    }
 
     const preyTouched: { body: GrowingBody; index: number }[] = [];
     const seen = new Set<string>();
