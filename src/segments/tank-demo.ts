@@ -215,8 +215,8 @@ function draw(): void {
     context.beginPath(); context.moveTo(a.x, a.y); context.lineTo(b.x, b.y); context.stroke();
   }
 
-  // Food left by dead segments: brown dots, bigger with more energy.
-  context.fillStyle = '#b8864b';
+  // Food left by dead segments: blue dots, bigger with more energy.
+  context.fillStyle = '#4da3ff';
   for (const item of food) {
     const s = toScreen(item.position);
     context.beginPath(); context.arc(s.x, s.y, Math.max(1.5, Math.sqrt(item.energy) * 0.15 * scale), 0, Math.PI * 2); context.fill();

@@ -159,7 +159,7 @@ test('sprouting is funded: the parent pays for every bud, and waits until it can
   assert.ok(Math.abs(balance(rich)) < 1e-12);
 });
 
-test('every segment that dies leaves food where it was, worth half its building cost plus any energy it held', () => {
+test('every segment that dies leaves food where it was, worth its full building cost plus any energy it held', () => {
   let sun = 1;
   const body = new GrowingBody(ROSETTE, () => sun);
   for (let t = 0; t < 200; t += DT) body.step(DT);

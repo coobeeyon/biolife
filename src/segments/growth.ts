@@ -81,7 +81,7 @@ export const DEFAULT_GROWTH: GrowthParams = {
   transport: 0.5,
   lightCell: 0.1,
   starvationDebt: 0.5,
-  remainsFraction: 0.5,
+  remainsFraction: 1,
   maxBend: 1.2,
   physicsSubsteps: 5,
   maxSegments: 500,
@@ -323,8 +323,8 @@ export class GrowingBody {
     // 8. Starvation: a segment whose energy debt grows too deep for its size
     // dies, with everything grown from it. Shallow debt is survivable, so a
     // young segment can be refilled by the segment it grew from. A dead
-    // segment turns into food where it was: part of what it cost to build,
-    // plus any energy it still held.
+    // segment turns into food where it was: what it cost to build, plus any
+    // energy it still held.
     const placed = this.placements();
     for (let i = 0; i < this.modules.length; i++) {
       const m = this.modules[i];
