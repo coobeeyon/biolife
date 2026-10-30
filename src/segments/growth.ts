@@ -147,6 +147,7 @@ export interface EnergyLedger {
   muscle: number;                 // Work muscles did against the water
   seeds: number;                  // Energy given to seeds
   eaten: number;                  // Energy taken in by mouths
+  bitten: number;                 // Energy other creatures' mouths took from it
   lost: number;                   // Stored energy of segments that died
 }
 
@@ -204,7 +205,7 @@ export class GrowingBody {
       sprouted: false,
       alive: true,
     }];
-    this.ledger = { seed: energy, income: 0, upkeep: 0, building: 0, muscle: 0, seeds: 0, eaten: 0, lost: 0 };
+    this.ledger = { seed: energy, income: 0, upkeep: 0, building: 0, muscle: 0, seeds: 0, eaten: 0, bitten: 0, lost: 0 };
   }
 
   get seedEnergy(): number {
@@ -227,6 +228,12 @@ export class GrowingBody {
   feed(index: number, energy: number): void {
     this.modules[index].energy += energy;
     this.ledger.eaten += energy;
+  }
+
+  // Energy another creature's mouth drained from a segment.
+  bite(index: number, energy: number): void {
+    this.modules[index].energy -= energy;
+    this.ledger.bitten += energy;
   }
 
   area(module: Module): number {

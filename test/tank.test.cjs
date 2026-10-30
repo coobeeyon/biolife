@@ -10,7 +10,7 @@ const DT = 0.1;
 
 function balance(body) {
   const l = body.ledger;
-  return l.seed + l.income - l.upkeep - l.building - l.muscle - l.seeds + l.eaten - l.lost - body.totalEnergy();
+  return l.seed + l.income - l.upkeep - l.building - l.muscle - l.seeds + l.eaten - l.bitten - l.lost - body.totalEnergy();
 }
 
 test('only full-grown tips bud, each seed costs the genome seed energy, and energy is conserved', () => {
@@ -192,4 +192,26 @@ test('a segment with children can fruit instead, becoming a tip that buds seeds'
   for (let t = 0; t < 60; t += DT) growing.step(DT);
   assert.equal(growing.creatures[0].body.modules.length, 2);
   assert.equal(growing.creatures[0].body.modules[0].fruiting, false);
+});
+
+test('a mouth drains living segments of other creatures it touches, but never its own body', () => {
+  const options = { ...DEFAULT_TANK, initialFood: 0, foodSpawnRate: 0, maxCreatures: 2 };
+  const mouthy = { seed: 0, seedEnergy: 1, symbols: [
+    { name: 'mouth', maxLength: 0.6, width: 0.3, photosynthesis: 0, growthRate: 0.2, sproutAt: 1, budChance: 0, traits: [0, 3, -9, -9], children: [{ symbol: 1, angle: 0.3 }] },
+    { name: 'leaf', maxLength: 0.6, width: 0.3, photosynthesis: 0, growthRate: 0.2, sproutAt: 1, budChance: 0, traits: [3, -9, -9, -9], children: [] },
+  ] };
+  const leafy = { seed: 0, seedEnergy: 3, symbols: [
+    { name: 'leaf', maxLength: 0.6, width: 0.3, photosynthesis: 1, growthRate: 0.2, sproutAt: 1, budChance: 0, children: [] },
+  ] };
+  const tank = new Tank([mouthy, leafy], uniformSun(1), options, 1);
+  const [predator, prey] = tank.creatures.map(c => c.body);
+  prey.pose = { ...predator.pose };
+  for (let t = 0; t < 20; t += DT) tank.step(DT);
+  assert.ok(prey.ledger.bitten > 0.1, `prey lost ${prey.ledger.bitten}`);
+  assert.ok(Math.abs(predator.ledger.eaten - prey.ledger.bitten * DEFAULT_TANK.digestion) < 1e-9);
+  assert.equal(predator.ledger.bitten, 0, 'its own leaf touches its mouth but is never bitten');
+  for (const body of [predator, prey]) {
+    const l = body.ledger;
+    assert.ok(Math.abs(balance(body)) < 1e-9 * (l.seed + l.income + l.eaten + 1));
+  }
 });

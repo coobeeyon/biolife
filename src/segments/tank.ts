@@ -10,7 +10,8 @@
 // When a segment dies, part of what it was built from, plus any energy it
 // still held, becomes a food particle where it died. Food does not rot, and
 // new food keeps appearing at random places, up to a limit. A
-// segment with a mouth share eats food it touches, and food gives off a smell
+// segment with a mouth share eats food it touches and bites living segments
+// of other creatures it touches, draining their stored energy. Food gives off a smell
 // that segments with a nose share can sense; muscles hear what their two
 // segments smell.
 
@@ -18,6 +19,9 @@ import { DEFAULT_GROWTH, GrowingBody, GrowthGenome, GrowthParams, Sunlight, abso
 import { mutate } from './mutation';
 import { seededRandom } from './plants';
 import { Segment } from './swim-physics';
+
+// A mouth or nose share smaller than this does nothing (and costs only upkeep).
+export const MIN_SHARE = 0.05;
 
 export interface TankOptions {
   width: number;                  // World units; edges wrap around
@@ -76,6 +80,7 @@ export class Tank {
   creatures: TankCreature[] = [];
   food: Food[] = [];
   foodEaten = 0;
+  bitten = 0;                     // Energy mouths have drained from living creatures
   private foodDue = 0;
   time = 0;
   births = 0;
@@ -133,6 +138,69 @@ export class Tank {
     this.creatures.push({ id: this.nextId++, parent, generation, genome, body, diedAt: null });
   }
 
+  private bite(
+    all: { index: number; segment: Segment }[],
+    widths: number[],
+    owners: { creature: number; module: number }[],
+    living: TankCreature[],
+    dt: number,
+  ): void {
+    // Bucket segments by the grid cells their bounding boxes cover.
+    const cell = 1;
+    const grid = new Map<number, number[]>();
+    const key = (i: number, j: number) => (i + 1e4) * 4e4 + (j + 1e4);
+    const cells = (k: number) => {
+      const { a, b } = all[k].segment;
+      const pad = widths[k] / 2;
+      const result: number[] = [];
+      for (let i = Math.floor((Math.min(a.x, b.x) - pad) / cell); i <= Math.floor((Math.max(a.x, b.x) + pad) / cell); i++) {
+        for (let j = Math.floor((Math.min(a.y, b.y) - pad) / cell); j <= Math.floor((Math.max(a.y, b.y) + pad) / cell); j++) {
+          result.push(key(i, j));
+        }
+      }
+      return result;
+    };
+    all.forEach((_, k) => {
+      for (const c of cells(k)) {
+        const bucket = grid.get(c);
+        if (bucket) bucket.push(k); else grid.set(c, [k]);
+      }
+    });
+
+    all.forEach(({ segment }, k) => {
+      const { creature, module } = owners[k];
+      const predator = living[creature].body;
+      const mouth = predator.shares(predator.modules[module]).mouth;
+      if (mouth < MIN_SHARE) {
+        return;
+      }
+      const victims = new Set<number>();
+      for (const c of cells(k)) {
+        for (const j of grid.get(c) ?? []) {
+          if (owners[j].creature !== creature
+            && segmentDistance(segment, all[j].segment) <= (widths[k] + widths[j]) / 2) {
+            victims.add(j);
+          }
+        }
+      }
+      if (victims.size === 0) {
+        return;
+      }
+      const length = Math.hypot(segment.b.x - segment.a.x, segment.b.y - segment.a.y);
+      const each = (this.options.eatRate * mouth * length * widths[k] * dt) / victims.size;
+      for (const j of victims) {
+        const prey = living[owners[j].creature].body;
+        const target = prey.modules[owners[j].module];
+        const taken = Math.min(each, Math.max(0, target.energy));
+        if (taken > 0) {
+          prey.bite(owners[j].module, taken);
+          predator.feed(module, taken * this.options.digestion);
+          this.bitten += taken;
+        }
+      }
+    });
+  }
+
   living(): TankCreature[] {
     return this.creatures.filter(c => c.body.alive);
   }
@@ -167,11 +235,11 @@ export class Tank {
       const body = living[creature].body;
       const shares = body.shares(body.modules[module]);
       const length = Math.hypot(segment.b.x - segment.a.x, segment.b.y - segment.a.y);
-      if (shares.nose > 0.01) {
+      if (shares.nose >= MIN_SHARE) {
         const mid = { x: (segment.a.x + segment.b.x) / 2, y: (segment.a.y + segment.b.y) / 2 };
         smells[creature].set(module, shares.nose * Math.tanh(this.smellAt(mid.x, mid.y) / this.options.smellScale));
       }
-      if (shares.mouth > 0.01 && length > 0) {
+      if (shares.mouth >= MIN_SHARE && length > 0) {
         const reach = widths[k] / 2 + this.options.foodRadius;
         this.food.forEach((food, f) => {
           // Distance from the food to the segment's centre line.
@@ -199,6 +267,11 @@ export class Tank {
         living[creature].body.feed(module, (eaten * mouth.rate / total) * this.options.digestion);
       }
     });
+
+    // 3b. Mouths bite living segments of other creatures they touch,
+    // draining stored energy. A segment with nothing stored has nothing to
+    // give, but without it, it cannot pay its upkeep.
+    this.bite(all, widths, owners, living, dt);
 
     // 4. Every creature takes its tick. Nothing buds while the tank is full.
     const room = this.living().length < maxCreatures;
@@ -261,4 +334,27 @@ export class Tank {
     this.time += dt;
     this.creatures = this.creatures.filter(c => c.diedAt === null || this.time - c.diedAt < this.options.deadLinger);
   }
+}
+
+// Shortest distance between two line segments.
+function segmentDistance(p: Segment, q: Segment): number {
+  const pointToSegment = (x: number, y: number, s: Segment) => {
+    const dx = s.b.x - s.a.x;
+    const dy = s.b.y - s.a.y;
+    const length2 = dx * dx + dy * dy;
+    const t = length2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - s.a.x) * dx + (y - s.a.y) * dy) / length2));
+    return Math.hypot(x - (s.a.x + t * dx), y - (s.a.y + t * dy));
+  };
+  const cross = (ax: number, ay: number, bx: number, by: number) => ax * by - ay * bx;
+  const d1 = cross(q.a.x - p.a.x, q.a.y - p.a.y, p.b.x - p.a.x, p.b.y - p.a.y);
+  const d2 = cross(q.b.x - p.a.x, q.b.y - p.a.y, p.b.x - p.a.x, p.b.y - p.a.y);
+  const d3 = cross(p.a.x - q.a.x, p.a.y - q.a.y, q.b.x - q.a.x, q.b.y - q.a.y);
+  const d4 = cross(p.b.x - q.a.x, p.b.y - q.a.y, q.b.x - q.a.x, q.b.y - q.a.y);
+  if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) {
+    return 0;
+  }
+  return Math.min(
+    pointToSegment(p.a.x, p.a.y, q), pointToSegment(p.b.x, p.b.y, q),
+    pointToSegment(q.a.x, q.a.y, p), pointToSegment(q.b.x, q.b.y, p),
+  );
 }
