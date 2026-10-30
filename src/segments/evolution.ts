@@ -10,8 +10,8 @@ const MAX_CHILDREN = 4;
 const MAX_TYPES = 8;
 
 // A segment type read as a list of fields, in the order a crossover cut
-// walks through them. Its children and its muscle each move as one piece.
-const FIELDS = ['maxLength', 'width', 'photosynthesis', 'growthRate', 'sproutAt', 'children', 'muscle'] as const;
+// walks through them. Its children, its muscle, and its mouth each move as one piece.
+const FIELDS = ['maxLength', 'width', 'photosynthesis', 'growthRate', 'sproutAt', 'children', 'muscle', 'mouth'] as const;
 
 function clamp(value: number, low: number, high: number): number {
   return Math.max(low, Math.min(high, value));
@@ -26,11 +26,12 @@ function copyMuscle(muscle: MuscleGene): MuscleGene {
 }
 
 export function copyGene(gene: SymbolGene): SymbolGene {
-  const { muscle, ...rest } = gene;
+  const { muscle, mouth, ...rest } = gene;
   return {
     ...rest,
     children: gene.children.map(child => ({ ...child })),
     ...(muscle ? { muscle: copyMuscle(muscle) } : {}),
+    ...(mouth ? { mouth: { ...mouth } } : {}),
   };
 }
 
@@ -83,6 +84,8 @@ export function crossover(a: GrowthGenome, b: GrowthGenome, random: () => number
         spliced.children = source.children;
       } else if (field === 'muscle') {
         if (source.muscle) spliced.muscle = source.muscle; else delete spliced.muscle;
+      } else if (field === 'mouth') {
+        if (source.mouth) spliced.mouth = source.mouth; else delete spliced.mouth;
       } else {
         spliced[field] = source[field];
       }
@@ -104,6 +107,8 @@ export interface MutationRates {
   removeChild: number;
   addMuscle: number;
   removeMuscle: number;
+  addMouth: number;
+  removeMouth: number;
   duplicateType: number;
 }
 
@@ -113,6 +118,8 @@ export const DEFAULT_MUTATION: MutationRates = {
   removeChild: 0.05,
   addMuscle: 0.03,
   removeMuscle: 0.03,
+  addMouth: 0.03,
+  removeMouth: 0.03,
   duplicateType: 0.02,
 };
 
@@ -126,8 +133,8 @@ export function randomMuscle(random: () => number): MuscleGene {
 }
 
 // Every number has a small chance of a small nudge. Rarely, the structure
-// changes: a child is added or removed, a muscle is gained or lost, or a
-// segment type is duplicated so the two copies can later diverge.
+// changes: a child is added or removed, a muscle or mouth is gained or lost,
+// or a segment type is duplicated so the two copies can later diverge.
 export function mutate(genome: GrowthGenome, random: () => number, rates: MutationRates = DEFAULT_MUTATION): GrowthGenome {
   // Standard normal from two uniforms (Box-Muller).
   const normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
@@ -143,6 +150,9 @@ export function mutate(genome: GrowthGenome, random: () => number, rates: Mutati
     gene.sproutAt = clamp(nudge(gene.sproutAt, 0.05), 0.3, 1);
     for (const child of gene.children) {
       child.angle = wrapAngle(nudge(child.angle, 0.15));
+    }
+    if (gene.mouth) {
+      gene.mouth.size = clamp(scale(gene.mouth.size, 0.1), 0.02, 0.5);
     }
     if (gene.muscle) {
       gene.muscle.strength = clamp(scale(gene.muscle.strength, 0.1), 0.02, 2);
@@ -172,6 +182,15 @@ export function mutate(genome: GrowthGenome, random: () => number, rates: Mutati
   }
   if (random() < rates.removeMuscle) {
     delete pick(symbols).muscle;
+  }
+  if (random() < rates.addMouth) {
+    const gene = pick(symbols);
+    if (!gene.mouth) {
+      gene.mouth = { size: 0.05 + random() * 0.25 };
+    }
+  }
+  if (random() < rates.removeMouth) {
+    delete pick(symbols).mouth;
   }
   if (random() < rates.duplicateType && symbols.length < MAX_TYPES) {
     // Copy a type and point one existing reference at the copy, so the copy

@@ -1,13 +1,15 @@
 // Stage 3 demo: a tank of creatures. Each grows from a seed, and any muscles
 // in its genome bend its joints, so it may swim. Creatures share the water
 // but do not yet interact: no shading between creatures and no collisions.
-// A segment that dies turns into a food particle where it was; nothing eats
-// food yet. When a whole creature dies, a newborn takes its place: two
+// A segment that dies turns into a food particle where it was. Mouths, at
+// the tips of segments whose genes have one, eat food and drain stored
+// energy from other creatures' segments they touch. When a whole creature dies, a newborn takes its place: two
 // parents are picked from the living, weighted by stored energy, and the
 // crossover and mutation chances on the page decide how its genome is made.
 
 import { DEFAULT_GROWTH, EnergyLedger, GrowingBody, GrowthGenome, Remains } from './growth';
 import { breed, pickWeighted } from './evolution';
+import { feedMouths } from './feeding';
 import { HAND_TUNED_SWIMMER, LEAFY_SWIMMER, describeGenome, randomGenome, seededRandom } from './plants';
 import { Vec } from './swim-physics';
 
@@ -55,6 +57,8 @@ let sun = Number(sunSlider.value);
 let creatures: Creature[] = [];
 let food: Remains[] = [];
 let births = 0;
+let foodEaten = 0;
+let drained = 0;
 let breedRandom = seededRandom(1);
 let selected = 0;
 let time = 0;
@@ -77,7 +81,7 @@ function reset(): void {
       : { label: 'Hand-tuned swimmer', genome: HAND_TUNED_SWIMMER }]
     : Array.from({ length: CREATURES }, (_, k) => {
       const seed = batch * 100 + k + 1;
-      return { label: `#${seed}`, genome: randomGenome(seed, { muscles: true }) };
+      return { label: `#${seed}`, genome: randomGenome(seed, { muscles: true, mouths: true }) };
     });
   creatures = specs.map((spec, k) => {
     // Spread seeds over a grid with a little jitter and random headings.
@@ -93,6 +97,8 @@ function reset(): void {
     return { ...spec, name: spec.label, generation: 0, body, trail: [], travelled: 0, lastCentre: null };
   });
   births = 0;
+  foodEaten = 0;
+  drained = 0;
   breedRandom = seededRandom(batch * 104729 + 3);
   selected = 0;
   time = 0;
@@ -136,7 +142,7 @@ function replace(dead: Creature): void {
   const name = `n${births}`;
   if (living.length === 0) {
     const seed = batch * 100 + 50 + births;
-    genome = randomGenome(seed, { muscles: true });
+    genome = randomGenome(seed, { muscles: true, mouths: true });
     label = `${name}: random #${seed} (everything had died)`;
   } else {
     const weights = living.map(c => c.body.totalEnergy());
@@ -163,6 +169,10 @@ function advance(seconds: number): void {
   while (pendingTicks >= 1) {
     pendingTicks -= 1;
     time += DT;
+    const fed = feedMouths(creatures.map(c => c.body), food, TANK, DT);
+    foodEaten += fed.eaten;
+    drained += fed.drained;
+    food = food.filter(item => item.energy > 0.01);
     for (const creature of creatures) {
       const body = creature.body;
       body.step(DT);
@@ -305,6 +315,16 @@ function draw(): void {
       context.fillStyle = '#f2b35a';
       context.beginPath(); context.arc(a.x, a.y, Math.max(2, 0.07 * scale), 0, Math.PI * 2); context.fill();
     }
+    // Mouths: a red disc at the tip, as big as its reach.
+    for (const { index, segment } of segments) {
+      const mouth = body.gene(body.modules[index]).mouth;
+      if (!body.modules[index].alive || !mouth) {
+        continue;
+      }
+      const b = toScreen(segment.b);
+      context.fillStyle = 'rgba(235, 70, 60, 0.85)';
+      context.beginPath(); context.arc(b.x, b.y, Math.max(2.5, mouth.size * scale), 0, Math.PI * 2); context.fill();
+    }
 
     // Label.
     if (creatures.length > 1) {
@@ -335,7 +355,7 @@ function draw(): void {
   context.fillStyle = '#d8e2ec';
   context.font = '13px system-ui, sans-serif';
   context.fillText(
-    `${time.toFixed(0)} s · ${alive} of ${creatures.length} alive · ${births} born · newest generation ${newestGeneration} · ${movers} have moved more than 1 unit · ${food.length} food (${food.reduce((sum, item) => sum + item.energy, 0).toFixed(1)} energy)` +
+    `${time.toFixed(0)} s · ${alive} of ${creatures.length} alive · ${births} born · newest generation ${newestGeneration} · ${movers} have moved more than 1 unit · ${food.length} food (${food.reduce((sum, item) => sum + item.energy, 0).toFixed(1)} energy) · mouths ate ${foodEaten.toFixed(1)} food, drained ${drained.toFixed(1)} from the living` +
       ` · selected: ${body.alive ? 'alive' : 'dead'}, ${body.livingCount()} segments, moved ${chosen.travelled.toFixed(2)} units`,
     14, HEIGHT - 34,
   );
@@ -345,6 +365,8 @@ function draw(): void {
   );
   context.fillStyle = '#f2b35a';
   context.fillText('● muscle', width - 80, HEIGHT - 14);
+  context.fillStyle = '#eb463c';
+  context.fillText('● mouth', width - 80, HEIGHT - 34);
 }
 
 function frame(now: number): void {

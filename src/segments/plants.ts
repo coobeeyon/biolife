@@ -112,7 +112,7 @@ export const LEAFY_SWIMMER: GrowthGenome = {
 // muscles, each type has a 60% chance of a muscle with random strength and
 // net weights; muscles are drawn from a separate random stream, so the body
 // is the same one the growth page shows for that seed.
-export function randomGenome(seed: number, options: { muscles?: boolean } = {}): GrowthGenome {
+export function randomGenome(seed: number, options: { muscles?: boolean; mouths?: boolean } = {}): GrowthGenome {
   const random = seededRandom(seed);
   const between = (low: number, high: number) => low + (high - low) * random();
   const typeCount = 1 + Math.floor(random() * 4);
@@ -141,6 +141,16 @@ export function randomGenome(seed: number, options: { muscles?: boolean } = {}):
       }
     }
   }
+  if (options.mouths) {
+    // A 30% chance of a mouth per type, from a third stream so the body and
+    // muscles match the same seed without mouths.
+    const mouthRandom = seededRandom(seed + 3_000_017);
+    for (const gene of symbols) {
+      if (mouthRandom() < 0.3) {
+        gene.mouth = { size: 0.05 + mouthRandom() * 0.25 };
+      }
+    }
+  }
   return { seed: 0, symbols };
 }
 
@@ -150,7 +160,8 @@ export function describeGenome(genome: GrowthGenome): string[] {
     const children = gene.children.length === 0
       ? 'no children'
       : gene.children.map(c => `${c.symbol}@${c.angle >= 0 ? '+' : ''}${c.angle.toFixed(1)}`).join(' ');
-    const muscle = gene.muscle ? ` · muscle ${gene.muscle.strength.toFixed(2)} rad/s` : '';
+    const muscle = (gene.muscle ? ` · muscle ${gene.muscle.strength.toFixed(2)} rad/s` : '')
+      + (gene.mouth ? ` · mouth ${gene.mouth.size.toFixed(2)}` : '');
     return `${i}: len ${gene.maxLength.toFixed(2)} wid ${gene.width.toFixed(2)} green ${gene.photosynthesis.toFixed(2)}${muscle} → ${children}`;
   });
 }

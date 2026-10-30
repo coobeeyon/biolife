@@ -46,6 +46,13 @@ export interface SymbolGene {
   sproutAt: number;               // Fraction of maxLength at which children sprout
   children: ChildGene[];
   muscle?: MuscleGene;            // Absent: the joint at its base is rigid
+  mouth?: MouthGene;              // Absent: no mouth at its tip
+}
+
+// A mouth sits at the tip of a segment. It eats food and drains stored
+// energy from other creatures' segments within its reach.
+export interface MouthGene {
+  size: number;                   // Reach of the mouth around the tip
 }
 
 export interface GrowthGenome {
@@ -122,6 +129,8 @@ export interface EnergyLedger {
   upkeep: number;
   building: number;
   muscle: number;                 // Work muscles did against the water
+  eaten: number;                  // Energy mouths took in, after digestion
+  bitten: number;                 // Energy other creatures' mouths drained from it
   lost: number;                   // Stored energy of segments that died
 }
 
@@ -162,7 +171,7 @@ export class GrowingBody {
       sprouted: false,
       alive: true,
     }];
-    this.ledger = { seed: params.seedEnergy, income: 0, upkeep: 0, building: 0, muscle: 0, lost: 0 };
+    this.ledger = { seed: params.seedEnergy, income: 0, upkeep: 0, building: 0, muscle: 0, eaten: 0, bitten: 0, lost: 0 };
   }
 
   get alive(): boolean {
@@ -171,6 +180,18 @@ export class GrowingBody {
 
   gene(module: Module): SymbolGene {
     return this.genome.symbols[module.symbol];
+  }
+
+  // Energy a mouth took in, delivered by the tank before the tick.
+  feed(index: number, energy: number): void {
+    this.modules[index].energy += energy;
+    this.ledger.eaten += energy;
+  }
+
+  // Energy another creature's mouth drained from a segment.
+  bite(index: number, energy: number): void {
+    this.modules[index].energy -= energy;
+    this.ledger.bitten += energy;
   }
 
   area(module: Module): number {

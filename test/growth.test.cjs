@@ -21,7 +21,7 @@ function grow(genome, seconds, sun = uniformSun(1), params = DEFAULT_GROWTH) {
 
 function balance(body) {
   const l = body.ledger;
-  return l.seed + l.income - l.upkeep - l.building - l.muscle - l.lost - body.totalEnergy();
+  return l.seed + l.income - l.upkeep - l.building - l.muscle + l.eaten - l.bitten - l.lost - body.totalEnergy();
 }
 
 test('energy is conserved: stores equal seed plus sunlight minus upkeep, building, and losses', () => {
