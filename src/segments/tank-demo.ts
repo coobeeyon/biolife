@@ -14,7 +14,6 @@ import { HAND_TUNED_SWIMMER, LEAFY_SWIMMER, describeGenome, randomGenome, seeded
 import { Vec } from './swim-physics';
 
 const DT = 0.1;
-const HEIGHT = 720;
 const TANK = { width: 48, height: 28 };   // World units; edges wrap around
 const CREATURES = 20;
 const MAX_SEGMENTS = 150;                 // Per creature, to keep the tank fast
@@ -110,11 +109,19 @@ function reset(): void {
   history.replaceState(null, '', batch === 0 ? (leafy ? '?single=leafy' : '?single') : `?batch=${batch}`);
 }
 
+// The canvas keeps the tank's shape: as wide as its column, as tall as the
+// tank's proportions need, but never taller than the window.
+function canvasHeight(width: number): number {
+  return Math.min(width * (TANK.height / TANK.width), window.innerHeight - 140);
+}
+
 function resize(): void {
   const ratio = window.devicePixelRatio || 1;
-  canvas.style.height = `${HEIGHT}px`;
-  canvas.width = Math.round(canvas.clientWidth * ratio);
-  canvas.height = Math.round(HEIGHT * ratio);
+  const width = canvas.clientWidth;
+  const height = canvasHeight(width);
+  canvas.style.height = `${height}px`;
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
 }
 
@@ -235,35 +242,34 @@ function tissueColor(photosynthesis: number, density: number): string {
   return `rgb(${r.toFixed(0)}, ${g.toFixed(0)}, ${b.toFixed(0)})`;
 }
 
-// Fixed view of the whole tank, or a closer view for a single creature.
-function view(width: number) {
-  const tankTop = 20;
-  const tankHeight = HEIGHT - 90;
-  const scale = creatures.length === 1 ? 90 : Math.min((width - 20) / TANK.width, tankHeight / TANK.height);
-  const offsetX = (width - TANK.width * scale) / 2;
-  const toScreen = (p: Vec) => ({ x: offsetX + p.x * scale, y: tankTop + tankHeight - p.y * scale + (TANK.height * scale - tankHeight) / 2 });
-  return { scale, toScreen };
+// The whole tank fills the canvas; a lone creature is followed up close.
+function view() {
+  const width = canvas.clientWidth;
+  const height = canvasHeight(width);
+  if (creatures.length > 1) {
+    const scale = Math.min(width / TANK.width, height / TANK.height);
+    const offsetX = (width - TANK.width * scale) / 2;
+    const offsetY = (height - TANK.height * scale) / 2;
+    return { width, height, scale, toScreen: (p: Vec) => ({ x: offsetX + p.x * scale, y: offsetY + (TANK.height - p.y) * scale }) };
+  }
+  const scale = 90;
+  const c = centre(creatures[0].body) ?? { x: TANK.width / 2, y: TANK.height / 2 };
+  return { width, height, scale, toScreen: (p: Vec) => ({ x: width / 2 + (p.x - c.x) * scale, y: height / 2 - (p.y - c.y) * scale }) };
 }
 
-function draw(): void {
-  const width = canvas.clientWidth;
-  context.fillStyle = '#0b1118';
-  context.fillRect(0, 0, width, HEIGHT);
-  let { scale, toScreen } = view(width);
-  if (creatures.length === 1) {
-    // Follow the single creature.
-    const c = centre(creatures[0].body) ?? { x: TANK.width / 2, y: TANK.height / 2 };
-    const base = view(width);
-    const shift = { x: width / 2 - base.toScreen(c).x, y: (HEIGHT - 70) / 2 - base.toScreen(c).y };
-    toScreen = (p: Vec) => { const s = base.toScreen(p); return { x: s.x + shift.x, y: s.y + shift.y }; };
-  }
+let hovered = -1;
 
-  // Water, warmer with more sun, with a one-unit grid.
+function draw(): void {
+  const { width, height, scale, toScreen } = view();
+  context.fillStyle = '#0b1118';
+  context.fillRect(0, 0, width, height);
+
+  // Water, warmer with more sun, with a faint one-unit grid.
   const corner = toScreen({ x: 0, y: TANK.height });
   const glow = Math.min(1, sun / 2);
   context.fillStyle = `rgb(${(14 + 30 * glow).toFixed(0)}, ${(22 + 22 * glow).toFixed(0)}, ${(32 - 6 * glow).toFixed(0)})`;
   context.fillRect(corner.x, corner.y, TANK.width * scale, TANK.height * scale);
-  context.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+  context.strokeStyle = 'rgba(255, 255, 255, 0.035)';
   context.lineWidth = 1;
   for (let gx = 0; gx <= TANK.width; gx++) {
     const a = toScreen({ x: gx, y: 0 }); const b = toScreen({ x: gx, y: TANK.height });
@@ -274,28 +280,29 @@ function draw(): void {
     context.beginPath(); context.moveTo(a.x, a.y); context.lineTo(b.x, b.y); context.stroke();
   }
 
-  // Food left by dead segments: blue dots, bigger with more energy.
-  context.fillStyle = '#4da3ff';
+  // Food: small, muted blue dots, a little bigger with more energy.
+  context.fillStyle = 'rgba(77, 163, 255, 0.6)';
   for (const item of food) {
     const s = toScreen(item.position);
-    context.beginPath(); context.arc(s.x, s.y, Math.max(1.5, Math.sqrt(item.energy) * 0.15 * scale), 0, Math.PI * 2); context.fill();
+    context.beginPath(); context.arc(s.x, s.y, Math.max(1, Math.sqrt(item.energy) * 0.06 * scale), 0, Math.PI * 2); context.fill();
   }
 
   creatures.forEach((creature, k) => {
     const body = creature.body;
-    // Trail.
-    context.strokeStyle = k === selected ? 'rgba(242, 179, 90, 0.7)' : 'rgba(126, 184, 230, 0.45)';
-    context.lineWidth = 1.5;
-    context.beginPath();
-    creature.trail.forEach((p, i) => {
-      const s = toScreen(p);
-      if (i === 0) context.moveTo(s.x, s.y); else context.lineTo(s.x, s.y);
-    });
-    context.stroke();
+    // Trail, only for the selected creature.
+    if (k === selected && creature.trail.length > 1) {
+      context.strokeStyle = 'rgba(242, 179, 90, 0.5)';
+      context.lineWidth = 1;
+      context.beginPath();
+      creature.trail.forEach((p, i) => {
+        const s = toScreen(p);
+        if (i === 0) context.moveTo(s.x, s.y); else context.lineTo(s.x, s.y);
+      });
+      context.stroke();
+    }
 
     // Body.
     context.lineCap = 'round';
-    // Dead segments have turned into food, so only living ones are drawn.
     const segments = body.worldSegments();
     for (const { index, segment } of segments) {
       const m = body.modules[index];
@@ -303,70 +310,100 @@ function draw(): void {
       const area = Math.max(body.area(m), 0.05 * gene.width);
       const a = toScreen(segment.a);
       const b = toScreen(segment.b);
-      context.strokeStyle = m.alive ? tissueColor(gene.photosynthesis, m.energy / area) : 'rgba(120, 120, 120, 0.3)';
+      context.strokeStyle = tissueColor(gene.photosynthesis, m.energy / area);
       context.lineWidth = Math.max(1.5, gene.width * scale);
       context.beginPath(); context.moveTo(a.x, a.y); context.lineTo(b.x, b.y); context.stroke();
     }
+    // Muscles: small dots at the joints they bend.
+    context.fillStyle = '#f2b35a';
     for (const { index, segment } of segments) {
-      if (!body.modules[index].alive || !body.hasMuscle(index)) {
+      if (!body.hasMuscle(index)) {
         continue;
       }
       const a = toScreen(segment.a);
-      context.fillStyle = '#f2b35a';
-      context.beginPath(); context.arc(a.x, a.y, Math.max(2, 0.07 * scale), 0, Math.PI * 2); context.fill();
+      context.beginPath(); context.arc(a.x, a.y, Math.max(1.5, 0.05 * scale), 0, Math.PI * 2); context.fill();
     }
-    // Mouths: a red disc at the tip, as big as its reach.
+    // Mouths: a thin red ring at the tip showing its reach.
+    context.strokeStyle = '#eb463c';
+    context.lineWidth = 1.5;
     for (const { index, segment } of segments) {
       const mouth = body.gene(body.modules[index]).mouth;
-      if (!body.modules[index].alive || !mouth) {
+      if (!mouth) {
         continue;
       }
       const b = toScreen(segment.b);
-      context.fillStyle = 'rgba(235, 70, 60, 0.85)';
-      context.beginPath(); context.arc(b.x, b.y, Math.max(2.5, mouth.size * scale), 0, Math.PI * 2); context.fill();
+      context.beginPath(); context.arc(b.x, b.y, Math.max(2, mouth.size * scale), 0, Math.PI * 2); context.stroke();
     }
 
-    // Label.
-    if (creatures.length > 1) {
+    // Name and ring only for the selected creature and the one under the pointer.
+    if (creatures.length > 1 && (k === selected || k === hovered)) {
       const c = centre(body) ?? { x: body.pose.x, y: body.pose.y };
       const s = toScreen(c);
-      context.fillStyle = k === selected ? '#f2b35a' : 'rgba(216, 226, 236, 0.6)';
-      context.font = '11px system-ui, sans-serif';
-      context.fillText(creature.name, s.x + 8, s.y - 8);
+      context.strokeStyle = k === selected ? '#f2b35a' : 'rgba(216, 226, 236, 0.5)';
+      context.lineWidth = 1.5;
+      context.beginPath(); context.arc(s.x, s.y, 18, 0, Math.PI * 2); context.stroke();
+      context.fillStyle = k === selected ? '#f2b35a' : '#d8e2ec';
+      context.font = '12px system-ui, sans-serif';
+      context.fillText(creature.name, s.x + 21, s.y - 12);
     }
   });
+}
 
-  // Selected creature's details.
+// Panel text, refreshed a few times a second rather than every frame.
+const text = (id: string, value: string) => { (document.getElementById(id) as HTMLElement).textContent = value; };
+let lastPanel = 0;
+
+function updatePanel(now: number): void {
+  if (now - lastPanel < 250) {
+    return;
+  }
+  lastPanel = now;
+  const alive = creatures.filter(c => c.body.alive).length;
+  text('statTime', `${time.toFixed(0)} s`);
+  text('statAlive', `${alive} of ${creatures.length}`);
+  text('statBorn', `${births}`);
+  text('statGeneration', `${Math.max(...creatures.map(c => c.generation))}`);
+  text('statMovers', `${creatures.filter(c => c.body.alive && c.travelled > 1).length}`);
+  text('statFood', `${food.length} particles, ${food.reduce((sum, item) => sum + item.energy, 0).toFixed(1)} energy`);
+  text('statEaten', `${foodEaten.toFixed(1)}`);
+  text('statDrained', `${drained.toFixed(1)}`);
+
   const chosen = creatures[selected];
   const body = chosen.body;
-  context.fillStyle = 'rgba(11, 17, 24, 0.75)';
-  const lines = describeGenome(chosen.genome);
-  context.fillRect(8, 8, 520, 30 + lines.length * 14);
-  context.fillStyle = '#d8e2ec';
-  context.font = '600 14px system-ui, sans-serif';
-  context.fillText(`${chosen.label}${creatures.length > 1 ? '  (click a creature to select it)' : ''}`, 16, 26);
-  context.fillStyle = '#8a9bb0';
-  context.font = '11px ui-monospace, monospace';
-  lines.forEach((line, k) => context.fillText(line, 16, 44 + k * 14));
+  const [name, ...rest] = chosen.label.split(': ');
+  text('selectedName', name);
+  text('selectedLineage', rest.join(': ') || (chosen.generation === 0 ? 'founder' : ''));
+  text('selState', body.alive ? 'alive' : 'dead');
+  text('selSegments', `${body.livingCount()}`);
+  text('selMoved', `${chosen.travelled.toFixed(2)} units`);
+  text('selStored', body.totalEnergy().toFixed(2));
+  text('selSun', `+${rates.income.toFixed(3)} / s`);
+  text('selUpkeep', `−${rates.upkeep.toFixed(3)} / s`);
+  text('selBuilding', `−${rates.building.toFixed(3)} / s`);
+  text('selMuscles', `−${rates.muscle.toFixed(3)} / s`);
+  text('selEaten', `${body.ledger.eaten.toFixed(2)} / ${body.ledger.bitten.toFixed(2)}`);
+  text('selGenome', describeGenome(chosen.genome).join('\n'));
+}
 
-  const alive = creatures.filter(c => c.body.alive).length;
-  const newestGeneration = Math.max(...creatures.map(c => c.generation));
-  const movers = creatures.filter(c => c.body.alive && c.travelled > 1).length;
-  context.fillStyle = '#d8e2ec';
-  context.font = '13px system-ui, sans-serif';
-  context.fillText(
-    `${time.toFixed(0)} s · ${alive} of ${creatures.length} alive · ${births} born · newest generation ${newestGeneration} · ${movers} have moved more than 1 unit · ${food.length} food (${food.reduce((sum, item) => sum + item.energy, 0).toFixed(1)} energy) · mouths ate ${foodEaten.toFixed(1)} food, drained ${drained.toFixed(1)} from the living` +
-      ` · selected: ${body.alive ? 'alive' : 'dead'}, ${body.livingCount()} segments, moved ${chosen.travelled.toFixed(2)} units`,
-    14, HEIGHT - 34,
-  );
-  context.fillText(
-    `selected stores ${body.totalEnergy().toFixed(1)} · per second: sun +${rates.income.toFixed(2)}, upkeep −${rates.upkeep.toFixed(2)}, building −${rates.building.toFixed(2)}, muscles −${rates.muscle.toFixed(3)}`,
-    14, HEIGHT - 14,
-  );
-  context.fillStyle = '#f2b35a';
-  context.fillText('● muscle', width - 80, HEIGHT - 14);
-  context.fillStyle = '#eb463c';
-  context.fillText('● mouth', width - 80, HEIGHT - 34);
+function creatureAt(event: MouseEvent): number {
+  const rect = canvas.getBoundingClientRect();
+  const point = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  const { toScreen } = view();
+  let best = -1;
+  let bestDistance = 25;
+  creatures.forEach((creature, k) => {
+    for (const { segment } of creature.body.worldSegments()) {
+      for (const p of [segment.a, segment.b]) {
+        const s = toScreen(p);
+        const d = Math.hypot(s.x - point.x, s.y - point.y);
+        if (d < bestDistance) {
+          bestDistance = d;
+          best = k;
+        }
+      }
+    }
+  });
+  return best;
 }
 
 function frame(now: number): void {
@@ -376,6 +413,7 @@ function frame(now: number): void {
     advance(seconds);
   }
   draw();
+  updatePanel(now);
   requestAnimationFrame(frame);
 }
 
@@ -383,29 +421,16 @@ canvas.addEventListener('click', event => {
   if (creatures.length === 1) {
     return;
   }
-  const rect = canvas.getBoundingClientRect();
-  const click = { x: event.clientX - rect.left, y: event.clientY - rect.top };
-  const { toScreen } = view(canvas.clientWidth);
-  let best = -1;
-  let bestDistance = 40;
-  creatures.forEach((creature, k) => {
-    for (const { segment } of creature.body.worldSegments()) {
-      for (const p of [segment.a, segment.b]) {
-        const s = toScreen(p);
-        const d = Math.hypot(s.x - click.x, s.y - click.y);
-        if (d < bestDistance) {
-          bestDistance = d;
-          best = k;
-        }
-      }
-    }
-  });
+  const best = creatureAt(event);
   if (best >= 0) {
     selected = best;
     lastLedger = { ...creatures[selected].body.ledger };
     lastRateTime = creatures[selected].body.time;
+    lastPanel = 0;
   }
 });
+canvas.addEventListener('mousemove', event => { hovered = creatures.length > 1 ? creatureAt(event) : -1; });
+canvas.addEventListener('mouseleave', () => { hovered = -1; });
 playButton.addEventListener('click', () => {
   playing = !playing;
   playButton.textContent = playing ? 'Pause' : 'Play';

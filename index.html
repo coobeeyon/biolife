@@ -6,36 +6,106 @@
   <title>BioLife — tank</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { background: #0b1118; color: #d8e2ec; font-family: system-ui, sans-serif; }
-    header { padding: 12px 16px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+    body { background: #0b1118; color: #d8e2ec; font-family: system-ui, sans-serif; font-size: 13px; }
+    header { display: flex; gap: 12px; align-items: baseline; padding: 10px 16px 4px; }
     header h1 { font-size: 16px; font-weight: 600; }
-    nav a { color: #7fb8e6; font-size: 13px; }
-    .controls { display: flex; gap: 8px; align-items: center; font-size: 13px; margin-left: auto; }
-    button, select { background: #1c2733; color: #d8e2ec; border: 1px solid #33475c; border-radius: 4px; padding: 4px 10px; font: inherit; }
-    canvas { display: block; width: 100%; }
+    nav a { color: #7fb8e6; }
+    .controls { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 6px 16px 10px; border-bottom: 1px solid #1c2733; }
+    .controls label { display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+    .controls input[type=range] { width: 110px; }
+    .controls .value { min-width: 34px; color: #8a9bb0; }
+    .controls .buttons { display: flex; gap: 6px; }
+    button, select { background: #1c2733; color: #d8e2ec; border: 1px solid #33475c; border-radius: 4px; padding: 4px 10px; font: inherit; cursor: pointer; }
+    main { display: flex; gap: 14px; padding: 12px 16px; align-items: flex-start; }
+    #stage { flex: 1 1 auto; min-width: 0; }
+    canvas { display: block; width: 100%; border-radius: 4px; }
+    aside { flex: 0 0 340px; display: flex; flex-direction: column; gap: 12px; }
+    section { background: #111a24; border: 1px solid #1c2733; border-radius: 6px; padding: 10px 12px; }
+    section h2 { font-size: 12px; font-weight: 600; color: #8a9bb0; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+    dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
+    dt { color: #8a9bb0; }
+    dd { font-variant-numeric: tabular-nums; }
+    #selectedName { font-weight: 600; margin-bottom: 2px; }
+    #selectedLineage { color: #8a9bb0; margin-bottom: 6px; }
+    pre { font: 11px ui-monospace, monospace; color: #b8c6d4; white-space: pre-wrap; margin-top: 8px; line-height: 1.45; }
+    .legend { display: grid; grid-template-columns: 18px 1fr; gap: 4px 8px; align-items: center; }
+    .swatch { width: 14px; height: 14px; border-radius: 50%; justify-self: center; }
+    .hint { color: #6f8196; font-size: 12px; }
+    @media (max-width: 1100px) {
+      main { flex-direction: column; align-items: stretch; }
+      #stage { width: 100%; }
+      aside { flex-basis: auto; width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+    }
   </style>
 </head>
 <body>
   <header>
-    <h1>Stage 3 — tank</h1>
-    <nav><a href="/grow.html">Stage 2: grow</a> · <a href="/swim.html">Stage 1: swim</a></nav>
-    <div class="controls">
+    <h1>BioLife — tank</h1>
+    <nav><a href="/grow.html">growth</a> · <a href="/swim.html">swimming</a></nav>
+  </header>
+  <div class="controls">
+    <div class="buttons">
       <button id="play">Pause</button>
-      <label>Speed <select id="speed">
-        <option value="1">1×</option>
-        <option value="5">5×</option>
-        <option value="20" selected>20×</option>
-        <option value="60">60×</option>
-      </select></label>
-      <label>Sun <input type="range" id="sun" min="0" max="2" step="0.05" value="1"> <span id="sunValue">1.00</span></label>
-      <label>Crossover <input type="range" id="crossover" min="0" max="100" step="5" value="50"> <span id="crossoverValue">50%</span></label>
-      <label>Mutation <input type="range" id="mutation" min="0" max="100" step="5" value="50"> <span id="mutationValue">50%</span></label>
       <button id="reset">Reset</button>
       <button id="random">New 20 random</button>
       <button id="handTuned">Hand-tuned alone</button>
     </div>
-  </header>
-  <canvas id="tank"></canvas>
+    <label>Speed <select id="speed">
+      <option value="1">1×</option>
+      <option value="5">5×</option>
+      <option value="20" selected>20×</option>
+      <option value="60">60×</option>
+    </select></label>
+    <label>Sun <input type="range" id="sun" min="0" max="2" step="0.05" value="1"><span class="value" id="sunValue">1.00</span></label>
+    <label>Crossover <input type="range" id="crossover" min="0" max="100" step="5" value="50"><span class="value" id="crossoverValue">50%</span></label>
+    <label>Mutation <input type="range" id="mutation" min="0" max="100" step="5" value="50"><span class="value" id="mutationValue">50%</span></label>
+  </div>
+  <main>
+    <div id="stage"><canvas id="tank"></canvas></div>
+    <aside>
+      <section>
+        <h2>Tank</h2>
+        <dl>
+          <dt>Time</dt><dd id="statTime"></dd>
+          <dt>Alive</dt><dd id="statAlive"></dd>
+          <dt>Born</dt><dd id="statBorn"></dd>
+          <dt>Newest generation</dt><dd id="statGeneration"></dd>
+          <dt>Moved &gt; 1 unit</dt><dd id="statMovers"></dd>
+          <dt>Food lying</dt><dd id="statFood"></dd>
+          <dt>Mouths ate</dt><dd id="statEaten"></dd>
+          <dt>Drained from living</dt><dd id="statDrained"></dd>
+        </dl>
+      </section>
+      <section>
+        <h2>Selected</h2>
+        <div id="selectedName"></div>
+        <div id="selectedLineage"></div>
+        <dl>
+          <dt>State</dt><dd id="selState"></dd>
+          <dt>Segments</dt><dd id="selSegments"></dd>
+          <dt>Moved</dt><dd id="selMoved"></dd>
+          <dt>Stored</dt><dd id="selStored"></dd>
+          <dt>Sun</dt><dd id="selSun"></dd>
+          <dt>Upkeep</dt><dd id="selUpkeep"></dd>
+          <dt>Building</dt><dd id="selBuilding"></dd>
+          <dt>Muscles</dt><dd id="selMuscles"></dd>
+          <dt>Eaten / drained</dt><dd id="selEaten"></dd>
+        </dl>
+        <pre id="selGenome"></pre>
+        <div class="hint">Click a creature to select it.</div>
+      </section>
+      <section>
+        <h2>Key</h2>
+        <div class="legend">
+          <span class="swatch" style="background:#4fbf4f"></span><span>Segment: greener = more photosynthetic, brighter = more stored energy</span>
+          <span class="swatch" style="background:#f2b35a; width:8px; height:8px"></span><span>Muscle (at the joint it bends)</span>
+          <span class="swatch" style="border:2px solid #eb463c"></span><span>Mouth (at the tip; ring = its reach)</span>
+          <span class="swatch" style="background:rgba(77,163,255,0.7); width:8px; height:8px"></span><span>Food (left by dead segments)</span>
+          <span class="swatch" style="border:1.5px solid #f2b35a"></span><span>Selected creature</span>
+        </div>
+      </section>
+    </aside>
+  </main>
   <script type="module" src="/src/segments/tank-demo.ts"></script>
 </body>
 </html>
