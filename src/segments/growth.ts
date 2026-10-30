@@ -125,7 +125,8 @@ export interface Module {
   memory: number;                 // Muscle net's memory
   length: number;
   energy: number;
-  sprouted: boolean;
+  budded?: number;                // How many of its children it has sprouted so far
+  sprouted: boolean;              // All of them
   alive: boolean;
   muscleState?: MuscleState;      // What its muscle did last tick, for display
 }
@@ -421,7 +422,9 @@ export class GrowingBody {
 
     // 5. Sprouting: the discrete rewriting step. Like lengthening, it must
     // be funded: the parent pays to build every new bud on this tick, and
-    // waits until it can.
+    // waits until it can. If the creature is at its segment limit, the
+    // parent sprouts only as many buds as there is room for and tries again
+    // for the rest whenever the count drops below the limit.
     const sproutCount = this.modules.length;
     for (let i = 0; i < sproutCount; i++) {
       const m = this.modules[i];
@@ -430,12 +433,17 @@ export class GrowingBody {
         continue;
       }
       const room = Math.max(0, p.maxSegments - this.livingCount());
-      const buds = gene.children.slice(0, room);
+      const done = m.budded ?? 0;
+      const buds = gene.children.slice(done, done + room);
+      if (buds.length === 0 && done < gene.children.length) {
+        continue;
+      }
       const cost = buds.reduce((sum, child) => sum + p.buildCost * this.genome.symbols[child.symbol].width * p.budLength, 0);
       if (cost > m.energy) {
         continue;
       }
-      m.sprouted = true;
+      m.budded = done + buds.length;
+      m.sprouted = m.budded >= gene.children.length;
       m.energy -= cost;
       this.ledger.building += cost;
       for (const child of buds) {

@@ -179,3 +179,22 @@ test('every segment that dies leaves food where it was, worth its full building 
     assert.ok(remains.energy >= DEFAULT_GROWTH.remainsFraction * DEFAULT_GROWTH.buildCost * match.area - 1e-12);
   }
 });
+
+test('a segment held back by the segment limit sprouts its remaining buds once there is room', () => {
+  const { DEFAULT_GROWTH: P } = require('../node_modules/.cache/biolife-tests/segments/growth.js');
+  const genome = { seed: 0, symbols: [
+    { name: 'stem', maxLength: 0.5, width: 0.2, photosynthesis: 0.9, growthRate: 0.5, sproutAt: 1, children: [{ symbol: 1, angle: -0.5 }, { symbol: 1, angle: 0 }, { symbol: 1, angle: 0.5 }] },
+    { name: 'leaf', maxLength: 0.5, width: 0.2, photosynthesis: 0.9, growthRate: 0.5, sproutAt: 1, children: [] },
+  ] };
+  const body = new GrowingBody(genome, uniformSun(1), { ...P, maxSegments: 3 });
+  for (let t = 0; t < 30; t += 0.1) body.step(0.1);
+  assert.equal(body.livingCount(), 3);
+  assert.equal(body.modules[0].sprouted, false, 'one bud is still waiting for room');
+  body.modules[1].energy = -1;
+  body.step(0.1);
+  assert.equal(body.modules[1].alive, false);
+  for (let t = 0; t < 1; t += 0.1) body.step(0.1);
+  assert.equal(body.livingCount(), 3, 'the waiting bud sprouted');
+  assert.equal(body.modules[0].sprouted, true);
+  assert.equal(body.modules[3].angle, 0.5, 'it is the third child');
+});
