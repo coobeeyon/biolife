@@ -1,8 +1,9 @@
-// Breeding: when a creature dies, a newborn takes its place. Two parents are
-// picked from the living, weighted by how much energy each has stored. With
-// the crossover chance the newborn's genome is spliced from both parents;
-// otherwise it copies the first. With the mutation chance it is then
-// mutated.
+// Breeding: a newborn's two parents are picked from the living, weighted by
+// how much energy each has stored. With the crossover chance its genome is
+// spliced from both parents; otherwise it copies the first. Every newborn
+// is then mutated: each number has a small per-number chance of a nudge
+// (the literature's per-gene mutation rate), and rare structural changes
+// happen at their own per-genome chances.
 
 import { GrowthGenome, MuscleGene, SymbolGene } from './growth';
 
@@ -112,8 +113,12 @@ export interface MutationRates {
   duplicateType: number;
 }
 
+// Per-number rate after the genetic-algorithm literature (De Jong 0.001 per
+// bit; Grefenstette 0.01; Schaffer et al. 0.005-0.01; rule of thumb about one
+// change per offspring, 1/L): with about 30 numbers in a typical genome,
+// 3% gives about one nudge per newborn.
 export const DEFAULT_MUTATION: MutationRates = {
-  pointChance: 0.1,
+  pointChance: 0.03,
   addChild: 0.05,
   removeChild: 0.05,
   addMuscle: 0.03,
@@ -149,7 +154,9 @@ export function mutate(genome: GrowthGenome, random: () => number, rates: Mutati
     gene.growthRate = clamp(scale(gene.growthRate, 0.1), 0.01, 0.3);
     gene.sproutAt = clamp(nudge(gene.sproutAt, 0.05), 0.3, 1);
     for (const child of gene.children) {
-      child.angle = wrapAngle(nudge(child.angle, 0.15));
+      const nudged = nudge(child.angle, 0.15);
+      // Wrap only a nudged angle, so untouched angles never drift by rounding.
+      child.angle = nudged === child.angle ? child.angle : wrapAngle(nudged);
     }
     if (gene.mouth) {
       gene.mouth.size = clamp(scale(gene.mouth.size, 0.1), 0.02, 0.5);
@@ -205,15 +212,19 @@ export function mutate(genome: GrowthGenome, random: () => number, rates: Mutati
   return { seed: genome.seed, symbols };
 }
 
-// A newborn genome from two parents, given the crossover and mutation
-// chances.
+// Crossover chance after the literature: De Jong 0.6, Schaffer et al.
+// 0.75-0.95, Grefenstette 0.95.
+export const DEFAULT_CROSSOVER = 0.75;
+
+// A newborn genome from two parents, given the crossover chance and the
+// mutation rates.
 export function breed(
   a: GrowthGenome,
   b: GrowthGenome,
   crossoverChance: number,
-  mutationChance: number,
+  rates: MutationRates,
   random: () => number,
 ): GrowthGenome {
   const spliced = random() < crossoverChance ? crossover(a, b, random) : copyGenome(a);
-  return random() < mutationChance ? mutate(spliced, random) : spliced;
+  return mutate(spliced, random, rates);
 }

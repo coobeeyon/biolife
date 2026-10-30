@@ -6,11 +6,11 @@
 // energy from other creatures' segments they touch. When a whole creature
 // dies, a newborn takes its place, and every 100 game seconds an extra
 // newborn joins regardless, so the population grows. For each newborn two
-// parents are picked from the living, weighted by stored energy, and the
-// crossover and mutation chances on the page decide how its genome is made.
+// parents are picked from the living, weighted by stored energy; the page's
+// crossover chance and per-number mutation rate decide how its genome is made.
 
 import { DEFAULT_GROWTH, EnergyLedger, GrowingBody, GrowthGenome, Remains } from './growth';
-import { breed, pickWeighted } from './evolution';
+import { DEFAULT_MUTATION, breed, pickWeighted } from './evolution';
 import { feedMouths } from './feeding';
 import { HAND_TUNED_SWIMMER, LEAFY_SWIMMER, describeGenome, randomGenome, seededRandom } from './plants';
 import { Vec } from './swim-physics';
@@ -160,7 +160,8 @@ function newborn(): Creature {
     const weights = living.map(c => c.body.totalEnergy());
     const a = living[pickWeighted(weights, breedRandom)];
     const b = living[pickWeighted(weights, breedRandom)];
-    genome = breed(a.genome, b.genome, Number(crossoverSlider.value) / 100, Number(mutationSlider.value) / 100, breedRandom);
+    genome = breed(a.genome, b.genome, Number(crossoverSlider.value) / 100,
+      { ...DEFAULT_MUTATION, pointChance: Number(mutationSlider.value) / 100 }, breedRandom);
     generation = Math.max(a.generation, b.generation) + 1;
     label = `${name}: generation ${generation}, from ${a.name} and ${b.name}`;
   }

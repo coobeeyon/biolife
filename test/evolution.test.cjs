@@ -58,10 +58,30 @@ test('mutation keeps genomes valid and eventually changes them', () => {
   assert.notDeepEqual(genome, start);
 });
 
-test('breeding with zero chances copies the first parent exactly', () => {
+test('breeding with no crossover and no mutation copies the first parent exactly', () => {
   const a = randomGenome(31, { muscles: true });
   const b = randomGenome(32, { muscles: true });
-  assert.deepEqual(breed(a, b, 0, 0, seededRandom(1)), copyGenome(a));
+  const none = { pointChance: 0, addChild: 0, removeChild: 0, addMuscle: 0, removeMuscle: 0, addMouth: 0, removeMouth: 0, duplicateType: 0 };
+  assert.deepEqual(breed(a, b, 0, none, seededRandom(1)), copyGenome(a));
+});
+
+test('at the default rate a newborn gets about one number nudged', () => {
+  const { DEFAULT_MUTATION } = require('../node_modules/.cache/biolife-tests/segments/evolution.js');
+  const parent = randomGenome(41, { muscles: true, mouths: true });
+  const numbers = genome => genome.symbols.flatMap(g => [g.maxLength, g.width, g.photosynthesis, g.growthRate, g.sproutAt,
+    ...g.children.map(c => c.angle), ...(g.muscle ? [g.muscle.strength, ...g.muscle.memoryWeights, ...g.muscle.stepWeights] : []),
+    ...(g.mouth ? [g.mouth.size] : [])]);
+  const before = numbers(parent);
+  const structureless = { ...DEFAULT_MUTATION, addChild: 0, removeChild: 0, addMuscle: 0, removeMuscle: 0, addMouth: 0, removeMouth: 0, duplicateType: 0 };
+  const random = seededRandom(5);
+  let changed = 0;
+  const trials = 2000;
+  for (let i = 0; i < trials; i++) {
+    const after = numbers(mutate(parent, random, structureless));
+    changed += after.filter((value, k) => value !== before[k]).length;
+  }
+  const expected = DEFAULT_MUTATION.pointChance * before.length;
+  assert.ok(Math.abs(changed / trials - expected) < 0.15 * expected + 0.05, `${(changed / trials).toFixed(2)} vs ${expected.toFixed(2)} (${before.length} numbers)`);
 });
 
 test('parents are picked in proportion to stored energy', () => {

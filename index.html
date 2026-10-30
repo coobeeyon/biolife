@@ -57,8 +57,8 @@
       <option value="60">60×</option>
     </select></label>
     <label>Sun <input type="range" id="sun" min="0" max="2" step="0.05" value="1"><span class="value" id="sunValue">1.00</span></label>
-    <label>Crossover <input type="range" id="crossover" min="0" max="100" step="5" value="50"><span class="value" id="crossoverValue">50%</span></label>
-    <label>Mutation <input type="range" id="mutation" min="0" max="100" step="5" value="50"><span class="value" id="mutationValue">50%</span></label>
+    <label title="Chance a newborn's genome is spliced from both parents (literature: 60–95%)">Crossover <input type="range" id="crossover" min="0" max="100" step="5" value="75"><span class="value" id="crossoverValue">75%</span></label>
+    <label title="Chance each number in a newborn's genome is nudged (literature: about one change per offspring)">Mutation per number <input type="range" id="mutation" min="0" max="20" step="0.5" value="3"><span class="value" id="mutationValue">3%</span></label>
   </div>
   <main>
     <div id="stage"><canvas id="tank"></canvas></div>
