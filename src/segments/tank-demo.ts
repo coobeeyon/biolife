@@ -5,7 +5,7 @@
 // food yet.
 
 import { DEFAULT_GROWTH, EnergyLedger, GrowingBody, GrowthGenome, Remains } from './growth';
-import { HAND_TUNED_SWIMMER, describeGenome, randomGenome, seededRandom } from './plants';
+import { HAND_TUNED_SWIMMER, LEAFY_SWIMMER, describeGenome, randomGenome, seededRandom } from './plants';
 import { Vec } from './swim-physics';
 
 const DT = 0.1;
@@ -36,9 +36,11 @@ const randomButton = document.getElementById('random') as HTMLButtonElement;
 const handTunedButton = document.getElementById('handTuned') as HTMLButtonElement;
 
 // ?batch=N shows twenty random genomes, seeds 100N+1 to 100N+20.
-// ?single shows the hand-tuned swimmer alone. Default: batch 1.
+// ?single shows the hand-tuned swimmer alone; ?single=leafy shows it with a
+// green leaf on its head. Default: batch 1.
 const params = new URLSearchParams(window.location.search);
 let batch = params.has('single') ? 0 : Number(params.get('batch')) || 1;
+const leafy = params.get('single') === 'leafy';
 
 let sun = Number(sunSlider.value);
 let creatures: Creature[] = [];
@@ -59,7 +61,9 @@ function wrap(value: number, size: number): number {
 function reset(): void {
   const random = seededRandom(batch * 7919 + 17);
   const specs: { label: string; genome: GrowthGenome }[] = batch === 0
-    ? [{ label: 'Hand-tuned swimmer', genome: HAND_TUNED_SWIMMER }]
+    ? [leafy
+      ? { label: 'Hand-tuned swimmer with a green head', genome: LEAFY_SWIMMER }
+      : { label: 'Hand-tuned swimmer', genome: HAND_TUNED_SWIMMER }]
     : Array.from({ length: CREATURES }, (_, k) => {
       const seed = batch * 100 + k + 1;
       return { label: `#${seed}`, genome: randomGenome(seed, { muscles: true }) };
@@ -84,7 +88,7 @@ function reset(): void {
   rates = { income: 0, upkeep: 0, building: 0, muscle: 0 };
   lastLedger = { ...creatures[0].body.ledger };
   lastRateTime = 0;
-  history.replaceState(null, '', batch === 0 ? '?single' : `?batch=${batch}`);
+  history.replaceState(null, '', batch === 0 ? (leafy ? '?single=leafy' : '?single') : `?batch=${batch}`);
 }
 
 function resize(): void {

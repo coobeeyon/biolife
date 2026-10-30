@@ -94,6 +94,18 @@ export const HAND_TUNED_SWIMMER: GrowthGenome = {
   ],
 };
 
+// The hand-tuned swimmer with a broad, fully green leaf grown from the tip
+// of its head, to see whether its muscles can live off the leaf's sap.
+export const LEAFY_SWIMMER: GrowthGenome = {
+  seed: 0,
+  symbols: [
+    HAND_TUNED_SWIMMER.symbols[0],
+    HAND_TUNED_SWIMMER.symbols[1],
+    { ...HAND_TUNED_SWIMMER.symbols[2], children: [{ symbol: 3, angle: 0 }] },
+    { name: 'leaf', maxLength: 1, width: 0.6, photosynthesis: 1, growthRate: 0.08, sproutAt: 1, children: [] },
+  ],
+};
+
 // A random genome: one to four segment types with random sizes, greenness,
 // growth rates, and up to three children each at random angles. With
 // muscles, each type has a 60% chance of a muscle with random strength and
