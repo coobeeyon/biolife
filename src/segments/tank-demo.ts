@@ -1,8 +1,10 @@
 // Stage 3 demo: a tank of creatures. Each grows from a seed, and any muscles
 // in its genome bend its joints, so it may swim. Creatures share the water
 // but do not yet interact: no shading between creatures and no collisions.
+// A segment that dies turns into a food particle where it was; nothing eats
+// food yet.
 
-import { DEFAULT_GROWTH, EnergyLedger, GrowingBody, GrowthGenome } from './growth';
+import { DEFAULT_GROWTH, EnergyLedger, GrowingBody, GrowthGenome, Remains } from './growth';
 import { HAND_TUNED_SWIMMER, describeGenome, randomGenome, seededRandom } from './plants';
 import { Vec } from './swim-physics';
 
@@ -40,6 +42,7 @@ let batch = params.has('single') ? 0 : Number(params.get('batch')) || 1;
 
 let sun = Number(sunSlider.value);
 let creatures: Creature[] = [];
+let food: Remains[] = [];
 let selected = 0;
 let time = 0;
 let pendingTicks = 0;
@@ -76,6 +79,7 @@ function reset(): void {
   });
   selected = 0;
   time = 0;
+  food = [];
   pendingTicks = 0;
   rates = { income: 0, upkeep: 0, building: 0, muscle: 0 };
   lastLedger = { ...creatures[0].body.ledger };
@@ -113,6 +117,10 @@ function advance(seconds: number): void {
     for (const creature of creatures) {
       const body = creature.body;
       body.step(DT);
+      for (const remains of body.remains) {
+        food.push({ position: { x: wrap(remains.position.x, TANK.width), y: wrap(remains.position.y, TANK.height) }, energy: remains.energy });
+      }
+      body.remains = [];
       if (!body.alive) {
         continue;
       }
@@ -207,6 +215,13 @@ function draw(): void {
     context.beginPath(); context.moveTo(a.x, a.y); context.lineTo(b.x, b.y); context.stroke();
   }
 
+  // Food left by dead segments: brown dots, bigger with more energy.
+  context.fillStyle = '#b8864b';
+  for (const item of food) {
+    const s = toScreen(item.position);
+    context.beginPath(); context.arc(s.x, s.y, Math.max(1.5, Math.sqrt(item.energy) * 0.15 * scale), 0, Math.PI * 2); context.fill();
+  }
+
   creatures.forEach((creature, k) => {
     const body = creature.body;
     // Trail.
@@ -221,7 +236,8 @@ function draw(): void {
 
     // Body.
     context.lineCap = 'round';
-    const segments = body.worldSegments(true);
+    // Dead segments have turned into food, so only living ones are drawn.
+    const segments = body.worldSegments();
     for (const { index, segment } of segments) {
       const m = body.modules[index];
       const gene = body.gene(m);
@@ -269,7 +285,7 @@ function draw(): void {
   context.fillStyle = '#d8e2ec';
   context.font = '13px system-ui, sans-serif';
   context.fillText(
-    `${time.toFixed(0)} s · ${alive} of ${creatures.length} alive · ${movers} have moved more than 1 unit` +
+    `${time.toFixed(0)} s · ${alive} of ${creatures.length} alive · ${movers} have moved more than 1 unit · ${food.length} food (${food.reduce((sum, item) => sum + item.energy, 0).toFixed(1)} energy)` +
       ` · selected: ${body.alive ? 'alive' : 'dead'}, ${body.livingCount()} segments, moved ${chosen.travelled.toFixed(2)} units`,
     14, HEIGHT - 34,
   );

@@ -63,6 +63,7 @@ export interface GrowthParams {
   transport: number;              // Diffusion rate between joined segments
   lightCell: number;              // Size of the patches that light is shared over
   starvationDebt: number;         // Energy debt per unit area at which a segment dies
+  remainsFraction: number;        // Share of a dead segment's building cost left as food
   maxBend: number;                // Largest bend either way from a joint's genome angle
   physicsSubsteps: number;        // Fluid solves per tick while muscles move
   maxSegments: number;
@@ -80,12 +81,19 @@ export const DEFAULT_GROWTH: GrowthParams = {
   transport: 0.5,
   lightCell: 0.1,
   starvationDebt: 0.5,
+  remainsFraction: 0.5,
   maxBend: 1.2,
   physicsSubsteps: 5,
   maxSegments: 500,
   seedEnergy: 1,
   seedLength: 0.05,
 };
+
+// What a dead segment turns into: food lying where the segment was.
+export interface Remains {
+  position: Vec;
+  energy: number;
+}
 
 // Sunlight in energy per unit area per second at a world position.
 export type Sunlight = (x: number, y: number) => number;
@@ -128,6 +136,7 @@ export class GrowingBody {
   lastMusclePower = 0;            // Muscle work charged per second over the last tick
   lastNetMusclePower = 0;         // Same, counting negative work too
   lastDissipation = 0;            // Energy lost to the fluid per second over the last tick
+  remains: Remains[] = [];        // Food left by segments that died, until the tank collects it
 
   constructor(
     readonly genome: GrowthGenome,
@@ -313,7 +322,10 @@ export class GrowingBody {
 
     // 8. Starvation: a segment whose energy debt grows too deep for its size
     // dies, with everything grown from it. Shallow debt is survivable, so a
-    // young segment can be refilled by the segment it grew from.
+    // young segment can be refilled by the segment it grew from. A dead
+    // segment turns into food where it was: part of what it cost to build,
+    // plus any energy it still held.
+    const placed = this.placements();
     for (let i = 0; i < this.modules.length; i++) {
       const m = this.modules[i];
       const parentDead = m.parent >= 0 && !this.modules[m.parent].alive;
@@ -321,6 +333,12 @@ export class GrowingBody {
       if (m.alive && (m.energy < debtLimit || parentDead)) {
         m.alive = false;
         this.deaths++;
+        const { base, direction } = placed[i];
+        const middle = { x: base.x + (Math.cos(direction) * m.length) / 2, y: base.y + (Math.sin(direction) * m.length) / 2 };
+        this.remains.push({
+          position: toWorld(middle, this.pose),
+          energy: p.remainsFraction * p.buildCost * this.area(m) + Math.max(0, m.energy),
+        });
         this.ledger.lost += m.energy;
         m.energy = 0;
       }

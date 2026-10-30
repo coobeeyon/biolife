@@ -158,3 +158,24 @@ test('sprouting is funded: the parent pays for every bud, and waits until it can
   assert.ok(before >= budCost, `had ${before}, buds cost ${budCost}`);
   assert.ok(Math.abs(balance(rich)) < 1e-12);
 });
+
+test('every segment that dies leaves food where it was, worth half its building cost plus any energy it held', () => {
+  let sun = 1;
+  const body = new GrowingBody(ROSETTE, () => sun);
+  for (let t = 0; t < 200; t += DT) body.step(DT);
+  const placed = body.worldSegments().map(({ index, segment }) => ({
+    index,
+    middle: { x: (segment.a.x + segment.b.x) / 2, y: (segment.a.y + segment.b.y) / 2 },
+    area: body.area(body.modules[index]),
+  }));
+  sun = 0;
+  for (let t = 0; t < 600 && body.alive; t += DT) body.step(DT);
+  assert.equal(body.alive, false);
+  assert.equal(body.remains.length, body.deaths);
+  assert.equal(body.remains.length, placed.length);
+  for (const remains of body.remains) {
+    const match = placed.find(p => Math.hypot(p.middle.x - remains.position.x, p.middle.y - remains.position.y) < 1e-6);
+    assert.ok(match, 'food lies at the middle of a segment that died');
+    assert.ok(remains.energy >= DEFAULT_GROWTH.remainsFraction * DEFAULT_GROWTH.buildCost * match.area - 1e-12);
+  }
+});
