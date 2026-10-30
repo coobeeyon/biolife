@@ -45,3 +45,26 @@ test('a linear net outputs exactly tanh of its weighted sums', () => {
     assert.ok(Math.abs(s - Math.tanh(sum(step))) < 1e-12);
   }
 });
+
+test('most pacemaker-shaped nets keep a lone arm swinging', () => {
+  const { pacemakerNet } = require('../node_modules/.cache/biolife-tests/segments/brain.js');
+  const { GrowingBody } = require('../node_modules/.cache/biolife-tests/segments/growth.js');
+  const random = seededRandom(11);
+  let swinging = 0;
+  const arms = 40;
+  for (let k = 0; k < arms; k++) {
+    const genome = { seed: 0, symbols: [
+      { name: 'base', maxLength: 0.5, width: 0.2, photosynthesis: 1, growthRate: 0.5, sproutAt: 1, children: [{ symbol: 1, angle: 0 }] },
+      { name: 'arm', maxLength: 0.5, width: 0.2, photosynthesis: 1, growthRate: 0.5, sproutAt: 1, children: [], muscle: { strength: 0.5, net: pacemakerNet(random, 0.5 * 2) } },
+    ] };
+    const body = new GrowingBody(genome, () => 1);
+    let low = Infinity, high = -Infinity;
+    for (let t = 0; t < 1200; t++) {
+      for (const m of body.modules) if (m.alive) m.energy = Math.max(m.energy, 5);
+      body.step(0.1);
+      if (t >= 900) { low = Math.min(low, body.modules[1].bend); high = Math.max(high, body.modules[1].bend); }
+    }
+    if (high - low > 0.1) swinging++;
+  }
+  assert.ok(swinging >= arms * 0.2, `${swinging} of ${arms} swing`);
+});

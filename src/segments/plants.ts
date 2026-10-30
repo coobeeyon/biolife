@@ -1,8 +1,8 @@
 // Hand-written growth genomes. These are scaffolding for watching the growth
 // rules work; later stages should evolve genomes rather than write them.
 
-import { linearNet, randomNet } from './brain';
-import { GrowthGenome, SymbolGene } from './growth';
+import { linearNet, pacemakerNet } from './brain';
+import { DEFAULT_GROWTH, GrowthGenome, SymbolGene } from './growth';
 
 // A zigzag stem that keeps extending, putting out a leaf on alternate sides.
 export const FERN: GrowthGenome = {
@@ -111,7 +111,7 @@ export const LEAFY_SWIMMER: GrowthGenome = {
 // A random genome: one to four segment types with random sizes, greenness,
 // growth rates, and up to three children each at random angles. With
 // muscles, each type has a 60% chance of a muscle with random strength and
-// net weights; muscles are drawn from a separate random stream, so the body
+// a pacemaker-shaped net with random weights mixed in; muscles are drawn from a separate random stream, so the body
 // is the same one the growth page shows for that seed.
 export function randomGenome(seed: number, options: { muscles?: boolean; mouths?: boolean } = {}): GrowthGenome {
   const random = seededRandom(seed);
@@ -133,7 +133,8 @@ export function randomGenome(seed: number, options: { muscles?: boolean; mouths?
     const muscleRandom = seededRandom(seed + 1_000_003);
     for (const gene of symbols) {
       if (muscleRandom() < 0.6) {
-        gene.muscle = { strength: 0.1 + muscleRandom() * 0.9, net: randomNet(muscleRandom) };
+        const strength = 0.1 + muscleRandom() * 0.9;
+        gene.muscle = { strength, net: pacemakerNet(muscleRandom, strength * DEFAULT_GROWTH.jointRelaxTime) };
       }
     }
   }

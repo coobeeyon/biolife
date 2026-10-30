@@ -81,3 +81,32 @@ export function linearNet(memory: number[], step: number[]): Layer[] {
 export function copyNet(layers: Layer[]): Layer[] {
   return layers.map(layer => ({ weights: layer.weights.map(row => [...row]), biases: [...layer.biases] }));
 }
+
+// A starting net shaped like a pacemaker, with a random net mixed in. The
+// pacemaker part is a relaxation oscillator: the memory feeds itself
+// strongly enough to latch near +1 or -1, the step follows the memory so
+// the joint bends that way, and the bend feeds back against the memory
+// until it flips, so the joint swings back. The flip is set to happen at
+// 30-70% of `reach`, the furthest the muscle can hold its joint (its
+// strength times its spring's relaxation time), so the swing is one the
+// muscle can make. On top, every weight and bias gets `noise` times a
+// standard random net, so evolution starts near a rhythm without being
+// held to one.
+export const PACEMAKER_NOISE = 0.5;
+
+export function pacemakerNet(random: () => number, reach: number, noise: number = PACEMAKER_NOISE): Layer[] {
+  const self = 1.5 + random() * 1.5;
+  const sign = random() < 0.5 ? -1 : 1;
+  // A latch m = tanh(self * m + x) holds until |x| passes this much.
+  const latched = Math.sqrt(1 - 1 / self);
+  const release = self * latched - Math.atanh(latched);
+  const flipAt = (0.3 + random() * 0.4) * reach;
+  const feedback = -(release / flipAt) * sign;
+  const drive = (1 + random() * 3) * sign;
+  const net = linearNet([feedback, 0, 0, self, (random() - 0.5) * 0.1], [0, 0, 0, drive, 0]);
+  const extra = randomNet(random);
+  return net.map((layer, l) => ({
+    weights: layer.weights.map((row, o) => row.map((w, i) => w + noise * extra[l].weights[o][i])),
+    biases: layer.biases.map((b, o) => b + noise * extra[l].biases[o]),
+  }));
+}

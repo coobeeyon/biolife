@@ -5,8 +5,8 @@
 // (the literature's per-gene mutation rate), and rare structural changes
 // happen at their own per-genome chances.
 
-import { copyNet, randomNet } from './brain';
-import { GrowthGenome, MuscleGene, SymbolGene } from './growth';
+import { copyNet, pacemakerNet } from './brain';
+import { DEFAULT_GROWTH, GrowthGenome, MuscleGene, SymbolGene } from './growth';
 
 const MAX_CHILDREN = 4;
 const MAX_TYPES = 8;
@@ -131,7 +131,8 @@ export const DEFAULT_MUTATION: MutationRates = {
 };
 
 export function randomMuscle(random: () => number): MuscleGene {
-  return { strength: 0.1 + random() * 0.9, net: randomNet(random) };
+  const strength = 0.1 + random() * 0.9;
+  return { strength, net: pacemakerNet(random, strength * DEFAULT_GROWTH.jointRelaxTime) };
 }
 
 // Every number has a small chance of a small nudge. Rarely, the structure
