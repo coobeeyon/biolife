@@ -63,7 +63,8 @@ export interface GrowthParams {
   transport: number;              // Diffusion rate between joined segments
   lightCell: number;              // Size of the patches that light is shared over
   remainsFraction: number;        // Share of a dead segment's building cost left as food
-  maxBend: number;                // Largest bend either way from a joint's genome angle
+  jointStiffness: number;         // Spring stiffness per unit of the segment's area: energy = ½ k area bend²
+  jointRelaxTime: number;         // Seconds for an unpushed muscled joint to relax about two thirds of the way back
   physicsSubsteps: number;        // Fluid solves per tick while muscles move
   maxSegments: number;
   seedEnergy: number;
@@ -80,7 +81,8 @@ export const DEFAULT_GROWTH: GrowthParams = {
   transport: 0.5,
   lightCell: 0.1,
   remainsFraction: 1,
-  maxBend: 1.2,
+  jointStiffness: 0.4,
+  jointRelaxTime: 2,
   physicsSubsteps: 5,
   maxSegments: 500,
   seedEnergy: 1,
@@ -133,6 +135,7 @@ export class GrowingBody {
   lastIncome: number[] = [];
   lastMusclePower = 0;            // Muscle work charged per second over the last tick
   lastNetMusclePower = 0;         // Same, counting negative work too
+  lastJointPower = 0;             // Work joints did against the water per second, signed
   lastDissipation = 0;            // Energy lost to the fluid per second over the last tick
   remains: Remains[] = [];        // Food left by segments that died, until the tank collects it
 
@@ -315,8 +318,15 @@ export class GrowingBody {
     // 6. Muscles decide how far to bend, then 7. the body moves through the
     // water: bending and lengthening push on the fluid, the whole body moves
     // so it stays force-free, and each muscle pays for its work.
+    // A muscled joint has a spring pulling it back toward its genome angle:
+    // each tick the muscle's step is applied, then the bend relaxes part of
+    // the way back. There is no hard limit; a muscle holds a bend only by
+    // pushing again every tick.
     const steps = this.muscleSteps(dt);
-    this.move(growth, steps, dt);
+    const relax = Math.exp(-dt / p.jointRelaxTime);
+    const changes = this.modules.map((m, i) =>
+      m.alive && this.hasMuscle(i) ? (m.bend + steps[i]) * relax - m.bend : 0);
+    this.move(growth, changes, steps, dt);
 
     // 8. Starvation, last: a segment whose store has gone below zero dies,
     // with everything grown from it. A dead segment turns into food where it
@@ -351,7 +361,6 @@ export class GrowingBody {
   // the start-of-tick state, so the result does not depend on order. A
   // muscle whose segment has no energy cannot move.
   private muscleSteps(dt: number): number[] {
-    const p = this.params;
     const childSum = new Array(this.modules.length).fill(0);
     const childCount = new Array(this.modules.length).fill(0);
     this.modules.forEach((m, i) => {
@@ -377,8 +386,7 @@ export class GrowingBody {
       if (m.energy <= 0) {
         return;
       }
-      const step = muscle.strength * dt * Math.tanh(dot(muscle.stepWeights, memory));
-      steps[i] = Math.max(-p.maxBend, Math.min(p.maxBend, m.bend + step)) - m.bend;
+      steps[i] = muscle.strength * dt * Math.tanh(dot(muscle.stepWeights, memory));
     });
     this.modules.forEach((m, i) => {
       m.memory = memories[i];
@@ -387,22 +395,26 @@ export class GrowingBody {
   }
 
   // Apply this tick's bending and growth in substeps. In each substep the
-  // fluid solve gives the body's motion and the drag on every part; a
-  // muscle's power is the torque it must supply against the drag on
-  // everything beyond it, times its bending rate. Muscles are charged only
-  // for positive work: they cannot harvest energy when the water pushes
-  // them along.
-  private move(growth: number[], steps: number[], dt: number): void {
-    const substeps = steps.some(step => step !== 0) ? this.params.physicsSubsteps : 1;
+  // fluid solve gives the body's motion and the drag on every part. A
+  // joint's power is the torque against the drag on everything beyond it,
+  // times its bending rate; a pushing muscle also pays to stretch its
+  // spring, and is helped when the spring releases. Muscles are charged
+  // only for positive work: they cannot harvest energy when the water or
+  // the spring pushes them along. A joint relaxing with its muscle idle is
+  // driven by its spring, and nobody pays.
+  private move(growth: number[], changes: number[], steps: number[], dt: number): void {
+    const substeps = changes.some(change => change !== 0) ? this.params.physicsSubsteps : 1;
     const h = dt / substeps;
-    const rates = steps.map(step => step / dt);
+    const rates = changes.map(change => change / dt);
+    const k = this.params.jointStiffness;
     let muscleWork = 0;
     let netMuscleWork = 0;
+    let jointWork = 0;
     let dissipated = 0;
 
     for (let k = 0; k < substeps; k++) {
       // Evaluate at the midpoint of the substep.
-      this.modules.forEach((m, i) => { m.bend += (steps[i] / substeps) / 2; });
+      this.modules.forEach((m, i) => { m.bend += (changes[i] / substeps) / 2; });
       const placed = this.placements();
       const { indices, shape } = this.bodySegments(placed);
       if (shape.length > 0) {
@@ -437,7 +449,13 @@ export class GrowingBody {
             }
           }
           this.modules.forEach((m, i) => {
-            const power = -torque[i] * rates[i];
+            const fluidPower = -torque[i] * rates[i];
+            jointWork += fluidPower * h;
+            if (steps[i] === 0) {
+              return;
+            }
+            // The spring scales with the segment, so a tiny bud has a tiny spring.
+            const power = fluidPower + k * this.area(m) * m.bend * rates[i];
             netMuscleWork += power * h;
             if (power > 0) {
               m.energy -= power * h;
@@ -453,10 +471,11 @@ export class GrowingBody {
         this.pose.y += (s * v.vx + c * v.vy) * h;
         this.pose.heading += v.omega * h;
       }
-      this.modules.forEach((m, i) => { m.bend += (steps[i] / substeps) / 2; });
+      this.modules.forEach((m, i) => { m.bend += (changes[i] / substeps) / 2; });
     }
     this.lastMusclePower = muscleWork / dt;
     this.lastNetMusclePower = netMuscleWork / dt;
+    this.lastJointPower = jointWork / dt;
     this.lastDissipation = dissipated / dt;
   }
 }

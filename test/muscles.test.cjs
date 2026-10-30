@@ -25,13 +25,13 @@ test('muscle work, attributed joint by joint, adds up to all the energy lost to 
   for (let i = 0; i < 50; i++) {
     body.step(DT);
     const scale = Math.max(1e-6, body.lastDissipation);
-    assert.ok(Math.abs(body.lastNetMusclePower - body.lastDissipation) < 1e-6 * scale + 1e-12,
-      `${body.lastNetMusclePower} vs ${body.lastDissipation}`);
+    assert.ok(Math.abs(body.lastJointPower - body.lastDissipation) < 1e-6 * scale + 1e-12,
+      `${body.lastJointPower} vs ${body.lastDissipation}`);
     assert.ok(body.lastMusclePower >= body.lastNetMusclePower - 1e-12, 'only positive work is charged');
   }
 });
 
-test('the hand-tuned swimmer grows, beats steadily, and swims nearly straight while banking energy', () => {
+test('the hand-tuned swimmer grows, beats steadily, and swims while banking energy', () => {
   const body = new GrowingBody(HAND_TUNED_SWIMMER, uniformSun(1));
   for (let t = 0; t < 60; t += DT) body.step(DT);
   const start = { ...body.pose };
@@ -46,8 +46,12 @@ test('the hand-tuned swimmer grows, beats steadily, and swims nearly straight wh
   assert.ok(body.alive && body.deaths === 0);
   assert.ok(crossings > 100, `middle joint crossed straight ${crossings} times`);
   const moved = Math.hypot(body.pose.x - start.x, body.pose.y - start.y);
-  assert.ok(moved > 5, `moved ${moved}`);
-  assert.ok(Math.abs(body.pose.heading - start.heading) < 0.5, `turned ${body.pose.heading - start.heading}`);
+  // Joint springs pull its stroke back, so it covers less ground than it
+  // did against a hard bend limit (about 5 units instead of 8).
+  assert.ok(moved > 3, `moved ${moved}`);
+  // With joint springs it also curves more (about 0.85 rad over 10 minutes,
+  // versus under 0.1 with the hard limit); it was tuned for the old joints.
+  assert.ok(Math.abs(body.pose.heading - start.heading) < 1.2, `turned ${body.pose.heading - start.heading}`);
   assert.ok(body.ledger.muscle > 0 && body.totalEnergy() > 50);
 });
 
@@ -59,15 +63,31 @@ test('energy is still conserved with muscles', () => {
   }
 });
 
-test('joints never bend past their limit', () => {
-  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
-    const body = new GrowingBody(randomGenome(seed, { muscles: true }), uniformSun(1));
-    for (let t = 0; t < 150; t += DT) {
-      body.step(DT);
-      for (const m of body.modules) {
-        assert.ok(Math.abs(m.bend) <= DEFAULT_GROWTH.maxBend + 1e-9);
-      }
-    }
+test('a muscled joint left alone springs back toward its genome angle', () => {
+  const genome = { seed: 0, symbols: [
+    { name: 'base', maxLength: 0.5, width: 0.2, photosynthesis: 0.9, growthRate: 0.5, sproutAt: 1, children: [{ symbol: 1, angle: 0.3 }] },
+    { name: 'arm', maxLength: 0.5, width: 0.2, photosynthesis: 0.9, growthRate: 0.5, sproutAt: 1, children: [],
+      muscle: { strength: 1, memoryWeights: [0, 0, 0, 0, 0], stepWeights: [0, 0, 0, 0, 0] } },
+  ] };
+  const body = run(genome, 30);
+  body.modules[1].bend = 1;
+  const relax = DEFAULT_GROWTH.jointRelaxTime;
+  for (let t = 0; t < relax - 1e-9; t += DT) body.step(DT);
+  assert.ok(Math.abs(body.modules[1].bend - Math.exp(-1)) < 1e-6, `bend ${body.modules[1].bend}`);
+  assert.equal(body.ledger.muscle, 0, 'an idle muscle pays nothing while its spring pulls it back');
+});
+
+test('a muscle that keeps pushing settles where its push balances the spring, with no hard limit', () => {
+  const genome = (strength) => ({ seed: 0, symbols: [
+    { name: 'base', maxLength: 0.5, width: 0.2, photosynthesis: 0.9, growthRate: 0.5, sproutAt: 1, children: [{ symbol: 1, angle: 0 }] },
+    { name: 'arm', maxLength: 0.5, width: 0.2, photosynthesis: 0.9, growthRate: 0.5, sproutAt: 1, children: [],
+      muscle: { strength, memoryWeights: [0, 0, 0, 0, 0], stepWeights: [0, 0, 0, 0, 20] } },
+  ] });
+  for (const strength of [0.3, 0.9]) {
+    const body = run(genome(strength), 60);
+    const relax = Math.exp(-DT / DEFAULT_GROWTH.jointRelaxTime);
+    const expected = (strength * DT * Math.tanh(20) * relax) / (1 - relax);
+    assert.ok(Math.abs(body.modules[1].bend - expected) < 1e-3, `strength ${strength}: bend ${body.modules[1].bend} vs ${expected}`);
   }
 });
 
@@ -79,7 +99,12 @@ test('a muscle with nothing stored cannot move', () => {
   for (const m of body.modules) m.energy = -0.01;
   const before = body.modules.map(m => m.bend);
   body.step(DT);
-  assert.deepEqual(body.modules.map(m => m.bend), before);
+  // No push: each muscled joint only relaxes under its spring.
+  const relax = Math.exp(-DT / DEFAULT_GROWTH.jointRelaxTime);
+  body.modules.forEach((m, i) => {
+    const expected = body.hasMuscle(i) ? before[i] * relax : before[i];
+    assert.ok(Math.abs(m.bend - expected) < 1e-12, `joint ${i}: ${m.bend} vs ${expected}`);
+  });
   assert.equal(body.lastMusclePower, 0);
 });
 
