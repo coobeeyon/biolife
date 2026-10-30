@@ -19,7 +19,7 @@ import { Vec } from './swim-physics';
 const DT = 0.1;
 const TANK = { width: 48, height: 28 };   // World units; edges wrap around
 const CREATURES = 20;
-const MAX_SEGMENTS = 150;                 // Per creature, to keep the tank fast
+const MAX_SEGMENTS = 20;                  // Living segments per creature
 const MAX_TICKS_PER_FRAME = 20;
 const MAX_TRAIL = 1500;
 
