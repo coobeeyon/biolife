@@ -12,6 +12,7 @@ export default defineConfig({
         swim: resolve(__dirname, 'swim.html'),
         grow: resolve(__dirname, 'grow.html'),
         prototype: resolve(__dirname, 'prototype.html'),
+        biots: resolve(__dirname, 'biots.html'),
       },
     },
   },
