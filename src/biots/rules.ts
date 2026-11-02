@@ -61,8 +61,8 @@ export interface WorldSettings {
 }
 
 export const DEFAULT_SETTINGS: WorldSettings = {
-  width: 1600,
-  height: 1000,
+  width: 1024,
+  height: 768,
   initialPopulation: 20,
   mutationChance: 12,
   leafEnergy: 2,
