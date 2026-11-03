@@ -18,7 +18,9 @@
 // average of the segment midpoints.
 //
 // Lines can flex (the brain bends them) and an arm's last visible segment can
-// be retracted. Geometry is kept in real numbers relative to the origin.
+// be retracted (nothing asks for retraction since the brain became a
+// transformer; the support is kept). Geometry is kept in real numbers
+// relative to the origin.
 
 import { Genome } from './genome';
 import {

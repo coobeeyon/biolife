@@ -2,13 +2,24 @@
 // laid out radially or as mirror pairs, and which of four limb templates each
 // arm uses; each template lists ten segments (length, absolute angle,
 // visibility, which earlier segment it grows from, and a line colour for each
-// sex). The brain part is a fixed-size table of logic terms, sums and
-// commands (see brain.ts). Unused templates and invisible segments are carried
-// silently and keep mutating, so one mutation can reveal a whole structure.
+// sex). Unused templates and invisible segments are carried silently and keep
+// mutating, so one mutation can reveal a whole structure.
 //
-// Mutation replaces a gene by a fresh uniform draw (not a nudge) with chance
-// c/1024 per gene. Crossover (when the mother was fertilised) takes each gene
-// group from the father with chance one half.
+// The brain part is the weights and biases of a tiny transformer (see
+// brain.ts): eight layers, 763 numbers in all, the same for every body shape,
+// because the network is shared by all of a biot's lines rather than wired to
+// particular limbs. Each layer is a weight matrix (rows x columns) and one
+// bias per row. Random weights are normal with a standard deviation scaled by
+// the layer's fan-in (1/sqrt(fan-in), or sqrt(2/fan-in) where a ReLU follows);
+// biases are uniform within +-1/sqrt(fan-in), so a brain whose inputs are all
+// zero still says something.
+//
+// Mutation, with chance c/1024 per gene: a body gene is replaced by a fresh
+// uniform draw; a brain number is nudged by a normal step of half its layer's
+// starting standard deviation. Crossover (when the mother was fertilised)
+// takes each gene group from the father with chance one half: a segment, an
+// arm's template, a scalar gene, one row of a weight matrix or one whole bias
+// vector.
 
 import { Random } from './random';
 import { LEAF, LIMBS, SEGMENTS, TEMPLATES } from './rules';
@@ -22,25 +33,53 @@ export interface SegmentGene {
   maleType: number;      // 0..5 (adds injector)
 }
 
-export const TERMS = 256;
-export const SUMS = 64;
-export const TERMS_PER_SUM = 8;
-export const COMMANDS = 64;
-export const LIST_SLOTS = 16;
+/** Brain sizes: features per token, token width, feed-forward width, outputs per line. */
+export const BRAIN_FEATURES = 12;
+export const BRAIN_WIDTH = 8;
+export const BRAIN_HIDDEN = 16;
+export const BRAIN_OUTPUTS = 3;
+
+export interface BrainLayer {
+  readonly rows: number;
+  readonly cols: number;
+  weights: Float32Array;        // [rows * cols], row by row
+  biases: Float32Array;         // [rows]
+}
 
 export interface BrainGenome {
-  termMask: Uint32Array;        // [TERMS]
-  termInvert: Uint32Array;      // [TERMS]
-  sumTerms: Uint8Array;         // [SUMS * TERMS_PER_SUM]
-  sumPolarity: Uint8Array;      // [SUMS], 0 or 1
-  commandType: Uint8Array;      // [COMMANDS], 0..9
-  commandLimb: Uint8Array;      // 0..15: low 3 bits limb/bit, bit 3 memory polarity
-  commandSegment: Uint8Array;   // 0..9
-  commandRate: Uint8Array;      // byte
-  commandDegrees: Uint8Array;   // byte
-  listCommand: Uint8Array;      // [TEMPLATES * LIST_SLOTS], 0..63
-  listSum: Uint8Array;          // [TEMPLATES * LIST_SLOTS], 0..63
+  embed: BrainLayer;            // Features and last memory -> token (8 x 20)
+  query: BrainLayer;            // 8 x 8
+  key: BrainLayer;              // 8 x 8
+  value: BrainLayer;            // 8 x 8
+  mix: BrainLayer;              // Attention output projection, 8 x 8
+  expand: BrainLayer;           // Feed-forward in, 16 x 8, ReLU after
+  contract: BrainLayer;         // Feed-forward out, 8 x 16
+  head: BrainLayer;             // Memory -> gate, amplitude, rate (3 x 8)
 }
+
+interface LayerShape {
+  name: keyof BrainGenome;
+  rows: number;
+  cols: number;
+  std: number;                  // Starting weight spread; mutation steps are half of it
+}
+
+const shape = (name: keyof BrainGenome, rows: number, cols: number, relu = false): LayerShape =>
+  ({ name, rows, cols, std: Math.sqrt((relu ? 2 : 1) / cols) });
+
+export const BRAIN_LAYERS: readonly LayerShape[] = [
+  shape('embed', BRAIN_WIDTH, BRAIN_FEATURES + BRAIN_WIDTH),
+  shape('query', BRAIN_WIDTH, BRAIN_WIDTH),
+  shape('key', BRAIN_WIDTH, BRAIN_WIDTH),
+  shape('value', BRAIN_WIDTH, BRAIN_WIDTH),
+  shape('mix', BRAIN_WIDTH, BRAIN_WIDTH),
+  shape('expand', BRAIN_HIDDEN, BRAIN_WIDTH, true),
+  shape('contract', BRAIN_WIDTH, BRAIN_HIDDEN),
+  shape('head', BRAIN_OUTPUTS, BRAIN_WIDTH),
+];
+
+/** Number of brain genes (weights and biases). */
+export const BRAIN_GENES = BRAIN_LAYERS.reduce((sum, layer) => sum + layer.rows * (layer.cols + 1), 0);
 
 export interface Genome {
   armCount: number;             // 1..8
@@ -110,37 +149,13 @@ function randomArmCount(random: Random, mode: RandomBodyOptions['arms']): number
 }
 
 export function randomBrain(random: Random): BrainGenome {
-  const brain: BrainGenome = {
-    termMask: new Uint32Array(TERMS),
-    termInvert: new Uint32Array(TERMS),
-    sumTerms: new Uint8Array(SUMS * TERMS_PER_SUM),
-    sumPolarity: new Uint8Array(SUMS),
-    commandType: new Uint8Array(COMMANDS),
-    commandLimb: new Uint8Array(COMMANDS),
-    commandSegment: new Uint8Array(COMMANDS),
-    commandRate: new Uint8Array(COMMANDS),
-    commandDegrees: new Uint8Array(COMMANDS),
-    listCommand: new Uint8Array(TEMPLATES * LIST_SLOTS),
-    listSum: new Uint8Array(TEMPLATES * LIST_SLOTS),
-  };
-  for (let i = 0; i < TERMS; i++) {
-    brain.termMask[i] = random.word32();
-    brain.termInvert[i] = random.word32();
-  }
-  for (let i = 0; i < SUMS; i++) {
-    for (let k = 0; k < TERMS_PER_SUM; k++) brain.sumTerms[i * TERMS_PER_SUM + k] = random.below(TERMS);
-    brain.sumPolarity[i] = random.coin() ? 1 : 0;
-  }
-  for (let i = 0; i < COMMANDS; i++) {
-    brain.commandType[i] = random.below(10);
-    brain.commandLimb[i] = random.below(16);
-    brain.commandSegment[i] = random.below(10);
-    brain.commandRate[i] = random.byte();
-    brain.commandDegrees[i] = random.byte();
-  }
-  for (let i = 0; i < TEMPLATES * LIST_SLOTS; i++) {
-    brain.listCommand[i] = random.below(COMMANDS);
-    brain.listSum[i] = random.below(SUMS);
+  const brain = {} as BrainGenome;
+  for (const { name, rows, cols, std } of BRAIN_LAYERS) {
+    const layer: BrainLayer = { rows, cols, weights: new Float32Array(rows * cols), biases: new Float32Array(rows) };
+    for (let i = 0; i < layer.weights.length; i++) layer.weights[i] = std * random.normal();
+    const spread = 1 / Math.sqrt(cols);
+    for (let i = 0; i < rows; i++) layer.biases[i] = spread * (2 * random.real() - 1);
+    brain[name] = layer;
   }
   return brain;
 }
@@ -191,19 +206,12 @@ export function randomGenome(random: Random, options: RandomBodyOptions = NEW_WO
 }
 
 function copyBrain(brain: BrainGenome): BrainGenome {
-  return {
-    termMask: brain.termMask.slice(),
-    termInvert: brain.termInvert.slice(),
-    sumTerms: brain.sumTerms.slice(),
-    sumPolarity: brain.sumPolarity.slice(),
-    commandType: brain.commandType.slice(),
-    commandLimb: brain.commandLimb.slice(),
-    commandSegment: brain.commandSegment.slice(),
-    commandRate: brain.commandRate.slice(),
-    commandDegrees: brain.commandDegrees.slice(),
-    listCommand: brain.listCommand.slice(),
-    listSum: brain.listSum.slice(),
-  };
+  const copy = {} as BrainGenome;
+  for (const { name } of BRAIN_LAYERS) {
+    const layer = brain[name];
+    copy[name] = { rows: layer.rows, cols: layer.cols, weights: layer.weights.slice(), biases: layer.biases.slice() };
+  }
+  return copy;
 }
 
 export function copyGenome(genome: Genome): Genome {
@@ -216,7 +224,8 @@ export function copyGenome(genome: Genome): Genome {
 }
 
 /**
- * Mutates a genome in place: every gene is redrawn with chance c/1024.
+ * Mutates a genome in place: every gene changes with chance c/1024 (body
+ * genes are redrawn, brain numbers nudged).
  * Species moves by one step instead, and stays within 0..255 (no wrap, so
  * tags that drift apart stay apart). Returns how many genes changed.
  */
@@ -253,25 +262,11 @@ export function mutate(genome: Genome, random: Random, chance: number): number {
   if (hit()) genome.maxAge = random.byte();
   for (let arm = 0; arm < LIMBS; arm++) if (hit()) genome.armTemplate[arm] = random.below(TEMPLATES);
 
-  const brain = genome.brain;
-  for (let i = 0; i < COMMANDS; i++) {
-    if (hit()) brain.commandType[i] = random.below(10);
-    if (hit()) brain.commandRate[i] = random.byte();
-    if (hit()) brain.commandDegrees[i] = random.byte();
-    if (hit()) brain.commandLimb[i] = random.below(16);
-    if (hit()) brain.commandSegment[i] = random.below(10);
-  }
-  for (let i = 0; i < TERMS; i++) {
-    if (hit()) brain.termMask[i] = random.word32();
-    if (hit()) brain.termInvert[i] = random.word32();
-  }
-  for (let i = 0; i < SUMS; i++) {
-    for (let k = 0; k < TERMS_PER_SUM; k++) if (hit()) brain.sumTerms[i * TERMS_PER_SUM + k] = random.below(TERMS);
-    if (hit()) brain.sumPolarity[i] = random.coin() ? 1 : 0;
-  }
-  for (let i = 0; i < TEMPLATES * LIST_SLOTS; i++) {
-    if (hit()) brain.listCommand[i] = random.below(COMMANDS);
-    if (hit()) brain.listSum[i] = random.below(SUMS);
+  for (const { name, std } of BRAIN_LAYERS) {
+    const { weights, biases } = genome.brain[name];
+    const step = std / 2;
+    for (let i = 0; i < weights.length; i++) if (hit()) weights[i] += step * random.normal();
+    for (let i = 0; i < biases.length; i++) if (hit()) biases[i] += step * random.normal();
   }
   return changes;
 }
@@ -301,30 +296,13 @@ export function crossover(mother: Genome, father: Genome, random: Random): void 
   if (pick()) mother.mirrored = father.mirrored;
   if (pick()) mother.chanceMale = father.chanceMale;
 
-  const to = mother.brain;
-  const from = father.brain;
-  for (let i = 0; i < COMMANDS; i++) {
-    if (!pick()) continue;
-    to.commandType[i] = from.commandType[i];
-    to.commandLimb[i] = from.commandLimb[i];
-    to.commandSegment[i] = from.commandSegment[i];
-    to.commandRate[i] = from.commandRate[i];
-    to.commandDegrees[i] = from.commandDegrees[i];
-  }
-  for (let i = 0; i < TERMS; i++) {
-    if (!pick()) continue;
-    to.termMask[i] = from.termMask[i];
-    to.termInvert[i] = from.termInvert[i];
-  }
-  for (let i = 0; i < SUMS; i++) {
-    for (let k = 0; k < TERMS_PER_SUM; k++) {
-      if (pick()) to.sumTerms[i * TERMS_PER_SUM + k] = from.sumTerms[i * TERMS_PER_SUM + k];
+  for (const { name, rows, cols } of BRAIN_LAYERS) {
+    const to = mother.brain[name];
+    const from = father.brain[name];
+    for (let row = 0; row < rows; row++) {
+      if (pick()) to.weights.set(from.weights.subarray(row * cols, (row + 1) * cols), row * cols);
     }
-    if (pick()) to.sumPolarity[i] = from.sumPolarity[i];
-  }
-  for (let i = 0; i < TEMPLATES * LIST_SLOTS; i++) {
-    if (pick()) to.listCommand[i] = from.listCommand[i];
-    if (pick()) to.listSum[i] = from.listSum[i];
+    if (pick()) to.biases.set(from.biases);
   }
 }
 

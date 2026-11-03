@@ -1,7 +1,8 @@
 // The biots page: draws a World on a canvas and runs it a chosen number of
 // ticks per frame. Lines are drawn in their type colours (darker when
 // damaged, purple shades when the biot is sick, one flash colour for a moment
-// after a fight or a mating). Click a biot to follow its numbers. The seed
+// after a fight or a mating). Click a biot to follow its numbers, including
+// how many of its lines are flapping right now. The seed
 // comes from ?seed=N (default 1), so a world can be replayed exactly.
 
 import { Biot, FLASH_FERTILISED, FLASH_HIGHLIGHT } from './biot';
@@ -126,6 +127,7 @@ function updateStats(): void {
   element('selLines').textContent = LINE_NAMES
     .map((name, type) => [name, Math.round(biot.body.liveByType[type])] as const)
     .filter(([, length]) => length > 0).map(([name, length]) => `${name} ${length}`).join(', ');
+  element('selFlapping').textContent = `${biot.brain.flapping} of ${biot.brain.lineCount} lines`;
   const state = [!alive ? 'dead' : '', biot.sick > 0 ? 'sick' : '', biot.injured ? 'injured' : '',
     biot.dissolving ? 'dissolving' : '', biot.mate ? 'fertilised' : '', biot.adult ? 'adult' : 'juvenile'].filter(Boolean);
   element('selState').textContent = state.join(', ');

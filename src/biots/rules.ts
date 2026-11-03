@@ -58,6 +58,7 @@ export interface WorldSettings {
   maxSpeed: number;                // Per axis, pixels per tick
   maxSpin: number;                 // Degrees per tick
   maxFlexPerTick: number;          // Degrees a line may bend per tick
+  brainInterval: number;           // Ticks between brain steps (lines keep swinging in between)
 }
 
 export const DEFAULT_SETTINGS: WorldSettings = {
@@ -78,6 +79,7 @@ export const DEFAULT_SETTINGS: WorldSettings = {
   maxSpeed: 3,
   maxSpin: 3,
   maxFlexPerTick: 3,
+  brainInterval: 4,
 };
 
 export function clamp(value: number, limit: number): number {

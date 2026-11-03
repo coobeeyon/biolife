@@ -2,7 +2,8 @@
 // biots world, so a run is fully reproducible from its seed. The generator is
 // sfc32 (a small, fast counter-based generator); the helpers mirror the kinds
 // of draws the behaviour rules ask for: a uniform integer below n, a fair
-// coin, a byte, a 32-bit word, a "c out of 1024" chance and a random sign.
+// coin, a byte, a 32-bit word, a "c out of 1024" chance, a random sign, and
+// (for brain weights) a standard normal number.
 
 export class Random {
   private a: number;
@@ -56,5 +57,11 @@ export class Random {
   /** Uniform real in [0, 1). */
   real(): number {
     return this.word32() / 4294967296;
+  }
+
+  /** Standard normal (mean 0, deviation 1), by the Box-Muller transform. */
+  normal(): number {
+    const radius = Math.sqrt(-2 * Math.log(1 - this.real()));
+    return radius * Math.cos(2 * Math.PI * this.real());
   }
 }

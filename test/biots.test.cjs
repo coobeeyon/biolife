@@ -3,10 +3,11 @@ const assert = require('node:assert/strict');
 
 const out = '../node_modules/.cache/biolife-tests/biots/';
 const { Random } = require(out + 'random.js');
-const { randomGenome, copyGenome, mutate, compatibleSpecies, hasBody } = require(out + 'genome.js');
+const {
+  BRAIN_GENES, BRAIN_LAYERS, randomGenome, copyGenome, crossover, mutate, compatibleSpecies, hasBody,
+} = require(out + 'genome.js');
 const { Body } = require(out + 'body.js');
 const { Biot } = require(out + 'biot.js');
-const { Brain, FLAP_TEMPLATE, MEMORY, NOTHING } = require(out + 'brain.js');
 const { interact } = require(out + 'contact.js');
 const { reproduce } = require(out + 'reproduction.js');
 const { World } = require(out + 'world.js');
@@ -17,7 +18,14 @@ const noWorld = { reproduce() {} };
 const close = (actual, expected, tolerance = 1e-6) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not within ${tolerance} of ${expected}`);
 
-/** One arm, nothing visible, all leaf, size 5 (scale 1.0), a brain that does nothing. */
+/** Sets the brain's output head to constants: gate, amplitude and rate logits. */
+function fixedHead(genome, gate, amplitude = 0, rate = 0) {
+  genome.brain.head.weights.fill(0);
+  genome.brain.head.biases.set([gate, amplitude, rate]);
+  return genome;
+}
+
+/** One arm, nothing visible, all leaf, size 5 (scale 1.0), a brain that never flaps. */
 function plainGenome(seed = 1) {
   const genome = randomGenome(new Random(seed));
   genome.armCount = 1;
@@ -29,8 +37,7 @@ function plainGenome(seed = 1) {
   }
   genome.adultSizeFemale = genome.adultSizeMale = 5;
   genome.disperse = false;
-  genome.brain.commandType.fill(NOTHING);
-  return genome;
+  return fixedHead(genome, -1);
 }
 
 function makeBiot(genome, { id = 1, motherId = 0, male = false, energy, x = 800, y = 500, world = settings } = {}) {
@@ -197,7 +204,7 @@ test('mutation changes about c/1024 of all genes, species steps without wrapping
   let total = 0;
   const trials = 2000;
   for (let i = 0; i < trials; i++) total += mutate(copyGenome(base), random, 12);
-  const genes = 10 + 4 * 10 * 6 + 3 + 8 + 64 * 5 + 256 * 2 + 64 * 9 + 64 * 2;
+  const genes = 10 + 4 * 10 * 6 + 3 + 8 + BRAIN_GENES;
   close(total / trials, (genes * 12) / 1024, 0.5);
   assert.equal(mutate(copyGenome(base), random, 0), 0);
 
@@ -238,58 +245,195 @@ test('walls bounce: the biot stays inside and its velocity turns back', () => {
   }
 });
 
-/** One arm with two visible segments; only the first list slot of template 0 runs a command. */
-function brainGenome(command) {
+/** One arm with two visible segments and a fixed brain decision. */
+function flapGenome(gate, amplitude = 0, rate = 0) {
   const genome = plainGenome();
   Object.assign(genome.templates[0][0], { visible: true, angle: 20, length: 10 });
   Object.assign(genome.templates[0][1], { visible: true, angle: 120, length: 12 });
-  const brain = genome.brain;
-  brain.commandType.fill(NOTHING);
-  brain.listCommand.fill(1);
-  brain.listCommand[0] = 0;
-  brain.termMask.fill(0);                      // Every term is true...
-  brain.sumPolarity.fill(1);                   // ...so every sum is true
-  brain.commandType[0] = command.type;
-  brain.commandLimb[0] = command.limb;
-  brain.commandSegment[0] = command.segment;
-  brain.commandRate[0] = command.rate;
-  brain.commandDegrees[0] = command.degrees;
-  return genome;
+  return fixedHead(genome, gate, amplitude, rate);
 }
 
-test('template flaps keep oscillating and their thrust ignores world position', () => {
-  const genome = brainGenome({ type: FLAP_TEMPLATE, limb: 0, segment: 1, rate: 3, degrees: 20 });   // Amplitude 30
+/** Runs a lone biot in open water, counting flap kicks per line slot. */
+function swim(genome, { ticks = 400, x = 20000, y = 20000, prepare = () => {} } = {}) {
   const open = { ...settings, width: 100000, height: 100000 };   // No walls in reach
-  const run = (x, y) => {
-    const biot = makeBiot(copyGenome(genome), { x, y, world: open });
-    let kicks = 0;
-    const kick = biot.flapKick.bind(biot);
-    biot.flapKick = (...args) => { kicks++; kick(...args); };
-    for (let t = 0; t < 400; t++) biot.live(noWorld);
-    return { kicks, biot };
-  };
-  const near = run(20000, 20000);
-  const far = run(70000, 50000);
-  // One swing of 4 x 30 degrees at 3 degrees per tick takes 40 ticks: two kicks each.
-  assert.ok(near.kicks >= 18 && near.kicks <= 21, `kicks ${near.kicks}`);
+  const biot = makeBiot(copyGenome(genome), { x, y, world: open });
+  prepare(biot);
+  const kicks = new Map();
+  const kick = biot.flapKick.bind(biot);
+  biot.flapKick = (slot, ...args) => { kicks.set(slot, (kicks.get(slot) ?? 0) + 1); kick(slot, ...args); };
+  for (let t = 0; t < ticks; t++) biot.live(noWorld);
+  return { kicks, biot };
+}
+
+test('every body shape carries the same brain genes', () => {
+  assert.equal(BRAIN_GENES, 763);
+  const random = new Random(21);
+  const sizes = new Set();
+  const lineCounts = new Set();
+  for (let i = 0; i < 200; i++) {
+    const genome = randomGenome(random);
+    sizes.add(BRAIN_LAYERS.map(({ name }) => genome.brain[name].weights.length + genome.brain[name].biases.length).join(','));
+    lineCounts.add(new Body(genome, false).builtSlots.length);
+  }
+  assert.equal(sizes.size, 1);
+  assert.equal([...sizes][0].split(',').map(Number).reduce((a, b) => a + b), BRAIN_GENES);
+  assert.ok(lineCounts.size > 10, `${lineCounts.size} different line counts`);
+});
+
+test('random brains use fan-in scaled weights and small nonzero biases', () => {
+  const random = new Random(22);
+  const brains = Array.from({ length: 300 }, () => randomGenome(random).brain);
+  for (const { name, cols, std } of BRAIN_LAYERS) {
+    const w = brains.flatMap((b) => Array.from(b[name].weights));
+    const spread = Math.sqrt(w.reduce((a, x) => a + x * x, 0) / w.length);
+    assert.ok(Math.abs(spread - std) < 0.06 * std, `${name}: ${spread} vs ${std}`);
+    const biases = brains.flatMap((b) => Array.from(b[name].biases));
+    assert.ok(biases.every((x) => Math.abs(x) <= 1 / Math.sqrt(cols) + 1e-6));
+    assert.ok(biases.every((x) => x !== 0));
+  }
+  close(BRAIN_LAYERS.find((l) => l.name === 'expand').std, Math.sqrt(2 / 8));
+});
+
+test('the forward pass is deterministic and its outputs are in range', () => {
+  const random = new Random(23);
+  let gatesOn = 0, lines = 0;
+  for (let i = 0; i < 100; i++) {
+    const genome = randomGenome(random);
+    const a = makeBiot(copyGenome(genome));
+    const b = makeBiot(copyGenome(genome));
+    assert.ok(a.brain.memory.every((x) => x === 0));
+    for (let t = 0; t < 5; t++) { a.brain.think(a); b.brain.think(b); }
+    assert.deepEqual(Array.from(a.brain.memory), Array.from(b.brain.memory));
+    assert.deepEqual(Array.from(a.brain.gate), Array.from(b.brain.gate));
+    assert.deepEqual(Array.from(a.brain.amplitude), Array.from(b.brain.amplitude));
+    assert.ok(a.brain.memory.every((x) => x > -1 && x < 1 && Number.isFinite(x)));
+    assert.ok(a.brain.amplitude.every((x) => x >= 10 && x <= 90));
+    assert.ok(a.brain.rate.every((x) => x >= 1 && x <= 3));
+    assert.equal(a.brain.memory.length, 8 * (a.body.builtSlots.length + 1));
+    gatesOn += a.brain.gate.reduce((n, g) => n + g, 0);
+    lines += a.brain.lineCount;
+  }
+  // Random brains neither all flap nor all sit still.
+  assert.ok(gatesOn > 0.1 * lines && gatesOn < 0.9 * lines, `${gatesOn} of ${lines}`);
+});
+
+test('the brain hears the global token: touching changes what every line remembers', () => {
+  const genome = randomGenome(new Random(24));
+  const calm = makeBiot(copyGenome(genome));
+  const touched = makeBiot(copyGenome(genome));
+  touched.touching = true;
+  calm.brain.think(calm);
+  touched.brain.think(touched);
+  for (let i = 0; i < calm.brain.lineCount; i++) {
+    const row = (brain) => Array.from(brain.memory.subarray(8 * i, 8 * i + 8));
+    assert.notDeepEqual(row(calm.brain), row(touched.brain));
+  }
+});
+
+test('a line with its gate on swings, kicks at neutral, and its thrust ignores world position', () => {
+  // Amplitude 10 + 80 sigmoid(0) = 50 degrees at 1 + round(2 sigmoid(10)) = 3 degrees per tick:
+  // the first kick after 34 ticks, then one every 100 / 3 ticks.
+  const genome = flapGenome(5, 0, 10);
+  const near = swim(genome);
+  const far = swim(genome, { x: 70000, y: 50000 });
+  assert.equal(near.biot.brain.amplitude[0], 50);
+  assert.equal(near.biot.brain.rate[0], 3);
+  assert.equal(near.biot.brain.flapping, 2);
+  for (const slot of [0, 8]) {
+    const kicks = near.kicks.get(slot);
+    assert.ok(kicks >= 11 && kicks <= 12, `slot ${slot}: ${kicks} kicks`);
+  }
+  for (const line of near.biot.body.lines.filter((l) => l.built)) assert.ok(Math.abs(line.flex) <= 50 + 1e-9);
   close(near.biot.dx, far.biot.dx);
   close(near.biot.dy, far.biot.dy);
   close(near.biot.x - 20000, far.biot.x - 70000, 1e-6);
   assert.ok(Math.hypot(near.biot.dx, near.biot.dy) > 0);
 });
 
-test('memory polarity decides whether the first phase sets or clears its bit', () => {
-  const run = (limb) => {
-    const genome = brainGenome({ type: MEMORY, limb, segment: 0, rate: 2, degrees: 1 });   // Phases of 4 and 8 ticks
-    const biot = makeBiot(genome);
-    const bits = [];
-    for (let t = 0; t < 14; t++) { biot.brain.think(biot); bits.push((biot.brain.memory >> 3) & 1); }
-    return bits.join('');
+test('lines with the gate off, and severed lines, do not flap', () => {
+  const still = swim(flapGenome(-5, 0, 10));
+  assert.equal(still.kicks.size, 0);
+  assert.equal(still.biot.brain.flapping, 0);
+  assert.equal(still.biot.dx, 0);
+  assert.equal(still.biot.spin, 0);
+
+  const sever = (biot) => {
+    biot.body.ratio = biot.adultRatio;           // Adults do not grow, so nothing heals the cut
+    biot.body.layout(true);
+    biot.regenerate = () => {};
+    biot.body.cut(8, 100);
   };
-  // Without polarity: cleared after 4 ticks, set after 4 + 8.
-  assert.equal(run(3), '00000000000111');
-  // With polarity (limb field bit 3): set after 4 ticks, cleared after 4 + 8.
-  assert.equal(run(8 | 3), '00011111111000');
+  const cut = swim(flapGenome(5, 0, 10), { prepare: sever });
+  assert.ok(cut.biot.body.lines[8].state <= 0);
+  assert.equal(cut.kicks.get(8), undefined);
+  assert.ok(cut.kicks.get(0) >= 11);
+  assert.equal(cut.biot.brain.flapping, 1);
+});
+
+test('the brain can think every few ticks; lines keep swinging in between', () => {
+  const genome = flapGenome(5, 0, 10);
+  const open = { ...settings, width: 100000, height: 100000, brainInterval: 7 };
+  const biot = makeBiot(copyGenome(genome), { x: 20000, y: 20000, world: open });
+  let kicks = 0;
+  const kick = biot.flapKick.bind(biot);
+  biot.flapKick = (...args) => { kicks++; kick(...args); };
+  for (let t = 0; t < 400; t++) biot.live(noWorld);
+  assert.ok(kicks >= 22 && kicks <= 24, `${kicks} kicks`);
+});
+
+test('crossover takes whole weight rows and bias vectors from one parent or the other', () => {
+  const random = new Random(25);
+  let fromFather = 0, units = 0;
+  for (let n = 0; n < 50; n++) {
+    const mother = randomGenome(random), father = randomGenome(random);
+    const child = copyGenome(mother);
+    crossover(child, father, random);
+    for (const { name, rows, cols } of BRAIN_LAYERS) {
+      const layer = child.brain[name];
+      assert.equal(layer.weights.length, rows * cols);
+      assert.equal(layer.biases.length, rows);
+      for (let row = 0; row < rows; row++) {
+        const slice = (g) => Array.from(g.brain[name].weights.subarray(row * cols, (row + 1) * cols));
+        const isFather = JSON.stringify(slice(child)) === JSON.stringify(slice(father));
+        assert.ok(isFather || JSON.stringify(slice(child)) === JSON.stringify(slice(mother)));
+        if (isFather) fromFather++;
+        units++;
+      }
+      const biases = Array.from(layer.biases);
+      const fatherBiases = Array.from(father.brain[name].biases);
+      assert.ok(JSON.stringify(biases) === JSON.stringify(fatherBiases) || JSON.stringify(biases) === JSON.stringify(Array.from(mother.brain[name].biases)));
+    }
+  }
+  close(fromFather / units, 0.5, 0.05);
+});
+
+test('brain mutations nudge about c/1024 of the numbers by half the layer spread', () => {
+  const random = new Random(26);
+  const base = randomGenome(random);
+  const chance = 64;
+  let changed = 0, total = 0;
+  const steps = new Map(BRAIN_LAYERS.map((l) => [l.name, []]));
+  for (let n = 0; n < 200; n++) {
+    const child = copyGenome(base);
+    mutate(child, random, chance);
+    for (const { name } of BRAIN_LAYERS) {
+      const a = child.brain[name], b = base.brain[name];
+      assert.equal(a.weights.length, b.weights.length);
+      assert.equal(a.biases.length, b.biases.length);
+      for (const [x, y] of [[a.weights, b.weights], [a.biases, b.biases]]) {
+        for (let i = 0; i < x.length; i++) {
+          total++;
+          if (x[i] !== y[i]) { changed++; steps.get(name).push(x[i] - y[i]); }
+        }
+      }
+    }
+  }
+  close(changed / total, chance / 1024, 0.005);
+  for (const { name, std } of BRAIN_LAYERS) {
+    const d = steps.get(name);
+    const spread = Math.sqrt(d.reduce((a, x) => a + x * x, 0) / d.length);
+    assert.ok(Math.abs(spread - std / 2) < 0.15 * std / 2, `${name}: ${spread} vs ${std / 2} over ${d.length}`);
+  }
 });
 
 test('the same seed gives the same world; another seed does not', () => {
@@ -300,16 +444,4 @@ test('the same seed gives the same world; another seed does not', () => {
   };
   assert.equal(snapshot(7), snapshot(7));
   assert.notEqual(snapshot(7), snapshot(8));
-});
-
-test('sensor word reports touching, adult and male', () => {
-  const genome = brainGenome({ type: NOTHING, limb: 0, segment: 0, rate: 0, degrees: 0 });
-  const biot = makeBiot(genome, { male: true });
-  biot.touching = true;
-  const word = Brain.sensorWord(biot, 5);
-  assert.equal(word & 0xff, 5);
-  assert.ok(word & (1 << 12));
-  assert.ok(word & (1 << 13));
-  assert.equal(Boolean(word & (1 << 14)), biot.adult);
-  assert.equal(word >>> 16, 0);
 });

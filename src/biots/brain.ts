@@ -1,260 +1,269 @@
-// The brain: a fixed logic circuit that bends, flaps and retracts limbs.
+// The brain: a tiny transformer that decides, line by line, when and how to
+// flap.
 //
-// Each tick the biot composes a 16-bit sensor word (eight memory bits, then
-// starving, hungry, sick, injured, male, touching, adult, old). A term is a
-// mask and an invert pattern: it is true when every masked sensor bit differs
-// from its invert bit. A sum looks at eight terms and returns its polarity if
-// any is true, otherwise the opposite. Each of the four limb templates has a
-// list of 16 (command, sum) slots; every one of the 8 limb positions runs its
-// own copy of the list of the template its arm slot names, with private
-// progress state, so the same command can be run several times per tick.
+// Tokens. Every built line of the body is one token, including lines not yet
+// revealed and lines that are severed (their health says so), plus one global
+// token for the whole biot. Each token is described by 12 numbers:
 //
-// Commands: flap a segment on one limb or on every arm of a template (swing
-// between +A and -A, giving a thrust kick each time the segment passes its
-// neutral angle - the only source of thrust); move a segment or a whole limb
-// towards a target bend; retract or extend an arm's tip; do nothing; or drive
-// a memory bit as a two-phase timer. Bending is capped at a few degrees per
-// line per tick across all commands. Upper sensor bits (per-limb senses,
-// vision) were never part of the design and stay zero, so eyes see nothing.
+//   line:   line type (one-hot: leaf, shield, mouth, tooth, eye, injector),
+//           cos and sin of the line's base direction in the body's own frame,
+//           segment / 10, health (live length / length, 0 if hidden or
+//           severed), a spare 0 and the global flag 0;
+//   global: energy / adult base (0..3), age / lifespan (0..1), male,
+//           touching, sick, injured, adult (each 0 or 1), four spare zeros
+//           and the global flag 1.
+//
+// The spare zeros leave room for new senses without changing the genome.
+//
+// Network (width 8, weights from the genome, the same for every token):
+//
+//   x = embed(features, memory)            memory: the token's last result
+//   x = x + mix(attention(x))              one head over this biot's tokens
+//   x = x + contract(relu(expand(x)))      feed-forward 8 -> 16 -> 8
+//   memory = tanh(x)
+//   gate, amplitude, rate = head(memory)   for line tokens only
+//
+// Attention is scaled dot-product: each token's query is compared with every
+// token's key, the scores are softmaxed, and the token takes that blend of
+// values. So a line knows what the rest of the body is and what it was doing.
+// Memory starts at zero at birth and carries each token's state forward.
+//
+// Flapping. A line whose gate is above zero swings between +A and -A degrees
+// (A = 10 + 80 sigmoid, rate 1..3 degrees per tick) and gets a single-segment
+// thrust kick each time it passes its neutral angle - the only source of
+// thrust. When its gate is off, or it is hidden or severed, it relaxes back to
+// neutral. Bending is capped at a few degrees per line per tick. The brain
+// steps every brainInterval ticks; in between, each line keeps its last gate,
+// amplitude and rate and keeps swinging.
 
 import type { Biot } from './biot';
-import { Body } from './body';
-import { Genome, LIST_SLOTS, TERMS_PER_SUM } from './genome';
-import { LIMBS } from './rules';
+import { Body, segmentBaseAngle } from './body';
+import { BRAIN_FEATURES, BRAIN_HIDDEN, BRAIN_OUTPUTS, BRAIN_WIDTH, BrainLayer, Genome } from './genome';
+import { SEGMENTS, SLOTS } from './rules';
 
-export const SENSE_STARVING = 1 << 8;
-export const SENSE_HUNGRY = 1 << 9;
-export const SENSE_SICK = 1 << 10;
-export const SENSE_INJURED = 1 << 11;
-export const SENSE_MALE = 1 << 12;
-export const SENSE_TOUCHING = 1 << 13;
-export const SENSE_ADULT = 1 << 14;
-export const SENSE_OLD = 1 << 15;
+const F = BRAIN_FEATURES;
+const D = BRAIN_WIDTH;
+const IN = F + D;                             // Embed input: features, then memory
+const MAX_TOKENS = SLOTS + 1;
+const ATTENTION_SCALE = 1 / Math.sqrt(D);
+const GLOBAL_FLAG = F - 1;
+if (D !== 8) throw new Error('attend() and the fast path of affine() are written out for a brain width of 8');
 
-export const FLAP_LIMB = 0;
-export const FLAP_TEMPLATE = 1;
-export const MOVE_SEGMENT = 2;
-export const MOVE_LIMB = 3;
-export const MOVE_TEMPLATE_SEGMENT = 4;
-export const MOVE_TEMPLATE = 5;
-export const RETRACT_TEMPLATE = 6;
-export const RETRACT_LIMB = 7;
-export const NOTHING = 8;
-export const MEMORY = 9;
+// Scratch shared by every brain: biots think one at a time and nothing here
+// outlives a brain step, so the forward pass never allocates.
+const inputs = new Float64Array(MAX_TOKENS * IN);
+const tokens = new Float64Array(MAX_TOKENS * D);
+const queries = new Float64Array(MAX_TOKENS * D);
+const keys = new Float64Array(MAX_TOKENS * D);
+const values = new Float64Array(MAX_TOKENS * D);
+const attended = new Float64Array(MAX_TOKENS * D);
+const weights = new Float64Array(MAX_TOKENS);
+const step = new Float64Array(D);
+const hidden = new Float64Array(BRAIN_HIDDEN);
+const outputs = new Float64Array(BRAIN_OUTPUTS);
 
-/** Thrust multipliers for template flaps (linear, spin) relative to single-limb flaps. */
-export const TEMPLATE_FLAP_THRUST = 20;
-export const TEMPLATE_FLAP_SPIN = 10;
+const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
 
-interface CommandSlot {
-  kind: number;
-  sum: number;
-  rate: number;          // Degrees per tick (0..3)
-  reach: number;         // Flap amplitude, or move target
-  lines: number[];       // Lines bent (and, for flaps, kicked)
-  limbs: number[];       // Limbs retracted
-  bit: number;           // Memory bit
-  setsFirst: boolean;    // Memory polarity: phase 1 ends by setting rather than clearing
-  gated: [boolean, boolean];
-  durations: [number, number];
-  // Private runtime state, never reset after birth.
-  progress: number;
-  rising: boolean;
-  phase: 0 | 1;
-  timer: number;
+/**
+ * Scaled dot-product attention of every token over all of them:
+ * attended[i] = sum over j of softmax_j(q_i . k_j / sqrt(8)) v_j. Written out
+ * for width 8 because it is the brain's innermost loop (count^2 per step).
+ */
+function attend(count: number): void {
+  for (let i = 0; i < count; i++) {
+    const qi = i * D;
+    const q0 = queries[qi] * ATTENTION_SCALE, q1 = queries[qi + 1] * ATTENTION_SCALE;
+    const q2 = queries[qi + 2] * ATTENTION_SCALE, q3 = queries[qi + 3] * ATTENTION_SCALE;
+    const q4 = queries[qi + 4] * ATTENTION_SCALE, q5 = queries[qi + 5] * ATTENTION_SCALE;
+    const q6 = queries[qi + 6] * ATTENTION_SCALE, q7 = queries[qi + 7] * ATTENTION_SCALE;
+    let largest = -Infinity;
+    for (let j = 0, kj = 0; j < count; j++, kj += D) {
+      const score = q0 * keys[kj] + q1 * keys[kj + 1] + q2 * keys[kj + 2] + q3 * keys[kj + 3]
+        + q4 * keys[kj + 4] + q5 * keys[kj + 5] + q6 * keys[kj + 6] + q7 * keys[kj + 7];
+      weights[j] = score;
+      if (score > largest) largest = score;
+    }
+    let total = 0;
+    let a0 = 0, a1 = 0, a2 = 0, a3 = 0, a4 = 0, a5 = 0, a6 = 0, a7 = 0;
+    for (let j = 0, vj = 0; j < count; j++, vj += D) {
+      const w = Math.exp(weights[j] - largest);
+      total += w;
+      a0 += w * values[vj]; a1 += w * values[vj + 1]; a2 += w * values[vj + 2]; a3 += w * values[vj + 3];
+      a4 += w * values[vj + 4]; a5 += w * values[vj + 5]; a6 += w * values[vj + 6]; a7 += w * values[vj + 7];
+    }
+    const norm = 1 / total;
+    attended[qi] = a0 * norm; attended[qi + 1] = a1 * norm; attended[qi + 2] = a2 * norm; attended[qi + 3] = a3 * norm;
+    attended[qi + 4] = a4 * norm; attended[qi + 5] = a5 * norm; attended[qi + 6] = a6 * norm; attended[qi + 7] = a7 * norm;
+  }
+}
+
+/** to[toAt..] = layer.weights * from[fromAt..] + layer.biases (8-input layers written out). */
+function affine(layer: BrainLayer, from: Float64Array, fromAt: number, to: Float64Array, toAt: number): void {
+  const { rows, cols, weights: w, biases } = layer;
+  if (cols === 8) {
+    const x0 = from[fromAt], x1 = from[fromAt + 1], x2 = from[fromAt + 2], x3 = from[fromAt + 3];
+    const x4 = from[fromAt + 4], x5 = from[fromAt + 5], x6 = from[fromAt + 6], x7 = from[fromAt + 7];
+    for (let row = 0, base = 0; row < rows; row++, base += 8) {
+      to[toAt + row] = biases[row] + w[base] * x0 + w[base + 1] * x1 + w[base + 2] * x2 + w[base + 3] * x3
+        + w[base + 4] * x4 + w[base + 5] * x5 + w[base + 6] * x6 + w[base + 7] * x7;
+    }
+    return;
+  }
+  for (let row = 0; row < rows; row++) {
+    let sum = biases[row];
+    const base = row * cols;
+    for (let col = 0; col < cols; col++) sum += w[base + col] * from[fromAt + col];
+    to[toAt + row] = sum;
+  }
 }
 
 export class Brain {
-  memory = 0;
-  private readonly slots: CommandSlot[] = [];
+  /** Built line slots, in order; token i is line slots[i], the last token is global. */
+  readonly slots: Int16Array;
+  readonly lineCount: number;
+  /** Per-token memory (tanh of the last result), [tokens * 8]. */
+  readonly memory: Float64Array;
+
+  // Per line: the last decision and the swing in progress.
+  readonly gate: Uint8Array;
+  readonly amplitude: Float64Array;
+  readonly rate: Uint8Array;
+  readonly progress: Float64Array;   // Degrees bent from neutral by flapping
+  readonly rising: Uint8Array;
+
   private readonly genome: Genome;
-  private readonly sumCache = new Int8Array(64);
-  private cachedSensor = -1;
+  private readonly lineTypes: Uint8Array;
+  private readonly cos: Float64Array;
+  private readonly sin: Float64Array;
+  private readonly lineArrays: number[][];   // [slot] per line, for Body.flexLines
+  private clock = 0;
+
+  /** Lines that flapped this tick (gate on and able to move). */
+  flapping = 0;
 
   constructor(genome: Genome, body: Body) {
     this.genome = genome;
-    for (let position = 0; position < LIMBS; position++) {
-      const list = genome.armTemplate[position] * LIST_SLOTS;
-      for (let k = 0; k < LIST_SLOTS; k++) {
-        const slot = compileSlot(genome, body, position, genome.brain.listCommand[list + k], genome.brain.listSum[list + k]);
-        if (slot) this.slots.push(slot);
-      }
+    const lines = body.builtSlots.length;
+    this.lineCount = lines;
+    this.slots = Int16Array.from(body.builtSlots);
+    this.memory = new Float64Array((lines + 1) * D);
+    this.gate = new Uint8Array(lines);
+    this.amplitude = new Float64Array(lines);
+    this.rate = new Uint8Array(lines);
+    this.progress = new Float64Array(lines);
+    this.rising = new Uint8Array(lines).fill(1);
+    this.lineTypes = new Uint8Array(lines);
+    this.cos = new Float64Array(lines);
+    this.sin = new Float64Array(lines);
+    this.lineArrays = [];
+    for (let i = 0; i < lines; i++) {
+      const line = body.lines[this.slots[i]];
+      const angle = (segmentBaseAngle(genome, line.limb, line.segment) * Math.PI) / 180;
+      this.lineTypes[i] = line.type;
+      this.cos[i] = Math.cos(angle);
+      this.sin[i] = Math.sin(angle);
+      this.lineArrays.push([line.slot]);
     }
   }
 
-  static sensorWord(biot: Biot, memory: number): number {
-    let sensor = memory & 0xff;
-    if (biot.energy < biot.adultBase / 2) sensor |= SENSE_STARVING;
-    if (biot.energy < biot.adultBase) sensor |= SENSE_HUNGRY;
-    if (biot.sick > 0) sensor |= SENSE_SICK;
-    if (biot.injured) sensor |= SENSE_INJURED;
-    if (biot.male) sensor |= SENSE_MALE;
-    if (biot.touching) sensor |= SENSE_TOUCHING;
-    if (biot.body.ratio === biot.adultRatio) sensor |= SENSE_ADULT;
-    if (2 * biot.age > biot.lifespan) sensor |= SENSE_OLD;
-    return sensor;
-  }
-
-  private sumValue(index: number, sensor: number): boolean {
-    if (sensor !== this.cachedSensor) {
-      this.sumCache.fill(-1);
-      this.cachedSensor = sensor;
-    }
-    const cached = this.sumCache[index];
-    if (cached >= 0) return cached === 1;
-    const brain = this.genome.brain;
-    let any = false;
-    for (let k = 0; k < TERMS_PER_SUM; k++) {
-      const term = brain.sumTerms[index * TERMS_PER_SUM + k];
-      const mask = brain.termMask[term];
-      if ((((sensor ^ brain.termInvert[term]) & mask) >>> 0) === mask) { any = true; break; }
-    }
-    const value = any ? brain.sumPolarity[index] === 1 : brain.sumPolarity[index] === 0;
-    this.sumCache[index] = value ? 1 : 0;
-    return value;
-  }
-
-  /** Runs every command slot once. The sensor word is captured before any command runs. */
+  /** Called once per tick: a brain step every brainInterval ticks, then every line swings. */
   think(biot: Biot): void {
-    const sensor = Brain.sensorWord(biot, this.memory);
-    for (const slot of this.slots) {
-      const active = this.sumValue(slot.sum, sensor);
-      switch (slot.kind) {
-        case FLAP_LIMB:
-        case FLAP_TEMPLATE: flap(biot, slot, active); break;
-        case MOVE_SEGMENT:
-        case MOVE_LIMB:
-        case MOVE_TEMPLATE_SEGMENT:
-        case MOVE_TEMPLATE: move(biot, slot, active); break;
-        case RETRACT_TEMPLATE:
-        case RETRACT_LIMB: retract(biot.body, slot, active); break;
-        case MEMORY: this.memory = remember(this.memory, slot, active); break;
-      }
+    if (this.clock++ % biot.settings.brainInterval === 0) this.decide(biot);
+    let flapping = 0;
+    for (let i = 0; i < this.lineCount; i++) if (this.flap(biot, i)) flapping++;
+    this.flapping = flapping;
+  }
+
+  /** The features of every token, written into the shared input rows. */
+  private sense(biot: Biot): void {
+    const lines = biot.body.lines;
+    for (let i = 0; i < this.lineCount; i++) {
+      const at = i * IN;
+      inputs.fill(0, at, at + F);
+      const line = lines[this.slots[i]];
+      inputs[at + this.lineTypes[i]] = 1;
+      inputs[at + 6] = this.cos[i];
+      inputs[at + 7] = this.sin[i];
+      inputs[at + 8] = line.segment / SEGMENTS;
+      inputs[at + 9] = biot.present(line.slot) ? Math.min(1, Math.max(0, line.state / line.length)) : 0;
+    }
+    const at = this.lineCount * IN;
+    inputs.fill(0, at, at + F);
+    inputs[at] = Math.min(3, Math.max(0, biot.energy / biot.adultBase));
+    inputs[at + 1] = Math.min(1, Math.max(0, biot.age / biot.lifespan));
+    inputs[at + 2] = biot.male ? 1 : 0;
+    inputs[at + 3] = biot.touching ? 1 : 0;
+    inputs[at + 4] = biot.sick > 0 ? 1 : 0;
+    inputs[at + 5] = biot.injured ? 1 : 0;
+    inputs[at + 6] = biot.adult ? 1 : 0;
+    inputs[at + GLOBAL_FLAG] = 1;
+  }
+
+  /** One forward pass: new memory for every token and a new decision for every line. */
+  private decide(biot: Biot): void {
+    const brain = this.genome.brain;
+    const count = this.lineCount + 1;
+    const memory = this.memory;
+    this.sense(biot);
+    for (let t = 0; t < count; t++) {
+      for (let k = 0; k < D; k++) inputs[t * IN + F + k] = memory[t * D + k];
+      affine(brain.embed, inputs, t * IN, tokens, t * D);
+    }
+    for (let t = 0; t < count; t++) {
+      affine(brain.query, tokens, t * D, queries, t * D);
+      affine(brain.key, tokens, t * D, keys, t * D);
+      affine(brain.value, tokens, t * D, values, t * D);
+    }
+
+    attend(count);
+
+    for (let t = 0; t < count; t++) {
+      const at = t * D;
+      affine(brain.mix, attended, at, step, 0);
+      for (let k = 0; k < D; k++) tokens[at + k] += step[k];
+      affine(brain.expand, tokens, at, hidden, 0);
+      for (let k = 0; k < BRAIN_HIDDEN; k++) if (hidden[k] < 0) hidden[k] = 0;
+      affine(brain.contract, hidden, 0, step, 0);
+      for (let k = 0; k < D; k++) memory[at + k] = Math.tanh(tokens[at + k] + step[k]);
+      if (t === this.lineCount) continue;            // The global token's output is unused
+      affine(brain.head, memory, at, outputs, 0);
+      this.gate[t] = outputs[0] > 0 ? 1 : 0;
+      this.amplitude[t] = 10 + 80 * sigmoid(outputs[1]);
+      this.rate[t] = 1 + Math.round(2 * sigmoid(outputs[2]));
     }
   }
-}
 
-/** Resolves a command for one limb position; null if it can never do anything. */
-function compileSlot(genome: Genome, body: Body, position: number, command: number, sum: number): CommandSlot | null {
-  const brain = genome.brain;
-  const kind = brain.commandType[command];
-  const limbField = brain.commandLimb[command];
-  const segment = brain.commandSegment[command];
-  const rateByte = brain.commandRate[command];
-  const degrees = brain.commandDegrees[command];
-  const rate = rateByte & 3;
-  const slot: CommandSlot = {
-    kind, sum, rate, reach: 0, lines: [], limbs: [],
-    bit: limbField & 7, setsFirst: (limbField & 8) !== 0,
-    gated: [(segment & 2) !== 0, (segment & 1) !== 0],
-    durations: [4 * degrees, 4 * rateByte],
-    progress: 0, rising: true, phase: 0, timer: 4 * degrees,
-  };
-  if (kind === NOTHING) return null;
-  if (kind === MEMORY) return slot;
-
-  const relativeLimb = ((limbField & 7) + position) % LIMBS;
-  const template = limbField & 3;
-  const templateArms: number[] = [];
-  for (let limb = 0; limb < genome.armCount; limb++) if (genome.armTemplate[limb] === template) templateArms.push(limb);
-  const limbLines = (limb: number) => body.builtSlots.filter((s) => s % LIMBS === limb);
-  const perLimb = kind === FLAP_LIMB || kind === MOVE_SEGMENT || kind === MOVE_LIMB || kind === RETRACT_LIMB;
-  if (perLimb && relativeLimb >= genome.armCount) return null;
-  if (!perLimb && templateArms.length === 0) return null;
-
-  switch (kind) {
-    case FLAP_LIMB:
-    case MOVE_SEGMENT: {
-      const line = relativeLimb + LIMBS * segment;
-      if (!body.lines[line].built) return null;
-      slot.lines = [line];
-      break;
+  /**
+   * One line's swing: while the gate is on, from +A to -A and back, kicking
+   * each time it passes neutral; while off (or if the line is hidden or
+   * severed), relax towards neutral. Returns true if the line is flapping.
+   */
+  private flap(biot: Biot, i: number): boolean {
+    const body = biot.body;
+    const cap = biot.settings.maxFlexPerTick;
+    const lines = this.lineArrays[i];
+    const rate = this.rate[i];
+    let progress = this.progress[i];
+    if (this.gate[i] === 0 || !biot.present(this.slots[i])) {
+      if (progress > 0) this.progress[i] = progress + body.flexLines(lines, -Math.min(rate, progress), cap);
+      else if (progress < 0) this.progress[i] = progress + body.flexLines(lines, Math.min(rate, -progress), cap);
+      return false;
     }
-    case MOVE_LIMB:
-      slot.lines = limbLines(relativeLimb);
-      break;
-    case FLAP_TEMPLATE:
-    case MOVE_TEMPLATE_SEGMENT:
-      if (!genome.templates[template][segment].visible) return null;
-      slot.lines = templateArms.map((limb) => limb + LIMBS * segment);
-      break;
-    case MOVE_TEMPLATE:
-      slot.lines = templateArms.flatMap(limbLines);
-      break;
-    case RETRACT_LIMB:
-      if (body.retractSlot[relativeLimb] < 0) return null;
-      slot.limbs = [relativeLimb];
-      return slot;
-    case RETRACT_TEMPLATE:
-      if (body.retractSlot[templateArms[0]] < 0) return null;
-      slot.limbs = templateArms;
-      return slot;
+    const amplitude = this.amplitude[i];
+    let kick: boolean;
+    if (this.rising[i] === 1) {
+      const wasNegative = progress < 0;
+      if (progress < amplitude) progress += body.flexLines(lines, Math.min(rate, amplitude - progress), cap);
+      if (progress >= amplitude) this.rising[i] = 0;
+      kick = wasNegative && progress >= 0;
+    } else {
+      const wasPositive = progress > 0;
+      if (progress > -amplitude) progress += body.flexLines(lines, -Math.min(rate, progress + amplitude), cap);
+      if (progress <= -amplitude) this.rising[i] = 1;
+      kick = wasPositive && progress <= 0;
+    }
+    this.progress[i] = progress;
+    if (kick) biot.flapKick(this.slots[i], 1, 1);
+    return true;
   }
-  if (rate === 0 || slot.lines.length === 0) return null;
-  slot.reach = kind === FLAP_LIMB || kind === FLAP_TEMPLATE ? (degrees % 80) + 10 : degrees;
-  return slot;
-}
-
-/**
- * Flapping: while active, swing from +A to -A and back, kicking each time
- * the segment passes its neutral angle; while inactive, relax to neutral.
- */
-function flap(biot: Biot, slot: CommandSlot, active: boolean): void {
-  const body = biot.body;
-  const cap = biot.settings.maxFlexPerTick;
-  const amplitude = slot.reach;
-  let kick = false;
-  if (!active) {
-    if (slot.progress > 0) slot.progress += body.flexLines(slot.lines, -Math.min(slot.rate, slot.progress), cap);
-    else if (slot.progress < 0) slot.progress += body.flexLines(slot.lines, Math.min(slot.rate, -slot.progress), cap);
-    return;
-  }
-  if (slot.rising) {
-    const wasNegative = slot.progress < 0;
-    if (slot.progress < amplitude) slot.progress += body.flexLines(slot.lines, Math.min(slot.rate, amplitude - slot.progress), cap);
-    if (slot.progress >= amplitude) slot.rising = false;
-    kick = wasNegative && slot.progress >= 0;
-  } else {
-    const wasPositive = slot.progress > 0;
-    if (slot.progress > -amplitude) slot.progress += body.flexLines(slot.lines, -Math.min(slot.rate, slot.progress + amplitude), cap);
-    if (slot.progress <= -amplitude) slot.rising = true;
-    kick = wasPositive && slot.progress <= 0;
-  }
-  if (!kick) return;
-  if (slot.kind === FLAP_LIMB) biot.flapKick(slot.lines[0], 1, 1);
-  else for (const line of slot.lines) biot.flapKick(line, TEMPLATE_FLAP_THRUST, TEMPLATE_FLAP_SPIN);
-}
-
-/** Moving: while active, bend towards the target; while inactive, relax back (no thrust). */
-function move(biot: Biot, slot: CommandSlot, active: boolean): void {
-  const cap = biot.settings.maxFlexPerTick;
-  if (active) {
-    if (slot.progress < slot.reach) slot.progress += biot.body.flexLines(slot.lines, Math.min(slot.rate, slot.reach - slot.progress), cap);
-  } else if (slot.progress > 0) {
-    slot.progress += biot.body.flexLines(slot.lines, -Math.min(slot.rate, slot.progress), cap);
-  }
-}
-
-/** Retracting: one gene unit per laid-out step, all limbs of the slot together. */
-function retract(body: Body, slot: CommandSlot, active: boolean): void {
-  const ready = slot.limbs.every((limb) => body.retractRequested[limb] === body.retractApplied[limb]
-    && (active ? body.retractApplied[limb] < body.retractMax[limb] : body.retractApplied[limb] > 0));
-  if (!ready) return;
-  for (const limb of slot.limbs) body.retractRequested[limb] += active ? 1 : -1;
-}
-
-/**
- * Memory: a two-phase timer on one bit. A gated phase restarts its timer
- * whenever the condition is false. Phase 1 ends by clearing the bit and phase
- * 2 by setting it, or the other way round when the polarity bit is set.
- */
-function remember(memory: number, slot: CommandSlot, active: boolean): number {
-  if (slot.gated[slot.phase] && !active) slot.timer = slot.durations[slot.phase];
-  slot.timer -= 1;
-  if (slot.timer > 0) return memory;
-  const mask = 1 << slot.bit;
-  const set = slot.phase === 0 ? slot.setsFirst : !slot.setsFirst;
-  slot.phase = slot.phase === 0 ? 1 : 0;
-  slot.timer = slot.durations[slot.phase];
-  return set ? memory | mask : memory & ~mask;
 }
