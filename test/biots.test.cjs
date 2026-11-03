@@ -11,7 +11,9 @@ const { Biot } = require(out + 'biot.js');
 const { interact } = require(out + 'contact.js');
 const { reproduce } = require(out + 'reproduction.js');
 const { World } = require(out + 'world.js');
-const { DEFAULT_SETTINGS, LEAF, MOUTH } = require(out + 'rules.js');
+const { BoxGrid } = require(out + 'box-grid.js');
+const { SEE_LEAF, SEE_MATE, SEE_THREAT, distanceInCone, see } = require(out + 'vision.js');
+const { DEFAULT_SETTINGS, EYE, LEAF, MOUTH, SHIELD, TOOTH } = require(out + 'rules.js');
 
 const settings = { ...DEFAULT_SETTINGS };
 const noWorld = { reproduce() {} };
@@ -266,7 +268,7 @@ function swim(genome, { ticks = 400, x = 20000, y = 20000, prepare = () => {} } 
 }
 
 test('every body shape carries the same brain genes', () => {
-  assert.equal(BRAIN_GENES, 763);
+  assert.equal(BRAIN_GENES, 787);
   const random = new Random(21);
   const sizes = new Set();
   const lineCounts = new Set();
@@ -444,4 +446,138 @@ test('the same seed gives the same world; another seed does not', () => {
   };
   assert.equal(snapshot(7), snapshot(7));
   assert.notEqual(snapshot(7), snapshot(8));
+});
+
+/**
+ * A biot of one chain of segments on limb 0, at full adult size (scale 1.0,
+ * so a gene length is a pixel length), with a brain that never flaps.
+ */
+function chainBiot(segments, { id, x, y, male = false, species = 5 }) {
+  const genome = plainGenome(id);
+  segments.forEach(({ angle, length, type }, s) =>
+    Object.assign(genome.templates[0][s], { visible: true, angle, length, growsFrom: Math.max(0, s - 1), femaleType: type, maleType: type }));
+  genome.species = species;
+  const biot = makeBiot(genome, { id, x, y, male });
+  biot.body.ratio = biot.adultRatio;
+  biot.body.layout(true);
+  return biot;
+}
+
+/** An eye of length 5 pointing along +x from (400, 400): tip at (405, 400), range 50. */
+const eyeBiot = (options = {}) => chainBiot([{ angle: 0, length: 5, type: EYE }], { id: 1, x: 400, y: 400, ...options });
+
+/** A vertical line of the given type from (x, top) down to (x, top + length). */
+const postBiot = (type, x, top, length = 10, options = {}) => chainBiot([{ angle: 90, length, type }], { id: 2, x, y: top, ...options });
+
+/** What the viewer's first line (its eye) sees among these biots: [leaf, threat, mate]. */
+function sightOf(viewer, ...others) {
+  const biots = [viewer, ...others];
+  const grid = new BoxGrid(settings.width, settings.height);
+  grid.forEachOverlap(biots, () => {});
+  see(viewer, biots, grid);
+  return Array.from(viewer.brain.sight.subarray(0, 3));
+}
+
+test('an eye sees another biot\'s leaf in its cone, as 1 - distance / range', () => {
+  const eye = eyeBiot();
+  assert.equal(eye.brain.eyeTokens.length, 1);
+  const [leaf, threat] = sightOf(eye, postBiot(LEAF, 425, 395));      // Nearest point (425, 400): 20 from the tip
+  close(leaf, 1 - 20 / 50);
+  assert.equal(threat, 0);
+  // A line whose ends are both outside the cone but which crosses it is seen where it crosses.
+  close(sightOf(eye, postBiot(LEAF, 425, 370, 60))[SEE_LEAF], 1 - 20 / 50);
+});
+
+test('segments are clipped to the cone exactly', () => {
+  // Along y = 20 the cone (30 degrees either side of +x) starts at x = 20 / tan 30.
+  close(distanceInCone(0, 0, 1, 0, 0, 20, 100, 20), Math.hypot(20 / Math.tan(Math.PI / 6), 20));
+  close(distanceInCone(0, 0, 1, 0, 30, -40, 30, 40), 30);
+  assert.equal(distanceInCone(0, 0, 1, 0, -30, -5, -30, 5), Infinity);              // Behind
+  assert.equal(distanceInCone(0, 0, 1, 0, 0, 20, 30, 20), Infinity);                // Beside, never inside
+  close(distanceInCone(0, 0, 0, 1, -5, 30, 5, 30), 30);                             // Turned to look along +y
+});
+
+test('an eye sees nothing outside its cone or beyond its range', () => {
+  const eye = eyeBiot();
+  assert.deepEqual(sightOf(eye, postBiot(LEAF, 425, 430)), [0, 0, 0]);      // 56+ degrees off the axis
+  assert.deepEqual(sightOf(eye, postBiot(LEAF, 395, 395)), [0, 0, 0]);      // Behind the tip
+  assert.deepEqual(sightOf(eye, postBiot(LEAF, 456, 395)), [0, 0, 0]);      // 51 away, range 50
+  assert.ok(sightOf(eye, postBiot(LEAF, 454, 395))[SEE_LEAF] > 0);          // 49 away
+});
+
+test('a biot never sees its own lines', () => {
+  // Eye, then a leaf, a mouth and a tooth growing straight out of its tip.
+  const viewer = chainBiot([
+    { angle: 0, length: 5, type: EYE }, { angle: 0, length: 10, type: LEAF },
+    { angle: 10, length: 10, type: MOUTH }, { angle: -10, length: 10, type: TOOTH },
+  ], { id: 1, x: 400, y: 400 });
+  assert.deepEqual(sightOf(viewer), [0, 0, 0]);
+  close(sightOf(viewer, postBiot(LEAF, 430, 395))[SEE_LEAF], 1 - 25 / 50);
+});
+
+test('threats are mouths and teeth; mates are the opposite sex of a compatible species', () => {
+  const female = eyeBiot({ species: 5 });
+  close(sightOf(female, postBiot(MOUTH, 425, 395))[SEE_THREAT], 0.6);
+  close(sightOf(female, postBiot(TOOTH, 425, 395))[SEE_THREAT], 0.6);
+  assert.deepEqual(sightOf(female, postBiot(SHIELD, 425, 395)), [0, 0, 0]);
+  assert.deepEqual(sightOf(female, postBiot(MOUTH, 425, 395))[SEE_LEAF], 0);
+
+  // Any line of a mate counts, a shield included.
+  close(sightOf(female, postBiot(SHIELD, 425, 395, 10, { male: true, species: 6 }))[SEE_MATE], 0.6);
+  close(sightOf(female, postBiot(SHIELD, 425, 395, 10, { male: true, species: 4 }))[SEE_MATE], 0.6);
+  assert.equal(sightOf(female, postBiot(SHIELD, 425, 395, 10, { male: true, species: 7 }))[SEE_MATE], 0);
+  assert.equal(sightOf(female, postBiot(SHIELD, 425, 395, 10, { male: false, species: 5 }))[SEE_MATE], 0);
+  const male = eyeBiot({ male: true, species: 5 });
+  const [leaf, threat, mate] = sightOf(male, postBiot(LEAF, 425, 395, 10, { species: 5 }));
+  close(leaf, 0.6);
+  assert.equal(threat, 0);
+  close(mate, 0.6);
+
+  // The nearest of each kind is reported separately.
+  const near = postBiot(LEAF, 415, 395);
+  const far = chainBiot([{ angle: 90, length: 10, type: MOUTH }], { id: 3, x: 435, y: 395 });
+  const nearest = sightOf(female, near, far);
+  close(nearest[SEE_LEAF], 1 - 10 / 50);
+  close(nearest[SEE_THREAT], 1 - 30 / 50);
+});
+
+test('a damaged eye sees less far; a severed eye sees nothing', () => {
+  const eye = eyeBiot();
+  eye.body.cut(0, 2);                                      // Live length 3: range 30
+  close(sightOf(eye, postBiot(LEAF, 425, 395))[SEE_LEAF], 1 - 20 / 30);
+  eye.body.cut(0, 100);
+  assert.ok(eye.body.lines[0].state <= 0);
+  assert.deepEqual(sightOf(eye, postBiot(LEAF, 425, 395)), [0, 0, 0]);
+});
+
+test('the world fills sight on brain steps, and the brain feels it', () => {
+  const world = new World(1);
+  const viewer = eyeBiot();
+  world.biots = [viewer, postBiot(LEAF, 425, 395)];
+  world.step();                                            // The first live step is a brain step
+  close(viewer.brain.sight[SEE_LEAF], 0.6);
+
+  const empty = new World(1);
+  const blind = eyeBiot();
+  empty.biots = [blind];
+  empty.step();                                            // Nothing to look at
+  assert.deepEqual(Array.from(blind.brain.sight), [0, 0, 0]);
+  const row = (brain, token) => Array.from(brain.memory.subarray(8 * token, 8 * token + 8));
+  assert.notDeepEqual(row(viewer.brain, 0), row(blind.brain, 0));
+});
+
+test('with eyes, the same seed still gives the same world and its biots see things', () => {
+  const run = (seed) => {
+    const world = new World(seed);
+    let seen = 0;
+    for (let t = 0; t < 3000; t++) {
+      world.step();
+      for (const biot of world.biots) for (const x of biot.brain.sight) seen += x;
+    }
+    return { seen, state: JSON.stringify(world.biots.map((b) => [b.id, b.energy, b.x.toFixed(6), Array.from(b.brain.sight)])) };
+  };
+  const a = run(3), b = run(3);
+  assert.equal(a.state, b.state);
+  assert.equal(a.seen, b.seen);
+  assert.ok(a.seen > 0, 'some eye saw something');
 });

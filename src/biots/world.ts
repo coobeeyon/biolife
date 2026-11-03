@@ -3,7 +3,8 @@
 //   1. find every line crossing between biots and work out its consequences;
 //   2. forget contacts that ended;
 //   3. apply the consequences (energy, cut lines, bounces, infection);
-//   4. let every biot live one step, newborns of this tick included;
+//   4. let every biot live one step, newborns of this tick included (on its
+//      brain steps a biot first looks around, see vision.ts);
 //   5. every 512 ticks, if biots' boxes cover more than half the world, make
 //      one random biot sick (plague);
 //   6. remove the dead, and reseed a fresh random population on extinction.
@@ -18,6 +19,7 @@ import { NEW_WORLD_BODIES, RESEED_BODIES, RandomBodyOptions, randomGenome } from
 import { Random } from './random';
 import { Nursery, fitsAt, reproduce } from './reproduction';
 import { DEFAULT_SETTINGS, LINE_TYPES, WorldSettings } from './rules';
+import { see } from './vision';
 
 const PLACEMENT_TRIES = 200;
 
@@ -54,6 +56,11 @@ export class World implements Nursery {
 
   reproduce(mother: Biot): void {
     reproduce(this, mother);
+  }
+
+  /** Fills a biot's sight from the biots around it (the grid was filled at the start of this tick). */
+  look(viewer: Biot): void {
+    see(viewer, this.biots, this.grid);
   }
 
   /** Adds random biots at random free spots. */

@@ -20,7 +20,7 @@
 // reflected.
 
 import { Body, totalLengthAt } from './body';
-import { Brain } from './brain';
+import { Brain, Surroundings } from './brain';
 import { Genome } from './genome';
 import { LIMBS, MAX_RATIO, SEGMENTS, SLOTS, WorldSettings, clamp } from './rules';
 
@@ -128,8 +128,8 @@ export class Biot {
     return line.built && slot < this.revealed && line.state > 0;
   }
 
-  /** One live step (everything a biot does on its own in a tick). */
-  live(world: { reproduce(mother: Biot): void }): void {
+  /** One live step (everything a biot does on its own in a tick, looking around included). */
+  live(world: { reproduce(mother: Biot): void } & Surroundings): void {
     this.age++;
     const turned = this.move();
 
@@ -153,7 +153,7 @@ export class Biot {
     if (this.injured && (this.age & mask) === mask) this.regenerate();
 
     this.bounceOffWalls();
-    this.brain.think(this);
+    this.brain.think(this, world);
   }
 
   /** Spins about the mass centre and drifts; returns true if the body turned. */

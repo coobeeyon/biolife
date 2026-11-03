@@ -2,16 +2,19 @@
 // ticks per frame. Lines are drawn in their type colours (darker when
 // damaged, purple shades when the biot is sick, one flash colour for a moment
 // after a fight or a mating). Click a biot to follow its numbers, including
-// how many of its lines are flapping right now. The seed
-// comes from ?seed=N (default 1), so a world can be replayed exactly.
+// how many of its lines are flapping right now and what its eyes see; its
+// eyes' cones are drawn faintly, a little brighter while they see something.
+// The seed comes from ?seed=N (default 1), so a world can be replayed exactly.
 
 import { Biot, FLASH_FERTILISED, FLASH_HIGHLIGHT } from './biot';
 import {
   DAMAGED_COLOUR, HIGHLIGHT_COLOUR, INJECTOR, LINE_COLOUR, LINE_NAMES, LINE_TYPES, SICK_COLOUR,
 } from './rules';
+import { EYE_HALF_ANGLE, SIGHTS, SIGHT_NAMES, eyeCone } from './vision';
 import { World, dominantType } from './world';
 
 const FLASH_TICKS = 3;
+const CONE_HALF_ANGLE = (EYE_HALF_ANGLE * Math.PI) / 180;
 const STATS_EVERY_FRAMES = 6;
 
 const canvas = document.getElementById('world') as HTMLCanvasElement;
@@ -85,6 +88,7 @@ function draw(): void {
   }
 
   if (selected && !selected.dead) {
+    drawEyes(selected, scale);
     const pad = 4;
     context.strokeStyle = HIGHLIGHT_COLOUR;
     context.lineWidth = 1;
@@ -93,6 +97,43 @@ function draw(): void {
       (selected.right - selected.left + 2 * pad) * scale, (selected.bottom - selected.top + 2 * pad) * scale);
     context.setLineDash([]);
   }
+}
+
+/** True if the eye at token index i saw anything at the last brain step. */
+function eyeSees(biot: Biot, token: number): boolean {
+  for (let kind = 0; kind < SIGHTS; kind++) if (biot.brain.sight[token * SIGHTS + kind] > 0) return true;
+  return false;
+}
+
+/** Each live eye's cone, faint, a little brighter while it sees something. */
+function drawEyes(biot: Biot, scale: number): void {
+  context.lineWidth = 1;
+  for (const token of biot.brain.eyeTokens) {
+    const cone = eyeCone(biot, biot.brain.slots[token]);
+    if (!cone || cone.range <= 0) continue;
+    const seeing = eyeSees(biot, token);
+    const facing = Math.atan2(cone.dirY, cone.dirX);
+    context.beginPath();
+    context.moveTo(cone.x * scale, cone.y * scale);
+    context.arc(cone.x * scale, cone.y * scale, cone.range * scale, facing - CONE_HALF_ANGLE, facing + CONE_HALF_ANGLE);
+    context.closePath();
+    context.fillStyle = seeing ? 'rgba(80,130,255,0.16)' : 'rgba(80,130,255,0.05)';
+    context.strokeStyle = seeing ? 'rgba(120,160,255,0.55)' : 'rgba(120,160,255,0.18)';
+    context.fill();
+    context.stroke();
+  }
+}
+
+/** "n, seeing: leaf a, threat b, mate c" for a biot's live eyes. */
+function eyesText(biot: Biot): string {
+  const seeing = new Array(SIGHTS).fill(0);
+  let eyes = 0;
+  for (const token of biot.brain.eyeTokens) {
+    if (!biot.present(biot.brain.slots[token])) continue;
+    eyes++;
+    for (let kind = 0; kind < SIGHTS; kind++) if (biot.brain.sight[token * SIGHTS + kind] > 0) seeing[kind]++;
+  }
+  return `${eyes}, seeing: ${SIGHT_NAMES.map((name, kind) => `${name} ${seeing[kind]}`).join(', ')}`;
 }
 
 function updateStats(): void {
@@ -128,6 +169,7 @@ function updateStats(): void {
     .map((name, type) => [name, Math.round(biot.body.liveByType[type])] as const)
     .filter(([, length]) => length > 0).map(([name, length]) => `${name} ${length}`).join(', ');
   element('selFlapping').textContent = `${biot.brain.flapping} of ${biot.brain.lineCount} lines`;
+  element('selEyes').textContent = eyesText(biot);
   const state = [!alive ? 'dead' : '', biot.sick > 0 ? 'sick' : '', biot.injured ? 'injured' : '',
     biot.dissolving ? 'dissolving' : '', biot.mate ? 'fertilised' : '', biot.adult ? 'adult' : 'juvenile'].filter(Boolean);
   element('selState').textContent = state.join(', ');

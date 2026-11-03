@@ -6,7 +6,7 @@
 // mutating, so one mutation can reveal a whole structure.
 //
 // The brain part is the weights and biases of a tiny transformer (see
-// brain.ts): eight layers, 763 numbers in all, the same for every body shape,
+// brain.ts): eight layers, 787 numbers in all, the same for every body shape,
 // because the network is shared by all of a biot's lines rather than wired to
 // particular limbs. Each layer is a weight matrix (rows x columns) and one
 // bias per row. Random weights are normal with a standard deviation scaled by
@@ -34,7 +34,7 @@ export interface SegmentGene {
 }
 
 /** Brain sizes: features per token, token width, feed-forward width, outputs per line. */
-export const BRAIN_FEATURES = 12;
+export const BRAIN_FEATURES = 15;
 export const BRAIN_WIDTH = 8;
 export const BRAIN_HIDDEN = 16;
 export const BRAIN_OUTPUTS = 3;
@@ -47,7 +47,7 @@ export interface BrainLayer {
 }
 
 export interface BrainGenome {
-  embed: BrainLayer;            // Features and last memory -> token (8 x 20)
+  embed: BrainLayer;            // Features and last memory -> token (8 x 23)
   query: BrainLayer;            // 8 x 8
   key: BrainLayer;              // 8 x 8
   value: BrainLayer;            // 8 x 8

@@ -3,17 +3,20 @@
 //
 // Tokens. Every built line of the body is one token, including lines not yet
 // revealed and lines that are severed (their health says so), plus one global
-// token for the whole biot. Each token is described by 12 numbers:
+// token for the whole biot. Each token is described by 15 numbers:
 //
 //   line:   line type (one-hot: leaf, shield, mouth, tooth, eye, injector),
 //           cos and sin of the line's base direction in the body's own frame,
 //           segment / 10, health (live length / length, 0 if hidden or
-//           severed), a spare 0 and the global flag 0;
+//           severed), sight (three nearnesses: leaf, threat, mate; see
+//           vision.ts; 0 for lines that are not eyes), a spare 0 and the
+//           global flag 0;
 //   global: energy / adult base (0..3), age / lifespan (0..1), male,
-//           touching, sick, injured, adult (each 0 or 1), four spare zeros
+//           touching, sick, injured, adult (each 0 or 1), seven spare zeros
 //           and the global flag 1.
 //
 // The spare zeros leave room for new senses without changing the genome.
+// Eyes look only on brain steps, just before the forward pass.
 //
 // Network (width 8, weights from the genome, the same for every token):
 //
@@ -39,14 +42,18 @@
 import type { Biot } from './biot';
 import { Body, segmentBaseAngle } from './body';
 import { BRAIN_FEATURES, BRAIN_HIDDEN, BRAIN_OUTPUTS, BRAIN_WIDTH, BrainLayer, Genome } from './genome';
-import { SEGMENTS, SLOTS } from './rules';
+import { EYE, SEGMENTS, SLOTS } from './rules';
+import { SIGHTS } from './vision';
 
 const F = BRAIN_FEATURES;
 const D = BRAIN_WIDTH;
 const IN = F + D;                             // Embed input: features, then memory
 const MAX_TOKENS = SLOTS + 1;
 const ATTENTION_SCALE = 1 / Math.sqrt(D);
+const HEALTH = 9;                             // Line features from here: health, then sight
+const SIGHT = HEALTH + 1;
 const GLOBAL_FLAG = F - 1;
+if (SIGHT + SIGHTS > GLOBAL_FLAG - 1) throw new Error('the line features need room for sight, a spare slot and the global flag');
 if (D !== 8) throw new Error('attend() and the fast path of affine() are written out for a brain width of 8');
 
 // Scratch shared by every brain: biots think one at a time and nothing here
@@ -117,6 +124,11 @@ function affine(layer: BrainLayer, from: Float64Array, fromAt: number, to: Float
   }
 }
 
+/** Whatever lets a biot look around: the world, or nothing (then eyes see nothing). */
+export interface Surroundings {
+  look?(viewer: Biot): void;
+}
+
 export class Brain {
   /** Built line slots, in order; token i is line slots[i], the last token is global. */
   readonly slots: Int16Array;
@@ -131,8 +143,13 @@ export class Brain {
   readonly progress: Float64Array;   // Degrees bent from neutral by flapping
   readonly rising: Uint8Array;
 
+  /** Line type of each line token, and the token indices of the eye lines. */
+  readonly lineTypes: Uint8Array;
+  readonly eyeTokens: Int16Array;
+  /** Per line: what it saw at the last brain step (leaf, threat, mate nearness), [lines * 3]. */
+  readonly sight: Float64Array;
+
   private readonly genome: Genome;
-  private readonly lineTypes: Uint8Array;
   private readonly cos: Float64Array;
   private readonly sin: Float64Array;
   private readonly lineArrays: number[][];   // [slot] per line, for Body.flexLines
@@ -155,7 +172,9 @@ export class Brain {
     this.lineTypes = new Uint8Array(lines);
     this.cos = new Float64Array(lines);
     this.sin = new Float64Array(lines);
+    this.sight = new Float64Array(lines * SIGHTS);
     this.lineArrays = [];
+    const eyes: number[] = [];
     for (let i = 0; i < lines; i++) {
       const line = body.lines[this.slots[i]];
       const angle = (segmentBaseAngle(genome, line.limb, line.segment) * Math.PI) / 180;
@@ -163,12 +182,23 @@ export class Brain {
       this.cos[i] = Math.cos(angle);
       this.sin[i] = Math.sin(angle);
       this.lineArrays.push([line.slot]);
+      if (line.type === EYE) eyes.push(i);
     }
+    this.eyeTokens = Int16Array.from(eyes);
   }
 
-  /** Called once per tick: a brain step every brainInterval ticks, then every line swings. */
-  think(biot: Biot): void {
-    if (this.clock++ % biot.settings.brainInterval === 0) this.decide(biot);
+  /**
+   * Called once per tick: a brain step every brainInterval ticks (eyes look
+   * first, if there is a world to look at), then every line swings.
+   */
+  think(biot: Biot, surroundings?: Surroundings): void {
+    if (this.clock++ % biot.settings.brainInterval === 0) {
+      if (this.eyeTokens.length > 0) {
+        if (surroundings?.look) surroundings.look(biot);
+        else this.sight.fill(0);
+      }
+      this.decide(biot);
+    }
     let flapping = 0;
     for (let i = 0; i < this.lineCount; i++) if (this.flap(biot, i)) flapping++;
     this.flapping = flapping;
@@ -185,7 +215,8 @@ export class Brain {
       inputs[at + 6] = this.cos[i];
       inputs[at + 7] = this.sin[i];
       inputs[at + 8] = line.segment / SEGMENTS;
-      inputs[at + 9] = biot.present(line.slot) ? Math.min(1, Math.max(0, line.state / line.length)) : 0;
+      inputs[at + HEALTH] = biot.present(line.slot) ? Math.min(1, Math.max(0, line.state / line.length)) : 0;
+      for (let kind = 0; kind < SIGHTS; kind++) inputs[at + SIGHT + kind] = this.sight[i * SIGHTS + kind];
     }
     const at = this.lineCount * IN;
     inputs.fill(0, at, at + F);

@@ -2,9 +2,10 @@
 // coloured lines arranged in up to 8 limbs of up to 10 segments. Each colour
 // is a line type with its own role: leaves earn energy from nowhere, mouths
 // eat other biots' lines, teeth destroy them, shields defend, injectors
-// (males only) fertilise females and eyes are inert prey. Every line costs one
-// energy per pixel per tick to keep. The world is a walled rectangle with
-// nothing in it but biots. Units are pixels, ticks and degrees, with y down.
+// (males only) fertilise females and eyes see other biots (and are prey).
+// Every line costs one energy per pixel per tick to keep. The world is a
+// walled rectangle with nothing in it but biots. Units are pixels, ticks and
+// degrees, with y down.
 
 export const LEAF = 0;
 export const SHIELD = 1;
