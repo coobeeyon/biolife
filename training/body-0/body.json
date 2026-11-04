@@ -1,0 +1,382 @@
+{
+ "selection": {
+  "body": 0,
+  "bodySeed": 2026,
+  "minLines": 4,
+  "sex": "female"
+ },
+ "makeup": {
+  "drawn": 1,
+  "arms": 4,
+  "mirrored": true,
+  "lines": 25,
+  "byType": {
+   "leaf": 7,
+   "shield": 3,
+   "mouth": 8,
+   "tooth": 5,
+   "eye": 2,
+   "injector": 0
+  },
+  "pixels": 250,
+  "adultSize": 5,
+  "litter": 7
+ },
+ "genome": {
+  "armCount": 4,
+  "armTemplate": [
+   0,
+   1,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1
+  ],
+  "mirrored": true,
+  "offset": 10,
+  "children": 7,
+  "disperse": false,
+  "attackChildren": true,
+  "attackSiblings": false,
+  "species": 1,
+  "adultSizeFemale": 5,
+  "adultSizeMale": 4,
+  "male": false,
+  "chanceMale": 161,
+  "maxAge": 28,
+  "templates": [
+   [
+    {
+     "length": 10,
+     "angle": 34,
+     "visible": false,
+     "growsFrom": 5,
+     "femaleType": 0,
+     "maleType": 0
+    },
+    {
+     "length": 2,
+     "angle": -35,
+     "visible": true,
+     "growsFrom": 1,
+     "femaleType": 2,
+     "maleType": 5
+    },
+    {
+     "length": 14,
+     "angle": 157,
+     "visible": true,
+     "growsFrom": 3,
+     "femaleType": 3,
+     "maleType": 2
+    },
+    {
+     "length": 14,
+     "angle": -103,
+     "visible": true,
+     "growsFrom": 4,
+     "femaleType": 4,
+     "maleType": 2
+    },
+    {
+     "length": 12,
+     "angle": -14,
+     "visible": true,
+     "growsFrom": 3,
+     "femaleType": 2,
+     "maleType": 5
+    },
+    {
+     "length": 16,
+     "angle": 89,
+     "visible": false,
+     "growsFrom": 8,
+     "femaleType": 0,
+     "maleType": 0
+    },
+    {
+     "length": 10,
+     "angle": 172,
+     "visible": true,
+     "growsFrom": 1,
+     "femaleType": 4,
+     "maleType": 2
+    },
+    {
+     "length": 10,
+     "angle": -2,
+     "visible": true,
+     "growsFrom": 2,
+     "femaleType": 3,
+     "maleType": 0
+    },
+    {
+     "length": 11,
+     "angle": -133,
+     "visible": false,
+     "growsFrom": 0,
+     "femaleType": 0,
+     "maleType": 5
+    },
+    {
+     "length": 8,
+     "angle": 142,
+     "visible": true,
+     "growsFrom": 2,
+     "femaleType": 0,
+     "maleType": 0
+    }
+   ],
+   [
+    {
+     "length": 5,
+     "angle": 38,
+     "visible": true,
+     "growsFrom": 6,
+     "femaleType": 1,
+     "maleType": 5
+    },
+    {
+     "length": 11,
+     "angle": -106,
+     "visible": true,
+     "growsFrom": 3,
+     "femaleType": 0,
+     "maleType": 3
+    },
+    {
+     "length": 3,
+     "angle": 99,
+     "visible": true,
+     "growsFrom": 8,
+     "femaleType": 0,
+     "maleType": 0
+    },
+    {
+     "length": 15,
+     "angle": -38,
+     "visible": false,
+     "growsFrom": 2,
+     "femaleType": 2,
+     "maleType": 0
+    },
+    {
+     "length": 15,
+     "angle": -136,
+     "visible": true,
+     "growsFrom": 8,
+     "femaleType": 2,
+     "maleType": 3
+    },
+    {
+     "length": 12,
+     "angle": 58,
+     "visible": true,
+     "growsFrom": 4,
+     "femaleType": 2,
+     "maleType": 3
+    },
+    {
+     "length": 6,
+     "angle": -110,
+     "visible": false,
+     "growsFrom": 7,
+     "femaleType": 3,
+     "maleType": 5
+    },
+    {
+     "length": 3,
+     "angle": 84,
+     "visible": false,
+     "growsFrom": 6,
+     "femaleType": 0,
+     "maleType": 0
+    },
+    {
+     "length": 2,
+     "angle": 113,
+     "visible": false,
+     "growsFrom": 4,
+     "femaleType": 0,
+     "maleType": 0
+    },
+    {
+     "length": 14,
+     "angle": 94,
+     "visible": true,
+     "growsFrom": 0,
+     "femaleType": 3,
+     "maleType": 0
+    }
+   ],
+   [
+    {
+     "length": 16,
+     "angle": 8,
+     "visible": false,
+     "growsFrom": 3,
+     "femaleType": 0,
+     "maleType": 0
+    },
+    {
+     "length": 4,
+     "angle": 34,
+     "visible": false,
+     "growsFrom": 9,
+     "femaleType": 0,
+     "maleType": 1
+    },
+    {
+     "length": 3,
+     "angle": 62,
+     "visible": true,
+     "growsFrom": 5,
+     "femaleType": 2,
+     "maleType": 1
+    },
+    {
+     "length": 13,
+     "angle": 140,
+     "visible": true,
+     "growsFrom": 4,
+     "femaleType": 0,
+     "maleType": 1
+    },
+    {
+     "length": 3,
+     "angle": 71,
+     "visible": false,
+     "growsFrom": 4,
+     "femaleType": 2,
+     "maleType": 2
+    },
+    {
+     "length": 9,
+     "angle": 75,
+     "visible": false,
+     "growsFrom": 0,
+     "femaleType": 3,
+     "maleType": 4
+    },
+    {
+     "length": 8,
+     "angle": 98,
+     "visible": true,
+     "growsFrom": 9,
+     "femaleType": 1,
+     "maleType": 0
+    },
+    {
+     "length": 11,
+     "angle": -133,
+     "visible": false,
+     "growsFrom": 4,
+     "femaleType": 0,
+     "maleType": 0
+    },
+    {
+     "length": 13,
+     "angle": 89,
+     "visible": false,
+     "growsFrom": 9,
+     "femaleType": 0,
+     "maleType": 0
+    },
+    {
+     "length": 7,
+     "angle": 141,
+     "visible": true,
+     "growsFrom": 1,
+     "femaleType": 0,
+     "maleType": 5
+    }
+   ],
+   [
+    {
+     "length": 16,
+     "angle": 26,
+     "visible": true,
+     "growsFrom": 1,
+     "femaleType": 3,
+     "maleType": 0
+    },
+    {
+     "length": 4,
+     "angle": 44,
+     "visible": true,
+     "growsFrom": 8,
+     "femaleType": 0,
+     "maleType": 1
+    },
+    {
+     "length": 5,
+     "angle": -85,
+     "visible": false,
+     "growsFrom": 4,
+     "femaleType": 0,
+     "maleType": 4
+    },
+    {
+     "length": 15,
+     "angle": -155,
+     "visible": false,
+     "growsFrom": 9,
+     "femaleType": 4,
+     "maleType": 0
+    },
+    {
+     "length": 15,
+     "angle": 167,
+     "visible": true,
+     "growsFrom": 2,
+     "femaleType": 4,
+     "maleType": 0
+    },
+    {
+     "length": 16,
+     "angle": 32,
+     "visible": false,
+     "growsFrom": 9,
+     "femaleType": 4,
+     "maleType": 5
+    },
+    {
+     "length": 13,
+     "angle": 95,
+     "visible": true,
+     "growsFrom": 7,
+     "femaleType": 1,
+     "maleType": 1
+    },
+    {
+     "length": 3,
+     "angle": 162,
+     "visible": true,
+     "growsFrom": 3,
+     "femaleType": 1,
+     "maleType": 5
+    },
+    {
+     "length": 2,
+     "angle": -16,
+     "visible": true,
+     "growsFrom": 8,
+     "femaleType": 0,
+     "maleType": 4
+    },
+    {
+     "length": 3,
+     "angle": -57,
+     "visible": false,
+     "growsFrom": 1,
+     "femaleType": 4,
+     "maleType": 2
+    }
+   ]
+  ],
+  "learningRate": 0.006802133843884749,
+  "traceDecay": 0.4519434984773397
+ }
+}

@@ -14,6 +14,11 @@
 // where its whole box is inside the world and overlaps no other biot. If no
 // spot is free the child is lost and so is the rest of the litter: crowding
 // limits the population.
+//
+// A clonal mother (the brain trainer's test lineage) breeds true: every child
+// is an exact copy of her genome, never crossed with a mate's or mutated,
+// always female and clonal itself. A male may still fertilise her, but his
+// genes are ignored.
 
 import { Biot } from './biot';
 import { copyGenome, crossover, hasBody, mutate } from './genome';
@@ -51,21 +56,22 @@ export function reproduce(world: Nursery, mother: Biot): number {
   let placed = 0;
 
   for (let n = 0; n < litter; n++) {
-    const genome = settings.inheritLearning ? mother.learnedGenome() : copyGenome(mother.genome);
+    const clonal = mother.clonal;
+    const genome = settings.inheritLearning && !clonal ? mother.learnedGenome() : copyGenome(mother.genome);
     let fathersLine = false;
-    if (mother.mate) {
+    if (mother.mate && !clonal) {
       crossover(genome, mother.mate, random);
       fathersLine = random.coin();
     }
-    mutate(genome, random, settings.mutationChance);
+    if (!clonal) mutate(genome, random, settings.mutationChance);
     if (!hasBody(genome)) continue;              // Stillborn: no lines at all
-    const male = genome.chanceMale > random.below(255);
+    const male = !clonal && genome.chanceMale > random.below(255);
     genome.male = male;
     const child = new Biot({
       id: world.nextId(),
       motherId: mother.id,
       generation: 1 + (fathersLine ? mother.mateGeneration : mother.generation),
-      genome, male, energy: share, newborn: true, settings,
+      genome, male, energy: share, newborn: true, settings, clonal,
     });
     if (!place(world, mother, child)) break;
     world.addChild(child);

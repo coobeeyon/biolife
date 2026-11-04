@@ -7,6 +7,8 @@
 // area (sprawling bodies earn more), and pays 1 per live pixel of any type.
 // A sick biot instead loses 2000 a tick. It dies when energy or live length
 // reaches zero, or when old-age dissolution has taken all its line slots.
+// Everything it earns (leaf income and bonus) or eats is also tallied as
+// energy gathered, never reduced by costs; the brain trainer scores by it.
 //
 // Growth. Newborns are small (a high size ratio). Every 16 ticks a juvenile
 // with more than its step energy grows one ratio step, which re-lays out its
@@ -41,6 +43,7 @@ export interface BiotBirth {
   newborn: boolean;       // Newborns reveal their body ring by ring
   settings: WorldSettings;
   brainWeights?: Float64Array;   // Working brain weights to start from (default: the genome's)
+  clonal?: boolean;              // Breeds true (see reproduction.ts); default false
 }
 
 export class Biot {
@@ -55,6 +58,8 @@ export class Biot {
   readonly lifespan: number;
   readonly body: Body;
   readonly brain: Brain;
+  /** Belongs to a clonal lineage: its children are exact female copies of it, and clonal too. */
+  readonly clonal: boolean;
 
   mate: Genome | null = null;      // Genome of the last male to fertilise her
   mateId = 0;
@@ -67,6 +72,7 @@ export class Biot {
 
   energy: number;
   givenToYoung = 0;                // Energy spent on litters so far (learning does not count it as lost)
+  gathered = 0;                    // Energy earned by leaves or eaten so far (inflows only)
   childBase = 0;
   stepEnergy = 0;
   age = 0;
@@ -94,6 +100,7 @@ export class Biot {
     this.genome = genome;
     this.settings = settings;
     this.male = birth.male;
+    this.clonal = birth.clonal ?? false;
     this.adultRatio = birth.male ? genome.adultSizeMale : genome.adultSizeFemale;
     this.adultBase = totalLengthAt(genome, this.adultRatio) * settings.startEnergyPerPixel;
     this.lifespan = 1280 * (genome.maxAge + 1);
@@ -189,6 +196,7 @@ export class Biot {
     const leafIncome = settings.leafEnergy * this.body.liveLeaf;
     const bonus = Math.trunc((this.body.area / settings.areaBonusDivisor) * leafIncome);
     this.energy += leafIncome - this.body.liveLength + bonus;
+    this.gathered += leafIncome + bonus;
   }
 
   /** One ratio step bigger, fully healed, if past the step energy. */

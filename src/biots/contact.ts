@@ -295,6 +295,7 @@ export function applyContacts(biot: Biot, settings: WorldSettings, tick: number)
   }
   for (const hit of biot.hits) {
     biot.energy += hit.energy;
+    if (hit.energy > 0) biot.gathered += hit.energy;   // Eaten (or won in a mouth fight)
     biot.flash = hit.flash;
     biot.flashTick = tick;
     if (hit.lost > 0) {

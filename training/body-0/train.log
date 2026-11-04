@@ -1,0 +1,520 @@
+body 0: {"drawn":1,"arms":4,"mirrored":true,"lines":25,"byType":{"leaf":7,"shield":3,"mouth":8,"tooth":5,"eye":2,"injector":0},"pixels":250,"adultSize":5,"litter":7}
+baselines (26 s): random 5.87M  always 5.78M  never 3.83M
+  held-out @0: 5.41M +- 1.79M  (random 5.87M, always 5.78M, never 3.83M)  ticks 12475  lineage 5.5
+iter 1 seed 100001: mean 3.44M median 2.09M best 17.91M  sigma 0.1479  11.3 s
+iter 2 seed 100002: mean 2.65M median 1.98M best 7.92M  sigma 0.1461  11.8 s
+iter 3 seed 100003: mean 2.33M median 1.53M best 8.96M  sigma 0.1444  9.8 s
+iter 4 seed 100004: mean 7.04M median 5.66M best 23.78M  sigma 0.1428  21.2 s
+iter 5 seed 100005: mean 3.15M median 2.22M best 14.17M  sigma 0.1414  11.8 s
+iter 6 seed 100006: mean 4.26M median 1.42M best 42.15M  sigma 0.1400  12.8 s
+iter 7 seed 100007: mean 2.82M median 2.41M best 8.56M  sigma 0.1387  12.6 s
+iter 8 seed 100008: mean 8.99M median 9.55M best 20.62M  sigma 0.1375  28.2 s
+iter 9 seed 100009: mean 2.49M median 1.49M best 10.82M  sigma 0.1363  12.0 s
+iter 10 seed 100010: mean 7.90M median 8.01M best 22.10M  sigma 0.1351  17.2 s
+  held-out @10: 7.24M +- 1.78M  (random 5.87M, always 5.78M, never 3.83M)  ticks 14819  lineage 6.0
+iter 11 seed 100011: mean 6.18M median 6.14M best 16.51M  sigma 0.1341  20.0 s
+iter 12 seed 100012: mean 4.62M median 3.14M best 14.17M  sigma 0.1331  15.0 s
+iter 13 seed 100013: mean 9.84M median 7.18M best 29.18M  sigma 0.1322  21.5 s
+iter 14 seed 100014: mean 9.69M median 11.21M best 19.07M  sigma 0.1313  16.8 s
+iter 15 seed 100015: mean 5.03M median 5.50M best 11.89M  sigma 0.1304  13.3 s
+iter 16 seed 100016: mean 7.18M median 6.71M best 16.25M  sigma 0.1296  17.5 s
+iter 17 seed 100017: mean 4.25M median 4.90M best 9.35M  sigma 0.1289  12.6 s
+iter 18 seed 100018: mean 2.97M median 2.35M best 9.53M  sigma 0.1281  9.0 s
+iter 19 seed 100019: mean 3.50M median 3.07M best 11.02M  sigma 0.1274  10.3 s
+iter 20 seed 100020: mean 6.86M median 5.85M best 26.34M  sigma 0.1268  18.5 s
+  held-out @20: 5.29M +- 1.94M  (random 5.87M, always 5.78M, never 3.83M)  ticks 11215  lineage 4.8
+iter 21 seed 100021: mean 11.61M median 13.25M best 25.32M  sigma 0.1262  20.3 s
+iter 22 seed 100022: mean 3.88M median 2.24M best 11.75M  sigma 0.1256  15.4 s
+iter 23 seed 100023: mean 2.77M median 2.20M best 10.76M  sigma 0.1250  13.9 s
+iter 24 seed 100024: mean 2.18M median 1.76M best 5.96M  sigma 0.1245  9.5 s
+iter 25 seed 100025: mean 3.06M median 2.81M best 9.58M  sigma 0.1239  15.9 s
+iter 26 seed 100026: mean 5.49M median 4.06M best 16.05M  sigma 0.1234  17.5 s
+iter 27 seed 100027: mean 5.12M median 4.28M best 15.07M  sigma 0.1229  15.1 s
+iter 28 seed 100028: mean 3.96M median 3.37M best 10.91M  sigma 0.1224  17.0 s
+iter 29 seed 100029: mean 6.43M median 4.10M best 21.12M  sigma 0.1220  18.4 s
+iter 30 seed 100030: mean 2.49M median 2.04M best 8.92M  sigma 0.1215  11.1 s
+  held-out @30: 6.45M +- 1.48M  (random 5.87M, always 5.78M, never 3.83M)  ticks 13777  lineage 7.4
+iter 31 seed 100031: mean 3.67M median 3.17M best 8.21M  sigma 0.1210  11.4 s
+iter 32 seed 100032: mean 4.33M median 3.03M best 12.38M  sigma 0.1206  13.6 s
+iter 33 seed 100033: mean 7.15M median 6.65M best 29.99M  sigma 0.1201  19.2 s
+iter 34 seed 100034: mean 2.18M median 1.90M best 5.51M  sigma 0.1197  9.4 s
+iter 35 seed 100035: mean 8.69M median 7.75M best 22.66M  sigma 0.1193  21.4 s
+iter 36 seed 100036: mean 1.86M median 1.37M best 5.51M  sigma 0.1189  7.7 s
+iter 37 seed 100037: mean 8.98M median 8.84M best 23.11M  sigma 0.1185  30.6 s
+iter 38 seed 100038: mean 3.73M median 2.96M best 9.87M  sigma 0.1181  11.9 s
+iter 39 seed 100039: mean 1.61M median 1.52M best 3.28M  sigma 0.1178  8.5 s
+iter 40 seed 100040: mean 3.75M median 2.50M best 15.12M  sigma 0.1174  18.0 s
+  held-out @40: 8.35M +- 2.41M  (random 5.87M, always 5.78M, never 3.83M)  ticks 15258  lineage 6.4
+iter 41 seed 100041: mean 2.23M median 1.96M best 7.72M  sigma 0.1171  11.6 s
+iter 42 seed 100042: mean 2.50M median 2.45M best 8.37M  sigma 0.1168  12.0 s
+iter 43 seed 100043: mean 4.17M median 3.60M best 12.28M  sigma 0.1165  17.2 s
+iter 44 seed 100044: mean 4.89M median 4.73M best 13.57M  sigma 0.1163  12.5 s
+iter 45 seed 100045: mean 9.45M median 9.86M best 22.19M  sigma 0.1160  18.9 s
+iter 46 seed 100046: mean 3.31M median 1.82M best 14.26M  sigma 0.1158  12.4 s
+iter 47 seed 100047: mean 4.92M median 4.32M best 20.13M  sigma 0.1156  16.6 s
+iter 48 seed 100048: mean 3.21M median 3.04M best 7.95M  sigma 0.1153  9.9 s
+iter 49 seed 100049: mean 3.50M median 3.21M best 8.95M  sigma 0.1151  10.6 s
+iter 50 seed 100050: mean 5.31M median 4.56M best 15.94M  sigma 0.1149  12.8 s
+  held-out @50: 7.32M +- 1.91M  (random 5.87M, always 5.78M, never 3.83M)  ticks 13976  lineage 8.0
+iter 51 seed 100051: mean 3.64M median 3.03M best 12.09M  sigma 0.1148  9.7 s
+iter 52 seed 100052: mean 5.36M median 4.66M best 17.84M  sigma 0.1146  14.7 s
+iter 53 seed 100053: mean 6.61M median 6.91M best 15.72M  sigma 0.1145  11.3 s
+iter 54 seed 100054: mean 6.28M median 6.22M best 14.27M  sigma 0.1144  16.3 s
+iter 55 seed 100055: mean 3.01M median 2.55M best 8.24M  sigma 0.1143  9.1 s
+iter 56 seed 100056: mean 5.26M median 5.37M best 12.04M  sigma 0.1142  14.5 s
+iter 57 seed 100057: mean 2.34M median 1.85M best 14.27M  sigma 0.1141  8.1 s
+iter 58 seed 100058: mean 1.80M median 1.90M best 4.93M  sigma 0.1140  7.9 s
+iter 59 seed 100059: mean 2.98M median 2.40M best 9.46M  sigma 0.1139  10.9 s
+iter 60 seed 100060: mean 3.07M median 2.53M best 10.77M  sigma 0.1138  14.8 s
+  held-out @60: 8.34M +- 2.49M  (random 5.87M, always 5.78M, never 3.83M)  ticks 13518  lineage 7.9
+iter 61 seed 100061: mean 3.38M median 2.78M best 15.45M  sigma 0.1138  14.6 s
+iter 62 seed 100062: mean 2.34M median 1.90M best 8.47M  sigma 0.1138  10.9 s
+iter 63 seed 100063: mean 2.30M median 1.98M best 6.64M  sigma 0.1137  10.5 s
+iter 64 seed 100064: mean 5.87M median 6.19M best 14.30M  sigma 0.1137  31.3 s
+iter 65 seed 100065: mean 4.22M median 3.73M best 11.73M  sigma 0.1136  17.0 s
+iter 66 seed 100066: mean 4.68M median 4.66M best 14.27M  sigma 0.1136  14.2 s
+iter 67 seed 100067: mean 17.91M median 19.11M best 29.13M  sigma 0.1135  25.1 s
+iter 68 seed 100068: mean 3.49M median 2.89M best 10.80M  sigma 0.1135  10.2 s
+iter 69 seed 100069: mean 4.98M median 3.79M best 14.08M  sigma 0.1134  13.7 s
+iter 70 seed 100070: mean 7.99M median 8.56M best 19.01M  sigma 0.1134  23.6 s
+  held-out @70: 2.68M +- 0.74M  (random 5.87M, always 5.78M, never 3.83M)  ticks 6950  lineage 2.7
+iter 71 seed 100071: mean 5.51M median 5.03M best 22.38M  sigma 0.1134  16.1 s
+iter 72 seed 100072: mean 2.34M median 1.96M best 6.29M  sigma 0.1133  11.8 s
+iter 73 seed 100073: mean 16.81M median 18.70M best 28.97M  sigma 0.1133  25.6 s
+iter 74 seed 100074: mean 7.95M median 5.69M best 33.07M  sigma 0.1132  17.1 s
+iter 75 seed 100075: mean 4.91M median 4.72M best 12.27M  sigma 0.1131  10.2 s
+iter 76 seed 100076: mean 3.68M median 3.27M best 7.97M  sigma 0.1131  9.9 s
+iter 77 seed 100077: mean 4.01M median 3.40M best 13.53M  sigma 0.1130  10.6 s
+iter 78 seed 100078: mean 2.83M median 2.22M best 6.81M  sigma 0.1129  10.4 s
+iter 79 seed 100079: mean 3.94M median 2.80M best 10.60M  sigma 0.1129  13.9 s
+iter 80 seed 100080: mean 3.59M median 3.01M best 9.33M  sigma 0.1128  12.7 s
+  held-out @80: 8.25M +- 2.55M  (random 5.87M, always 5.78M, never 3.83M)  ticks 12601  lineage 9.3
+iter 81 seed 100081: mean 9.49M median 6.93M best 35.87M  sigma 0.1127  25.3 s
+iter 82 seed 100082: mean 3.36M median 3.35M best 12.09M  sigma 0.1127  12.2 s
+iter 83 seed 100083: mean 4.82M median 4.40M best 15.55M  sigma 0.1126  14.5 s
+iter 84 seed 100084: mean 3.53M median 3.20M best 9.35M  sigma 0.1126  13.9 s
+iter 85 seed 100085: mean 3.81M median 3.63M best 11.14M  sigma 0.1125  8.7 s
+iter 86 seed 100086: mean 2.70M median 2.54M best 8.66M  sigma 0.1125  9.2 s
+iter 87 seed 100087: mean 2.22M median 1.63M best 10.43M  sigma 0.1124  7.7 s
+iter 88 seed 100088: mean 3.47M median 3.22M best 10.31M  sigma 0.1123  14.1 s
+iter 89 seed 100089: mean 5.76M median 5.34M best 16.39M  sigma 0.1123  15.7 s
+iter 90 seed 100090: mean 5.18M median 4.57M best 14.48M  sigma 0.1122  13.3 s
+  held-out @90: 6.17M +- 1.79M  (random 5.87M, always 5.78M, never 3.83M)  ticks 10552  lineage 6.9
+iter 91 seed 100091: mean 4.50M median 3.66M best 11.92M  sigma 0.1120  12.5 s
+iter 92 seed 100092: mean 8.28M median 8.66M best 17.95M  sigma 0.1119  19.5 s
+iter 93 seed 100093: mean 3.25M median 2.69M best 9.11M  sigma 0.1118  14.1 s
+iter 94 seed 100094: mean 2.57M median 2.11M best 8.34M  sigma 0.1118  7.6 s
+iter 95 seed 100095: mean 2.17M median 1.26M best 6.46M  sigma 0.1117  7.5 s
+iter 96 seed 100096: mean 7.13M median 5.47M best 25.46M  sigma 0.1116  17.0 s
+iter 97 seed 100097: mean 6.61M median 6.50M best 14.63M  sigma 0.1116  15.7 s
+iter 98 seed 100098: mean 3.57M median 2.83M best 9.29M  sigma 0.1116  11.3 s
+iter 99 seed 100099: mean 4.56M median 4.33M best 14.42M  sigma 0.1116  12.2 s
+iter 100 seed 100100: mean 2.03M median 1.67M best 5.30M  sigma 0.1116  11.8 s
+  held-out @100: 5.87M +- 1.84M  (random 5.87M, always 5.78M, never 3.83M)  ticks 11677  lineage 8.2
+iter 101 seed 100101: mean 8.90M median 8.47M best 21.60M  sigma 0.1115  18.1 s
+iter 102 seed 100102: mean 7.20M median 8.07M best 16.88M  sigma 0.1115  14.5 s
+iter 103 seed 100103: mean 4.70M median 3.23M best 14.05M  sigma 0.1115  10.3 s
+iter 104 seed 100104: mean 3.31M median 3.36M best 6.60M  sigma 0.1115  13.9 s
+iter 105 seed 100105: mean 5.50M median 6.56M best 12.37M  sigma 0.1115  15.2 s
+iter 106 seed 100106: mean 4.96M median 4.29M best 12.93M  sigma 0.1114  12.4 s
+iter 107 seed 100107: mean 6.81M median 6.23M best 19.37M  sigma 0.1114  14.9 s
+iter 108 seed 100108: mean 6.57M median 4.59M best 21.51M  sigma 0.1114  15.5 s
+iter 109 seed 100109: mean 5.59M median 5.22M best 14.64M  sigma 0.1113  13.6 s
+iter 110 seed 100110: mean 3.90M median 3.12M best 11.15M  sigma 0.1113  12.0 s
+  held-out @110: 5.39M +- 1.59M  (random 5.87M, always 5.78M, never 3.83M)  ticks 9303  lineage 6.2
+iter 111 seed 100111: mean 6.64M median 6.16M best 15.77M  sigma 0.1113  13.0 s
+iter 112 seed 100112: mean 5.37M median 5.00M best 12.98M  sigma 0.1113  13.3 s
+iter 113 seed 100113: mean 10.11M median 11.89M best 23.47M  sigma 0.1112  18.9 s
+iter 114 seed 100114: mean 3.67M median 3.14M best 9.25M  sigma 0.1112  10.4 s
+iter 115 seed 100115: mean 2.45M median 1.59M best 8.07M  sigma 0.1111  6.0 s
+iter 116 seed 100116: mean 7.17M median 7.35M best 15.49M  sigma 0.1111  17.6 s
+iter 117 seed 100117: mean 6.79M median 5.35M best 18.65M  sigma 0.1110  16.2 s
+iter 118 seed 100118: mean 4.56M median 4.28M best 10.43M  sigma 0.1110  10.2 s
+iter 119 seed 100119: mean 2.71M median 2.43M best 7.63M  sigma 0.1109  11.2 s
+iter 120 seed 100120: mean 8.94M median 7.52M best 25.66M  sigma 0.1109  22.5 s
+  held-out @120: 8.68M +- 1.77M  (random 5.87M, always 5.78M, never 3.83M)  ticks 12929  lineage 9.3
+iter 121 seed 100121: mean 3.95M median 2.94M best 13.09M  sigma 0.1109  11.5 s
+iter 122 seed 100122: mean 4.78M median 4.05M best 14.28M  sigma 0.1108  14.4 s
+iter 123 seed 100123: mean 6.08M median 6.70M best 15.57M  sigma 0.1108  13.5 s
+iter 124 seed 100124: mean 3.18M median 2.05M best 19.10M  sigma 0.1108  11.2 s
+iter 125 seed 100125: mean 4.33M median 2.87M best 11.82M  sigma 0.1107  9.6 s
+iter 126 seed 100126: mean 9.47M median 9.94M best 17.56M  sigma 0.1107  16.9 s
+iter 127 seed 100127: mean 4.42M median 4.58M best 13.05M  sigma 0.1107  8.5 s
+iter 128 seed 100128: mean 3.71M median 3.44M best 11.24M  sigma 0.1106  12.1 s
+iter 129 seed 100129: mean 5.50M median 4.74M best 12.16M  sigma 0.1106  13.1 s
+iter 130 seed 100130: mean 12.06M median 12.87M best 22.06M  sigma 0.1106  22.2 s
+  held-out @130: 7.66M +- 2.05M  (random 5.87M, always 5.78M, never 3.83M)  ticks 13518  lineage 6.4
+iter 131 seed 100131: mean 8.14M median 9.31M best 16.18M  sigma 0.1106  12.1 s
+iter 132 seed 100132: mean 11.90M median 12.51M best 20.47M  sigma 0.1106  18.7 s
+iter 133 seed 100133: mean 7.55M median 8.81M best 17.72M  sigma 0.1106  17.0 s
+iter 134 seed 100134: mean 3.08M median 2.77M best 6.42M  sigma 0.1106  11.1 s
+iter 135 seed 100135: mean 4.14M median 3.83M best 10.98M  sigma 0.1106  10.0 s
+iter 136 seed 100136: mean 6.14M median 5.87M best 13.67M  sigma 0.1105  13.7 s
+iter 137 seed 100137: mean 7.66M median 7.03M best 18.24M  sigma 0.1105  13.8 s
+iter 138 seed 100138: mean 4.14M median 3.08M best 12.60M  sigma 0.1105  10.7 s
+iter 139 seed 100139: mean 4.90M median 4.77M best 13.34M  sigma 0.1105  16.4 s
+iter 140 seed 100140: mean 2.45M median 1.92M best 10.78M  sigma 0.1105  10.8 s
+  held-out @140: 6.84M +- 1.86M  (random 5.87M, always 5.78M, never 3.83M)  ticks 12452  lineage 6.6
+iter 141 seed 100141: mean 4.71M median 4.16M best 12.09M  sigma 0.1105  11.0 s
+iter 142 seed 100142: mean 4.31M median 3.69M best 11.78M  sigma 0.1105  14.2 s
+iter 143 seed 100143: mean 4.25M median 3.21M best 12.74M  sigma 0.1105  12.6 s
+iter 144 seed 100144: mean 3.74M median 3.06M best 9.88M  sigma 0.1105  12.1 s
+iter 145 seed 100145: mean 2.93M median 1.59M best 9.27M  sigma 0.1105  10.7 s
+iter 146 seed 100146: mean 8.64M median 8.27M best 19.44M  sigma 0.1105  16.1 s
+iter 147 seed 100147: mean 2.90M median 2.36M best 7.88M  sigma 0.1105  11.6 s
+iter 148 seed 100148: mean 8.38M median 6.54M best 23.63M  sigma 0.1105  17.0 s
+iter 149 seed 100149: mean 4.28M median 3.99M best 10.81M  sigma 0.1105  12.9 s
+iter 150 seed 100150: mean 5.20M median 4.94M best 13.80M  sigma 0.1105  14.6 s
+  held-out @150: 9.20M +- 1.40M  (random 5.87M, always 5.78M, never 3.83M)  ticks 14603  lineage 8.3
+iter 151 seed 100151: mean 4.07M median 3.81M best 11.49M  sigma 0.1105  12.9 s
+iter 152 seed 100152: mean 4.64M median 3.35M best 12.28M  sigma 0.1105  11.0 s
+iter 153 seed 100153: mean 2.98M median 2.13M best 9.99M  sigma 0.1105  9.6 s
+iter 154 seed 100154: mean 7.22M median 6.61M best 17.95M  sigma 0.1105  16.8 s
+iter 155 seed 100155: mean 4.34M median 3.65M best 12.67M  sigma 0.1105  10.7 s
+iter 156 seed 100156: mean 6.04M median 6.53M best 12.56M  sigma 0.1104  11.7 s
+iter 157 seed 100157: mean 4.63M median 4.74M best 10.15M  sigma 0.1104  12.6 s
+iter 158 seed 100158: mean 2.16M median 2.31M best 6.05M  sigma 0.1104  8.6 s
+iter 159 seed 100159: mean 7.42M median 6.26M best 24.21M  sigma 0.1104  14.5 s
+iter 160 seed 100160: mean 6.70M median 6.65M best 22.79M  sigma 0.1104  20.2 s
+  held-out @160: 7.21M +- 2.41M  (random 5.87M, always 5.78M, never 3.83M)  ticks 10729  lineage 7.6
+iter 161 seed 100161: mean 8.70M median 9.33M best 16.22M  sigma 0.1104  16.9 s
+iter 162 seed 100162: mean 5.11M median 3.51M best 39.29M  sigma 0.1104  13.3 s
+iter 163 seed 100163: mean 3.55M median 2.84M best 8.50M  sigma 0.1104  10.4 s
+iter 164 seed 100164: mean 4.05M median 3.12M best 13.59M  sigma 0.1104  14.2 s
+iter 165 seed 100165: mean 4.15M median 3.44M best 10.27M  sigma 0.1104  11.5 s
+iter 166 seed 100166: mean 5.17M median 3.24M best 17.64M  sigma 0.1103  9.7 s
+iter 167 seed 100167: mean 5.58M median 4.04M best 15.98M  sigma 0.1103  19.4 s
+iter 168 seed 100168: mean 3.67M median 3.29M best 9.58M  sigma 0.1103  8.9 s
+iter 169 seed 100169: mean 4.30M median 3.30M best 11.39M  sigma 0.1103  12.3 s
+iter 170 seed 100170: mean 3.88M median 3.09M best 10.43M  sigma 0.1102  11.0 s
+  held-out @170: 5.55M +- 2.10M  (random 5.87M, always 5.78M, never 3.83M)  ticks 9756  lineage 6.4
+iter 171 seed 100171: mean 3.27M median 3.06M best 8.62M  sigma 0.1102  11.1 s
+iter 172 seed 100172: mean 3.17M median 3.16M best 8.57M  sigma 0.1102  11.8 s
+iter 173 seed 100173: mean 3.28M median 2.81M best 9.16M  sigma 0.1101  10.9 s
+iter 174 seed 100174: mean 5.02M median 4.06M best 14.83M  sigma 0.1101  15.5 s
+iter 175 seed 100175: mean 5.51M median 5.30M best 15.57M  sigma 0.1100  13.7 s
+iter 176 seed 100176: mean 4.47M median 3.97M best 15.83M  sigma 0.1100  13.0 s
+iter 177 seed 100177: mean 12.93M median 8.50M best 44.06M  sigma 0.1099  25.9 s
+iter 178 seed 100178: mean 8.38M median 9.14M best 23.78M  sigma 0.1099  18.0 s
+iter 179 seed 100179: mean 3.59M median 3.15M best 13.96M  sigma 0.1099  8.4 s
+iter 180 seed 100180: mean 9.67M median 10.45M best 18.85M  sigma 0.1098  21.4 s
+  held-out @180: 8.25M +- 2.05M  (random 5.87M, always 5.78M, never 3.83M)  ticks 11100  lineage 7.8
+iter 181 seed 100181: mean 10.26M median 10.53M best 29.10M  sigma 0.1098  17.3 s
+iter 182 seed 100182: mean 3.73M median 3.59M best 11.79M  sigma 0.1097  10.7 s
+iter 183 seed 100183: mean 8.93M median 8.31M best 22.50M  sigma 0.1097  17.0 s
+iter 184 seed 100184: mean 5.92M median 5.46M best 16.44M  sigma 0.1096  15.3 s
+iter 185 seed 100185: mean 3.85M median 3.65M best 11.54M  sigma 0.1096  12.1 s
+iter 186 seed 100186: mean 7.84M median 8.74M best 16.40M  sigma 0.1096  17.3 s
+iter 187 seed 100187: mean 3.48M median 3.08M best 10.41M  sigma 0.1095  8.4 s
+iter 188 seed 100188: mean 2.76M median 2.31M best 8.36M  sigma 0.1095  9.5 s
+iter 189 seed 100189: mean 3.67M median 2.98M best 10.59M  sigma 0.1095  11.8 s
+iter 190 seed 100190: mean 2.32M median 2.02M best 7.18M  sigma 0.1094  7.7 s
+  held-out @190: 8.17M +- 2.30M  (random 5.87M, always 5.78M, never 3.83M)  ticks 12190  lineage 9.1
+iter 191 seed 100191: mean 5.54M median 3.42M best 17.42M  sigma 0.1094  15.1 s
+iter 192 seed 100192: mean 5.59M median 5.18M best 16.00M  sigma 0.1093  19.2 s
+iter 193 seed 100193: mean 3.85M median 3.45M best 14.03M  sigma 0.1093  10.3 s
+iter 194 seed 100194: mean 9.12M median 10.47M best 22.13M  sigma 0.1093  17.9 s
+iter 195 seed 100195: mean 10.64M median 9.74M best 28.21M  sigma 0.1092  23.9 s
+iter 196 seed 100196: mean 8.08M median 7.71M best 19.57M  sigma 0.1092  14.6 s
+iter 197 seed 100197: mean 19.25M median 17.79M best 48.61M  sigma 0.1091  31.1 s
+iter 198 seed 100198: mean 6.20M median 6.68M best 13.53M  sigma 0.1091  15.9 s
+iter 199 seed 100199: mean 7.73M median 8.39M best 16.21M  sigma 0.1090  18.1 s
+iter 200 seed 100200: mean 3.84M median 2.37M best 11.77M  sigma 0.1090  15.8 s
+  held-out @200: 6.58M +- 1.61M  (random 5.87M, always 5.78M, never 3.83M)  ticks 13454  lineage 4.3
+iter 201 seed 100201: mean 3.05M median 2.86M best 11.00M  sigma 0.1089  9.6 s
+iter 202 seed 100202: mean 5.22M median 4.66M best 14.40M  sigma 0.1089  19.0 s
+iter 203 seed 100203: mean 3.88M median 3.33M best 10.19M  sigma 0.1089  12.6 s
+iter 204 seed 100204: mean 3.80M median 3.59M best 9.02M  sigma 0.1088  8.1 s
+iter 205 seed 100205: mean 4.39M median 3.74M best 11.11M  sigma 0.1088  12.8 s
+iter 206 seed 100206: mean 6.04M median 5.75M best 14.54M  sigma 0.1087  16.0 s
+iter 207 seed 100207: mean 4.44M median 3.61M best 11.98M  sigma 0.1087  13.4 s
+iter 208 seed 100208: mean 7.18M median 6.87M best 15.70M  sigma 0.1086  12.5 s
+iter 209 seed 100209: mean 4.26M median 3.50M best 14.13M  sigma 0.1086  9.3 s
+iter 210 seed 100210: mean 7.63M median 6.55M best 19.32M  sigma 0.1085  10.0 s
+  held-out @210: 7.40M +- 2.20M  (random 5.87M, always 5.78M, never 3.83M)  ticks 11569  lineage 6.5
+iter 211 seed 100211: mean 2.91M median 2.36M best 9.69M  sigma 0.1085  8.9 s
+iter 212 seed 100212: mean 5.80M median 5.34M best 12.74M  sigma 0.1084  9.1 s
+iter 213 seed 100213: mean 3.22M median 2.49M best 10.30M  sigma 0.1084  5.3 s
+iter 214 seed 100214: mean 5.57M median 4.08M best 15.16M  sigma 0.1084  10.2 s
+iter 215 seed 100215: mean 8.77M median 10.29M best 15.24M  sigma 0.1084  11.2 s
+iter 216 seed 100216: mean 3.76M median 3.22M best 10.45M  sigma 0.1083  10.0 s
+iter 217 seed 100217: mean 4.78M median 4.15M best 13.92M  sigma 0.1083  9.0 s
+iter 218 seed 100218: mean 3.55M median 3.44M best 9.99M  sigma 0.1083  7.5 s
+iter 219 seed 100219: mean 9.26M median 7.81M best 27.46M  sigma 0.1082  9.7 s
+iter 220 seed 100220: mean 6.11M median 6.98M best 19.17M  sigma 0.1082  8.8 s
+  held-out @220: 8.13M +- 1.54M  (random 5.87M, always 5.78M, never 3.83M)  ticks 14674  lineage 6.9
+iter 221 seed 100221: mean 4.58M median 4.35M best 10.42M  sigma 0.1081  9.5 s
+iter 222 seed 100222: mean 5.70M median 4.90M best 15.37M  sigma 0.1081  9.4 s
+iter 223 seed 100223: mean 8.05M median 7.50M best 17.66M  sigma 0.1080  11.4 s
+iter 224 seed 100224: mean 4.16M median 3.81M best 9.87M  sigma 0.1080  8.3 s
+iter 225 seed 100225: mean 6.56M median 6.58M best 15.38M  sigma 0.1079  11.0 s
+iter 226 seed 100226: mean 6.12M median 4.36M best 22.50M  sigma 0.1079  9.4 s
+iter 227 seed 100227: mean 7.85M median 8.29M best 17.59M  sigma 0.1078  10.9 s
+iter 228 seed 100228: mean 5.51M median 5.11M best 13.04M  sigma 0.1077  11.0 s
+iter 229 seed 100229: mean 5.69M median 5.53M best 12.70M  sigma 0.1077  8.2 s
+iter 230 seed 100230: mean 4.38M median 4.03M best 8.79M  sigma 0.1076  7.6 s
+  held-out @230: 5.28M +- 1.21M  (random 5.87M, always 5.78M, never 3.83M)  ticks 11652  lineage 4.9
+iter 231 seed 100231: mean 4.94M median 4.64M best 12.90M  sigma 0.1076  11.4 s
+iter 232 seed 100232: mean 8.18M median 8.76M best 17.59M  sigma 0.1075  10.6 s
+iter 233 seed 100233: mean 7.76M median 6.57M best 20.15M  sigma 0.1075  9.7 s
+iter 234 seed 100234: mean 6.64M median 6.24M best 14.17M  sigma 0.1074  11.8 s
+iter 235 seed 100235: mean 4.00M median 3.10M best 12.26M  sigma 0.1073  7.9 s
+iter 236 seed 100236: mean 9.34M median 11.33M best 22.32M  sigma 0.1072  11.4 s
+iter 237 seed 100237: mean 6.89M median 6.25M best 14.58M  sigma 0.1071  9.0 s
+iter 238 seed 100238: mean 5.64M median 4.54M best 22.49M  sigma 0.1070  7.5 s
+iter 239 seed 100239: mean 7.68M median 8.08M best 18.28M  sigma 0.1069  9.2 s
+iter 240 seed 100240: mean 9.49M median 7.88M best 31.36M  sigma 0.1068  16.1 s
+  held-out @240: 8.40M +- 2.06M  (random 5.87M, always 5.78M, never 3.83M)  ticks 12515  lineage 7.3
+iter 241 seed 100241: mean 4.49M median 4.54M best 9.18M  sigma 0.1068  8.0 s
+iter 242 seed 100242: mean 7.18M median 7.08M best 16.09M  sigma 0.1067  9.4 s
+iter 243 seed 100243: mean 3.07M median 2.38M best 8.74M  sigma 0.1067  6.0 s
+iter 244 seed 100244: mean 3.56M median 3.37M best 11.32M  sigma 0.1066  7.9 s
+iter 245 seed 100245: mean 3.39M median 3.05M best 8.34M  sigma 0.1066  7.2 s
+iter 246 seed 100246: mean 3.52M median 2.62M best 10.60M  sigma 0.1066  8.5 s
+iter 247 seed 100247: mean 5.61M median 5.56M best 14.71M  sigma 0.1066  8.3 s
+iter 248 seed 100248: mean 5.28M median 5.77M best 11.20M  sigma 0.1065  9.2 s
+iter 249 seed 100249: mean 8.35M median 8.72M best 19.12M  sigma 0.1065  9.0 s
+iter 250 seed 100250: mean 4.01M median 4.15M best 11.24M  sigma 0.1064  5.4 s
+  held-out @250: 5.69M +- 1.53M  (random 5.87M, always 5.78M, never 3.83M)  ticks 12108  lineage 4.0
+iter 251 seed 100251: mean 5.35M median 4.29M best 15.10M  sigma 0.1064  12.6 s
+iter 252 seed 100252: mean 2.99M median 2.64M best 10.89M  sigma 0.1063  7.6 s
+iter 253 seed 100253: mean 12.24M median 13.87M best 22.42M  sigma 0.1063  14.6 s
+iter 254 seed 100254: mean 4.74M median 3.87M best 13.74M  sigma 0.1063  9.4 s
+iter 255 seed 100255: mean 11.68M median 12.22M best 23.12M  sigma 0.1063  13.8 s
+iter 256 seed 100256: mean 11.50M median 14.32M best 20.99M  sigma 0.1063  13.0 s
+iter 257 seed 100257: mean 12.58M median 10.40M best 37.26M  sigma 0.1063  19.4 s
+iter 258 seed 100258: mean 3.25M median 3.09M best 7.33M  sigma 0.1063  5.4 s
+iter 259 seed 100259: mean 2.75M median 2.32M best 8.29M  sigma 0.1063  6.5 s
+iter 260 seed 100260: mean 4.77M median 5.32M best 10.37M  sigma 0.1063  9.5 s
+  held-out @260: 4.25M +- 1.38M  (random 5.87M, always 5.78M, never 3.83M)  ticks 8652  lineage 4.2
+iter 261 seed 100261: mean 3.47M median 2.78M best 11.04M  sigma 0.1063  6.7 s
+iter 262 seed 100262: mean 3.16M median 2.75M best 8.64M  sigma 0.1063  5.7 s
+iter 263 seed 100263: mean 2.97M median 1.56M best 12.06M  sigma 0.1063  6.0 s
+iter 264 seed 100264: mean 2.89M median 2.21M best 8.02M  sigma 0.1063  7.1 s
+iter 265 seed 100265: mean 12.76M median 13.00M best 39.20M  sigma 0.1062  12.6 s
+iter 266 seed 100266: mean 4.62M median 4.29M best 12.29M  sigma 0.1062  8.7 s
+iter 267 seed 100267: mean 6.97M median 6.63M best 15.92M  sigma 0.1062  11.4 s
+iter 268 seed 100268: mean 7.75M median 7.97M best 15.34M  sigma 0.1062  11.1 s
+iter 269 seed 100269: mean 4.99M median 4.86M best 11.60M  sigma 0.1062  7.4 s
+iter 270 seed 100270: mean 3.51M median 2.99M best 11.64M  sigma 0.1062  7.0 s
+  held-out @270: 6.87M +- 2.07M  (random 5.87M, always 5.78M, never 3.83M)  ticks 10115  lineage 5.4
+iter 271 seed 100271: mean 6.38M median 6.10M best 15.18M  sigma 0.1062  11.0 s
+iter 272 seed 100272: mean 5.28M median 5.29M best 12.48M  sigma 0.1062  8.1 s
+iter 273 seed 100273: mean 4.96M median 5.12M best 11.88M  sigma 0.1063  7.0 s
+iter 274 seed 100274: mean 3.57M median 2.87M best 9.98M  sigma 0.1063  6.5 s
+iter 275 seed 100275: mean 3.83M median 3.49M best 10.01M  sigma 0.1062  7.9 s
+iter 276 seed 100276: mean 4.63M median 3.99M best 11.08M  sigma 0.1062  9.1 s
+iter 277 seed 100277: mean 3.65M median 3.48M best 9.88M  sigma 0.1062  7.4 s
+iter 278 seed 100278: mean 5.21M median 4.87M best 13.26M  sigma 0.1062  9.0 s
+iter 279 seed 100279: mean 2.37M median 2.31M best 6.88M  sigma 0.1063  6.0 s
+iter 280 seed 100280: mean 3.38M median 2.94M best 9.06M  sigma 0.1063  7.5 s
+  held-out @280: 6.89M +- 1.39M  (random 5.87M, always 5.78M, never 3.83M)  ticks 10951  lineage 7.3
+iter 281 seed 100281: mean 5.27M median 5.45M best 13.16M  sigma 0.1063  7.7 s
+iter 282 seed 100282: mean 4.77M median 4.59M best 10.26M  sigma 0.1063  7.0 s
+iter 283 seed 100283: mean 5.40M median 5.46M best 11.72M  sigma 0.1064  6.6 s
+iter 284 seed 100284: mean 3.06M median 2.49M best 14.24M  sigma 0.1064  5.3 s
+iter 285 seed 100285: mean 4.92M median 3.87M best 13.17M  sigma 0.1064  9.0 s
+iter 286 seed 100286: mean 2.77M median 2.50M best 8.75M  sigma 0.1065  5.7 s
+iter 287 seed 100287: mean 10.04M median 8.60M best 29.08M  sigma 0.1065  9.6 s
+iter 288 seed 100288: mean 11.14M median 12.60M best 28.62M  sigma 0.1066  13.9 s
+iter 289 seed 100289: mean 5.39M median 4.90M best 15.14M  sigma 0.1066  8.7 s
+iter 290 seed 100290: mean 5.96M median 6.17M best 12.60M  sigma 0.1067  7.0 s
+  held-out @290: 5.91M +- 1.48M  (random 5.87M, always 5.78M, never 3.83M)  ticks 12611  lineage 3.7
+iter 291 seed 100291: mean 4.81M median 4.57M best 14.55M  sigma 0.1067  7.3 s
+iter 292 seed 100292: mean 6.26M median 4.08M best 23.90M  sigma 0.1068  11.2 s
+iter 293 seed 100293: mean 5.52M median 4.80M best 16.42M  sigma 0.1068  7.8 s
+iter 294 seed 100294: mean 3.02M median 2.63M best 7.27M  sigma 0.1069  5.8 s
+iter 295 seed 100295: mean 3.36M median 2.62M best 8.82M  sigma 0.1069  5.4 s
+iter 296 seed 100296: mean 2.55M median 2.21M best 7.92M  sigma 0.1070  6.3 s
+iter 297 seed 100297: mean 5.62M median 4.99M best 15.08M  sigma 0.1070  7.0 s
+iter 298 seed 100298: mean 8.19M median 9.21M best 15.01M  sigma 0.1070  9.3 s
+iter 299 seed 100299: mean 2.29M median 1.84M best 7.89M  sigma 0.1071  5.7 s
+iter 300 seed 100300: mean 3.66M median 2.58M best 15.44M  sigma 0.1071  7.3 s
+  held-out @300: 9.13M +- 2.43M  (random 5.87M, always 5.78M, never 3.83M)  ticks 13059  lineage 7.3
+iter 301 seed 100301: mean 3.61M median 2.60M best 13.64M  sigma 0.1071  5.5 s
+iter 302 seed 100302: mean 9.91M median 11.49M best 20.96M  sigma 0.1071  9.9 s
+iter 303 seed 100303: mean 6.98M median 5.47M best 23.56M  sigma 0.1071  9.0 s
+iter 304 seed 100304: mean 6.12M median 6.11M best 13.92M  sigma 0.1071  9.8 s
+iter 305 seed 100305: mean 4.34M median 3.86M best 12.90M  sigma 0.1072  6.2 s
+iter 306 seed 100306: mean 3.89M median 2.96M best 9.66M  sigma 0.1072  8.8 s
+iter 307 seed 100307: mean 7.18M median 7.77M best 15.15M  sigma 0.1072  10.4 s
+iter 308 seed 100308: mean 3.98M median 3.23M best 9.92M  sigma 0.1073  9.2 s
+iter 309 seed 100309: mean 5.16M median 4.34M best 16.98M  sigma 0.1073  7.9 s
+iter 310 seed 100310: mean 5.20M median 5.75M best 11.02M  sigma 0.1073  7.9 s
+  held-out @310: 8.51M +- 1.99M  (random 5.87M, always 5.78M, never 3.83M)  ticks 13308  lineage 7.9
+iter 311 seed 100311: mean 8.25M median 8.30M best 18.23M  sigma 0.1073  11.7 s
+iter 312 seed 100312: mean 5.19M median 4.68M best 13.50M  sigma 0.1073  8.5 s
+iter 313 seed 100313: mean 2.96M median 3.00M best 9.08M  sigma 0.1073  8.5 s
+iter 314 seed 100314: mean 6.24M median 5.50M best 20.07M  sigma 0.1073  12.5 s
+iter 315 seed 100315: mean 12.88M median 15.06M best 28.60M  sigma 0.1072  21.5 s
+iter 316 seed 100316: mean 5.64M median 5.96M best 17.44M  sigma 0.1072  12.2 s
+iter 317 seed 100317: mean 15.39M median 16.10M best 30.89M  sigma 0.1072  16.4 s
+iter 318 seed 100318: mean 4.57M median 4.37M best 16.52M  sigma 0.1072  6.8 s
+iter 319 seed 100319: mean 4.31M median 4.39M best 9.67M  sigma 0.1071  5.5 s
+iter 320 seed 100320: mean 4.35M median 4.91M best 11.20M  sigma 0.1071  8.4 s
+  held-out @320: 7.68M +- 1.62M  (random 5.87M, always 5.78M, never 3.83M)  ticks 12752  lineage 5.2
+iter 321 seed 100321: mean 6.34M median 4.01M best 31.68M  sigma 0.1071  9.4 s
+iter 322 seed 100322: mean 9.78M median 10.83M best 20.48M  sigma 0.1071  10.8 s
+iter 323 seed 100323: mean 5.12M median 4.38M best 12.12M  sigma 0.1070  9.3 s
+iter 324 seed 100324: mean 8.46M median 9.68M best 15.15M  sigma 0.1070  11.9 s
+iter 325 seed 100325: mean 3.28M median 2.26M best 12.48M  sigma 0.1070  7.9 s
+iter 326 seed 100326: mean 4.20M median 4.30M best 9.29M  sigma 0.1069  7.4 s
+iter 327 seed 100327: mean 4.84M median 5.08M best 10.77M  sigma 0.1069  9.9 s
+iter 328 seed 100328: mean 3.65M median 3.40M best 10.09M  sigma 0.1069  10.4 s
+iter 329 seed 100329: mean 3.74M median 3.28M best 11.55M  sigma 0.1068  6.4 s
+iter 330 seed 100330: mean 4.26M median 3.96M best 13.46M  sigma 0.1068  6.4 s
+  held-out @330: 8.64M +- 2.17M  (random 5.87M, always 5.78M, never 3.83M)  ticks 13228  lineage 8.3
+iter 331 seed 100331: mean 2.29M median 1.79M best 10.56M  sigma 0.1068  6.1 s
+iter 332 seed 100332: mean 3.31M median 2.87M best 12.24M  sigma 0.1067  7.7 s
+iter 333 seed 100333: mean 5.53M median 5.34M best 11.21M  sigma 0.1067  7.8 s
+iter 334 seed 100334: mean 11.62M median 12.77M best 20.61M  sigma 0.1067  11.0 s
+iter 335 seed 100335: mean 7.06M median 5.58M best 16.70M  sigma 0.1067  9.5 s
+iter 336 seed 100336: mean 7.88M median 9.03M best 18.69M  sigma 0.1067  9.8 s
+iter 337 seed 100337: mean 2.37M median 1.94M best 7.20M  sigma 0.1067  6.2 s
+iter 338 seed 100338: mean 2.76M median 2.41M best 8.99M  sigma 0.1066  5.3 s
+iter 339 seed 100339: mean 2.82M median 2.61M best 9.52M  sigma 0.1066  5.4 s
+iter 340 seed 100340: mean 6.82M median 5.57M best 19.19M  sigma 0.1065  8.6 s
+  held-out @340: 9.36M +- 2.27M  (random 5.87M, always 5.78M, never 3.83M)  ticks 14184  lineage 8.7
+iter 341 seed 100341: mean 3.83M median 3.33M best 12.23M  sigma 0.1065  6.2 s
+iter 342 seed 100342: mean 3.10M median 2.54M best 7.88M  sigma 0.1064  5.8 s
+iter 343 seed 100343: mean 9.01M median 9.15M best 15.31M  sigma 0.1063  6.9 s
+iter 344 seed 100344: mean 9.45M median 9.78M best 19.91M  sigma 0.1063  9.4 s
+iter 345 seed 100345: mean 3.21M median 3.01M best 7.85M  sigma 0.1062  5.7 s
+iter 346 seed 100346: mean 7.07M median 7.02M best 15.53M  sigma 0.1062  10.2 s
+iter 347 seed 100347: mean 11.18M median 12.43M best 25.04M  sigma 0.1061  11.5 s
+iter 348 seed 100348: mean 7.58M median 7.41M best 17.73M  sigma 0.1060  9.4 s
+iter 349 seed 100349: mean 5.47M median 5.42M best 11.99M  sigma 0.1059  7.2 s
+iter 350 seed 100350: mean 4.53M median 3.68M best 12.31M  sigma 0.1059  5.4 s
+  held-out @350: 7.25M +- 1.91M  (random 5.87M, always 5.78M, never 3.83M)  ticks 13600  lineage 5.8
+iter 351 seed 100351: mean 7.96M median 8.21M best 15.69M  sigma 0.1058  10.5 s
+iter 352 seed 100352: mean 3.87M median 2.99M best 12.08M  sigma 0.1057  7.0 s
+iter 353 seed 100353: mean 6.51M median 6.18M best 22.01M  sigma 0.1056  13.1 s
+iter 354 seed 100354: mean 6.16M median 6.21M best 11.89M  sigma 0.1055  8.4 s
+iter 355 seed 100355: mean 6.29M median 6.65M best 13.00M  sigma 0.1054  6.6 s
+iter 356 seed 100356: mean 4.74M median 4.51M best 12.68M  sigma 0.1053  7.1 s
+iter 357 seed 100357: mean 15.13M median 17.91M best 25.66M  sigma 0.1052  12.7 s
+iter 358 seed 100358: mean 13.04M median 12.37M best 29.97M  sigma 0.1052  14.3 s
+iter 359 seed 100359: mean 8.39M median 8.90M best 18.92M  sigma 0.1051  12.1 s
+iter 360 seed 100360: mean 11.45M median 11.26M best 25.60M  sigma 0.1051  18.4 s
+  held-out @360: 9.65M +- 2.67M  (random 5.87M, always 5.78M, never 3.83M)  ticks 14293  lineage 8.1
+iter 361 seed 100361: mean 3.61M median 2.68M best 10.97M  sigma 0.1051  5.5 s
+iter 362 seed 100362: mean 2.78M median 2.37M best 7.64M  sigma 0.1050  6.1 s
+iter 363 seed 100363: mean 3.81M median 4.06M best 9.60M  sigma 0.1050  7.2 s
+iter 364 seed 100364: mean 5.57M median 6.23M best 14.84M  sigma 0.1049  9.0 s
+iter 365 seed 100365: mean 3.10M median 2.31M best 8.34M  sigma 0.1049  6.8 s
+iter 366 seed 100366: mean 6.79M median 6.76M best 15.37M  sigma 0.1048  9.3 s
+iter 367 seed 100367: mean 4.05M median 3.42M best 11.87M  sigma 0.1048  7.2 s
+iter 368 seed 100368: mean 2.52M median 1.89M best 7.01M  sigma 0.1048  5.2 s
+iter 369 seed 100369: mean 3.87M median 2.46M best 19.94M  sigma 0.1047  7.5 s
+iter 370 seed 100370: mean 4.73M median 4.82M best 11.21M  sigma 0.1047  6.4 s
+  held-out @370: 8.06M +- 2.34M  (random 5.87M, always 5.78M, never 3.83M)  ticks 12051  lineage 7.5
+iter 371 seed 100371: mean 4.65M median 5.31M best 10.80M  sigma 0.1047  11.3 s
+iter 372 seed 100372: mean 4.23M median 4.02M best 9.59M  sigma 0.1047  7.2 s
+iter 373 seed 100373: mean 2.55M median 2.16M best 7.01M  sigma 0.1046  5.2 s
+iter 374 seed 100374: mean 8.84M median 10.48M best 16.31M  sigma 0.1046  8.6 s
+iter 375 seed 100375: mean 6.01M median 7.08M best 14.20M  sigma 0.1046  7.3 s
+iter 376 seed 100376: mean 2.77M median 2.15M best 8.41M  sigma 0.1046  5.8 s
+iter 377 seed 100377: mean 8.67M median 9.94M best 18.53M  sigma 0.1046  8.3 s
+iter 378 seed 100378: mean 7.43M median 8.03M best 14.17M  sigma 0.1046  9.7 s
+iter 379 seed 100379: mean 9.93M median 11.83M best 17.66M  sigma 0.1046  10.5 s
+iter 380 seed 100380: mean 5.91M median 5.71M best 13.55M  sigma 0.1046  8.9 s
+  held-out @380: 9.20M +- 2.46M  (random 5.87M, always 5.78M, never 3.83M)  ticks 13189  lineage 8.6
+iter 381 seed 100381: mean 2.55M median 1.82M best 7.99M  sigma 0.1045  5.6 s
+iter 382 seed 100382: mean 10.83M median 11.21M best 18.74M  sigma 0.1045  11.2 s
+iter 383 seed 100383: mean 8.90M median 10.00M best 24.32M  sigma 0.1045  11.2 s
+iter 384 seed 100384: mean 5.54M median 5.38M best 18.24M  sigma 0.1044  9.5 s
+iter 385 seed 100385: mean 7.29M median 7.21M best 22.23M  sigma 0.1044  10.3 s
+iter 386 seed 100386: mean 5.40M median 5.86M best 13.54M  sigma 0.1043  8.6 s
+iter 387 seed 100387: mean 7.63M median 7.56M best 13.93M  sigma 0.1042  10.0 s
+iter 388 seed 100388: mean 7.17M median 7.38M best 23.99M  sigma 0.1042  11.5 s
+iter 389 seed 100389: mean 3.88M median 3.82M best 9.08M  sigma 0.1041  4.7 s
+iter 390 seed 100390: mean 7.83M median 8.74M best 19.95M  sigma 0.1041  11.3 s
+  held-out @390: 8.62M +- 2.11M  (random 5.87M, always 5.78M, never 3.83M)  ticks 12436  lineage 8.2
+iter 391 seed 100391: mean 3.41M median 2.85M best 8.36M  sigma 0.1040  4.5 s
+iter 392 seed 100392: mean 3.22M median 3.01M best 8.69M  sigma 0.1039  5.2 s
+iter 393 seed 100393: mean 5.24M median 4.39M best 18.48M  sigma 0.1039  8.4 s
+iter 394 seed 100394: mean 5.23M median 5.54M best 11.35M  sigma 0.1039  6.7 s
+iter 395 seed 100395: mean 5.15M median 5.17M best 11.46M  sigma 0.1039  6.9 s
+iter 396 seed 100396: mean 5.26M median 4.61M best 12.33M  sigma 0.1038  8.8 s
+iter 397 seed 100397: mean 2.61M median 1.72M best 9.59M  sigma 0.1038  5.4 s
+iter 398 seed 100398: mean 3.54M median 3.34M best 9.08M  sigma 0.1038  7.2 s
+iter 399 seed 100399: mean 3.91M median 3.69M best 12.91M  sigma 0.1038  5.5 s
+iter 400 seed 100400: mean 6.86M median 6.71M best 15.27M  sigma 0.1038  11.1 s
+  held-out @400: 8.48M +- 1.57M  (random 5.87M, always 5.78M, never 3.83M)  ticks 13417  lineage 8.9
+iter 401 seed 100401: mean 4.37M median 3.61M best 12.66M  sigma 0.1039  10.0 s
+iter 402 seed 100402: mean 4.76M median 3.83M best 17.17M  sigma 0.1039  7.2 s
+iter 403 seed 100403: mean 4.34M median 3.21M best 15.59M  sigma 0.1039  8.8 s
+iter 404 seed 100404: mean 5.61M median 5.45M best 12.88M  sigma 0.1039  8.0 s
+iter 405 seed 100405: mean 3.33M median 2.68M best 11.45M  sigma 0.1039  5.5 s
+iter 406 seed 100406: mean 5.63M median 3.66M best 16.88M  sigma 0.1039  8.8 s
+iter 407 seed 100407: mean 3.09M median 2.29M best 11.87M  sigma 0.1039  5.5 s
+iter 408 seed 100408: mean 3.00M median 2.40M best 9.84M  sigma 0.1039  6.6 s
+iter 409 seed 100409: mean 1.87M median 1.46M best 5.42M  sigma 0.1039  4.9 s
+iter 410 seed 100410: mean 6.60M median 6.50M best 20.44M  sigma 0.1039  8.4 s
+  held-out @410: 5.75M +- 2.10M  (random 5.87M, always 5.78M, never 3.83M)  ticks 9598  lineage 4.6
+iter 411 seed 100411: mean 4.79M median 4.85M best 11.09M  sigma 0.1040  6.8 s
+iter 412 seed 100412: mean 4.74M median 4.26M best 11.01M  sigma 0.1040  7.7 s
+iter 413 seed 100413: mean 5.62M median 4.41M best 17.41M  sigma 0.1040  7.5 s
+iter 414 seed 100414: mean 7.14M median 4.07M best 21.99M  sigma 0.1041  11.4 s
+iter 415 seed 100415: mean 16.95M median 17.82M best 34.64M  sigma 0.1041  13.2 s
+iter 416 seed 100416: mean 4.69M median 4.09M best 11.18M  sigma 0.1041  7.2 s
+iter 417 seed 100417: mean 4.98M median 4.55M best 15.91M  sigma 0.1042  7.7 s
+iter 418 seed 100418: mean 3.41M median 2.44M best 9.11M  sigma 0.1042  6.6 s
+iter 419 seed 100419: mean 7.01M median 6.85M best 15.77M  sigma 0.1043  9.5 s
+iter 420 seed 100420: mean 11.51M median 12.17M best 22.26M  sigma 0.1043  10.3 s
+  held-out @420: 8.45M +- 1.82M  (random 5.87M, always 5.78M, never 3.83M)  ticks 13473  lineage 7.5
+iter 421 seed 100421: mean 3.37M median 2.84M best 11.91M  sigma 0.1043  5.4 s
+iter 422 seed 100422: mean 4.76M median 3.82M best 13.76M  sigma 0.1043  6.4 s
+iter 423 seed 100423: mean 6.58M median 6.53M best 17.15M  sigma 0.1043  9.1 s
+iter 424 seed 100424: mean 4.65M median 4.27M best 14.81M  sigma 0.1043  10.0 s
+iter 425 seed 100425: mean 18.58M median 19.55M best 26.87M  sigma 0.1043  17.0 s
+iter 426 seed 100426: mean 3.91M median 3.79M best 10.14M  sigma 0.1043  7.1 s
+iter 427 seed 100427: mean 5.97M median 4.86M best 14.92M  sigma 0.1043  8.7 s
+iter 428 seed 100428: mean 10.37M median 11.06M best 21.97M  sigma 0.1043  11.2 s
+iter 429 seed 100429: mean 14.13M median 15.53M best 21.82M  sigma 0.1043  15.5 s
+iter 430 seed 100430: mean 5.60M median 5.28M best 20.54M  sigma 0.1042  9.2 s
+  held-out @430: 9.50M +- 2.54M  (random 5.87M, always 5.78M, never 3.83M)  ticks 12527  lineage 8.6
+iter 431 seed 100431: mean 6.93M median 6.43M best 20.45M  sigma 0.1041  9.8 s
+iter 432 seed 100432: mean 5.05M median 5.26M best 12.37M  sigma 0.1041  7.5 s
+iter 433 seed 100433: mean 2.93M median 2.06M best 8.66M  sigma 0.1040  4.6 s
+iter 434 seed 100434: mean 6.50M median 5.84M best 15.03M  sigma 0.1039  8.0 s
+iter 435 seed 100435: mean 6.53M median 6.28M best 14.99M  sigma 0.1039  8.6 s
+iter 436 seed 100436: mean 5.50M median 6.35M best 10.97M  sigma 0.1038  6.8 s
+iter 437 seed 100437: mean 6.12M median 6.02M best 19.28M  sigma 0.1037  9.0 s
+iter 438 seed 100438: mean 4.74M median 2.79M best 15.50M  sigma 0.1036  6.1 s
+iter 439 seed 100439: mean 6.12M median 5.52M best 14.22M  sigma 0.1035  7.6 s
+iter 440 seed 100440: mean 8.47M median 7.36M best 22.82M  sigma 0.1035  9.5 s
+  held-out @440: 6.18M +- 1.82M  (random 5.87M, always 5.78M, never 3.83M)  ticks 11758  lineage 5.6
+iter 441 seed 100441: mean 7.09M median 6.18M best 16.01M  sigma 0.1034  10.1 s
+iter 442 seed 100442: mean 15.92M median 17.72M best 23.86M  sigma 0.1033  13.7 s
+iter 443 seed 100443: mean 5.71M median 4.41M best 17.94M  sigma 0.1032  11.4 s
+iter 444 seed 100444: mean 10.18M median 11.08M best 17.88M  sigma 0.1032  11.0 s
+iter 445 seed 100445: mean 3.27M median 2.58M best 10.13M  sigma 0.1031  5.6 s
+iter 446 seed 100446: mean 4.12M median 3.55M best 9.66M  sigma 0.1030  7.7 s
+iter 447 seed 100447: mean 3.91M median 3.78M best 8.80M  sigma 0.1030  6.7 s
+iter 448 seed 100448: mean 15.30M median 16.72M best 22.22M  sigma 0.1029  14.7 s
+iter 449 seed 100449: mean 4.49M median 4.25M best 9.09M  sigma 0.1028  8.0 s
+iter 450 seed 100450: mean 9.77M median 10.64M best 19.28M  sigma 0.1028  9.8 s
+  held-out @450: 6.65M +- 1.74M  (random 5.87M, always 5.78M, never 3.83M)  ticks 11920  lineage 6.3
+iter 451 seed 100451: mean 6.85M median 6.14M best 16.34M  sigma 0.1028  9.2 s
+iter 452 seed 100452: mean 9.08M median 9.38M best 20.42M  sigma 0.1027  13.1 s
+iter 453 seed 100453: mean 3.27M median 2.88M best 9.95M  sigma 0.1027  6.4 s
+iter 454 seed 100454: mean 4.37M median 4.24M best 12.53M  sigma 0.1026  6.4 s
+iter 455 seed 100455: mean 5.35M median 6.14M best 12.68M  sigma 0.1025  6.8 s
+iter 456 seed 100456: mean 6.61M median 6.00M best 14.78M  sigma 0.1025  9.6 s
+iter 457 seed 100457: mean 4.61M median 4.06M best 14.74M  sigma 0.1024  7.5 s
+iter 458 seed 100458: mean 8.83M median 9.88M best 17.70M  sigma 0.1023  9.1 s
+iter 459 seed 100459: mean 9.20M median 9.09M best 17.61M  sigma 0.1023  11.8 s
+iter 460 seed 100460: mean 3.57M median 2.20M best 13.27M  sigma 0.1022  6.6 s
+  held-out @460: 8.81M +- 2.38M  (random 5.87M, always 5.78M, never 3.83M)  ticks 12717  lineage 8.7
+iter 461 seed 100461: mean 3.96M median 2.56M best 18.82M  sigma 0.1021  7.4 s
+iter 462 seed 100462: mean 1.99M median 1.50M best 7.88M  sigma 0.1021  4.5 s
+iter 463 seed 100463: mean 11.85M median 13.31M best 19.14M  sigma 0.1020  11.9 s
+iter 464 seed 100464: mean 5.03M median 5.40M best 11.95M  sigma 0.1019  9.6 s
+iter 465 seed 100465: mean 10.28M median 10.61M best 18.56M  sigma 0.1019  15.2 s
+iter 466 seed 100466: mean 5.00M median 4.83M best 10.18M  sigma 0.1018  14.2 s
+iter 467 seed 100467: mean 3.89M median 2.89M best 13.18M  sigma 0.1017  10.8 s
+stopping after this iteration
+iter 468 seed 100468: mean 5.19M median 5.77M best 11.19M  sigma 0.1017  13.3 s
+  held-out @468: 8.31M +- 2.53M  (random 5.87M, always 5.78M, never 3.83M)  ticks 12460  lineage 9.2
+done: 468 iterations, 19656 episodes, 90.5 min
