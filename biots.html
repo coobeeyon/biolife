@@ -25,7 +25,8 @@
     dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
     dt { color: #8a9bb0; }
     dd { font-variant-numeric: tabular-nums; }
-    .legend { display: grid; grid-template-columns: 18px 1fr auto; gap: 4px 8px; align-items: center; }
+    .legend { display: grid; grid-template-columns: 18px 1fr auto auto; gap: 4px 10px; align-items: center; }
+    #history { width: 100%; height: 100px; cursor: default; background: #0b1118; }
     .legend .count { font-variant-numeric: tabular-nums; color: #b8c6d4; }
     .swatch { width: 14px; height: 3px; justify-self: center; }
     .hint { color: #6f8196; font-size: 12px; margin-top: 6px; }
@@ -72,8 +73,14 @@
         </dl>
       </section>
       <section>
-        <h2>Biots by main colour</h2>
-        <div class="legend" id="dominant"></div>
+        <h2>Body parts</h2>
+        <div class="legend" id="parts"></div>
+        <div class="hint">Biots with at least one live line of each kind, and that kind's share of all live line length.</div>
+      </section>
+      <section>
+        <h2>History</h2>
+        <canvas id="history" width="512" height="200"></canvas>
+        <div class="hint">Population (grey) and biots with each part over the whole run.</div>
       </section>
       <section>
         <h2>Selected</h2>

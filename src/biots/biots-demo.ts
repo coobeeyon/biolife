@@ -4,18 +4,24 @@
 // after a fight or a mating). Click a biot to follow its numbers, including
 // how many of its lines are flapping right now and what its eyes see; its
 // eyes' cones are drawn faintly, a little brighter while they see something.
+// Eyes are drawn thicker than other lines so they stand out. The side panel
+// counts how many biots have each kind of part and charts those counts and
+// the population over time.
 // The seed comes from ?seed=N (default 1), so a world can be replayed exactly.
 
 import { Biot, FLASH_FERTILISED, FLASH_HIGHLIGHT } from './biot';
 import {
-  DAMAGED_COLOUR, HIGHLIGHT_COLOUR, INJECTOR, LINE_COLOUR, LINE_NAMES, LINE_TYPES, SICK_COLOUR,
+  DAMAGED_COLOUR, EYE, HIGHLIGHT_COLOUR, INJECTOR, LINE_COLOUR, LINE_NAMES, LINE_TYPES, SICK_COLOUR,
 } from './rules';
 import { EYE_HALF_ANGLE, SIGHTS, SIGHT_NAMES, eyeCone } from './vision';
-import { World, dominantType } from './world';
+import { World } from './world';
 
 const FLASH_TICKS = 3;
 const CONE_HALF_ANGLE = (EYE_HALF_ANGLE * Math.PI) / 180;
 const STATS_EVERY_FRAMES = 6;
+const HISTORY_EVERY_TICKS = 1000;
+const HISTORY_SAMPLES = 400;
+const EYE_COLOURS = new Set([LINE_COLOUR[EYE], DAMAGED_COLOUR[EYE]]);
 
 const canvas = document.getElementById('world') as HTMLCanvasElement;
 const context = canvas.getContext('2d')!;
@@ -28,6 +34,10 @@ let world = new World(seed);
 let selected: Biot | null = null;
 let paused = false;
 let frame = 0;
+// Samples of [population, biots with each part...], evenly spaced in ticks.
+let samples: number[][] = [];
+let nextSample = 0;
+let sampleEvery = HISTORY_EVERY_TICKS;
 
 function setSeed(next: number): void {
   seed = next;
@@ -36,6 +46,9 @@ function setSeed(next: number): void {
   history.replaceState(null, '', url);
   world = new World(seed);
   selected = null;
+  samples = [];
+  nextSample = 0;
+  sampleEvery = HISTORY_EVERY_TICKS;
   element('seed').textContent = `seed ${seed}`;
 }
 
@@ -75,9 +88,9 @@ function draw(): void {
       batch.push(biot.x + line.sx, biot.y + line.sy, biot.x + line.ex, biot.y + line.ey);
     }
   }
-  context.lineWidth = Math.max(1, 1.6 * scale);
   context.lineCap = 'round';
   for (const [colour, batch] of batches) {
+    context.lineWidth = Math.max(1, (EYE_COLOURS.has(colour) ? 3 : 1.6) * scale);
     context.strokeStyle = colour;
     context.beginPath();
     for (let i = 0; i < batch.length; i += 4) {
@@ -147,10 +160,12 @@ function updateStats(): void {
   element('statGeneration').textContent = String(biots.reduce((max, b) => Math.max(max, b.generation), 0));
   element('statSpecies').textContent = String(new Set(biots.map((b) => b.genome.species)).size);
 
-  const counts = new Array(LINE_TYPES).fill(0);
-  for (const biot of biots) counts[dominantType(biot)]++;
-  element('dominant').innerHTML = LINE_NAMES.map((name, type) =>
-    `<span class="swatch" style="background:${LINE_COLOUR[type]}"></span><span>${name}</span><span class="count">${counts[type]}</span>`).join('');
+  const { having, length } = partCounts();
+  const total = length.reduce((a, b) => a + b, 0) || 1;
+  element('parts').innerHTML = LINE_NAMES.map((name, type) =>
+    `<span class="swatch" style="background:${LINE_COLOUR[type]}"></span><span>${name}</span>`
+    + `<span class="count">${having[type]} biots</span><span class="count">${Math.round((100 * length[type]) / total)}%</span>`).join('');
+  drawHistory();
 
   const biot = selected;
   if (!biot) return;
@@ -175,10 +190,56 @@ function updateStats(): void {
   element('selState').textContent = state.join(', ');
 }
 
+/** For each part kind: how many biots have a live line of it, and its total live length. */
+function partCounts(): { having: number[]; length: number[] } {
+  const having = new Array(LINE_TYPES).fill(0);
+  const length = new Array(LINE_TYPES).fill(0);
+  for (const biot of world.biots) {
+    for (let type = 0; type < LINE_TYPES; type++) {
+      const live = biot.body.liveByType[type];
+      if (live > 0) { having[type]++; length[type] += live; }
+    }
+  }
+  return { having, length };
+}
+
+function sampleHistory(): void {
+  if (world.tick < nextSample) return;
+  nextSample = world.tick + sampleEvery;
+  samples.push([world.biots.length, ...partCounts().having]);
+  // Keep the whole run visible: when full, halve the resolution.
+  if (samples.length > HISTORY_SAMPLES) {
+    samples = samples.filter((_, i) => i % 2 === 0);
+    sampleEvery *= 2;
+  }
+}
+
+/** Population in grey and biots with each part in that part's colour, scaled to the peak. */
+function drawHistory(): void {
+  const chart = element('history') as HTMLCanvasElement;
+  const g = chart.getContext('2d')!;
+  g.clearRect(0, 0, chart.width, chart.height);
+  if (samples.length < 2) return;
+  const peak = Math.max(1, ...samples.map((sample) => sample[0]));
+  const x = (i: number) => (i / (samples.length - 1)) * (chart.width - 4) + 2;
+  const y = (v: number) => chart.height - 4 - (v / peak) * (chart.height - 8);
+  const series = [{ colour: '#8a9bb0', index: 0 }, ...LINE_NAMES.map((_, type) => ({ colour: LINE_COLOUR[type], index: type + 1 }))];
+  g.lineWidth = 2;
+  for (const { colour, index } of series) {
+    g.strokeStyle = colour;
+    g.beginPath();
+    samples.forEach((sample, i) => (i === 0 ? g.moveTo(x(i), y(sample[index])) : g.lineTo(x(i), y(sample[index]))));
+    g.stroke();
+  }
+  g.fillStyle = '#8a9bb0';
+  g.font = '20px system-ui, sans-serif';
+  g.fillText(String(peak), 6, 22);
+}
+
 function tick(): void {
   if (!paused) {
     const steps = Number(speedSelect.value);
-    for (let i = 0; i < steps; i++) world.step();
+    for (let i = 0; i < steps; i++) { world.step(); sampleHistory(); }
   }
   draw();
   if (frame++ % STATS_EVERY_FRAMES === 0) updateStats();

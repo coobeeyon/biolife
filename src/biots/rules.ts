@@ -18,8 +18,8 @@ export const LINE_NAMES = ['leaf', 'shield', 'mouth', 'tooth', 'eye', 'injector'
 
 export const MASS_PER_PIXEL = [4, 2, 1, 2, 1, 1];
 
-export const LINE_COLOUR = ['rgb(0,192,0)', 'rgb(200,183,40)', 'rgb(255,0,0)', 'rgb(255,255,255)', 'rgb(50,100,255)', 'rgb(7,223,215)'];
-export const DAMAGED_COLOUR = ['rgb(0,128,0)', 'rgb(100,92,20)', 'rgb(128,0,0)', 'rgb(192,192,192)', 'rgb(0,38,160)', 'rgb(0,128,128)'];
+export const LINE_COLOUR = ['rgb(0,192,0)', 'rgb(200,183,40)', 'rgb(255,0,0)', 'rgb(255,255,255)', 'rgb(90,150,255)', 'rgb(7,223,215)'];
+export const DAMAGED_COLOUR = ['rgb(0,128,0)', 'rgb(100,92,20)', 'rgb(128,0,0)', 'rgb(192,192,192)', 'rgb(40,80,200)', 'rgb(0,128,128)'];
 export const SICK_COLOUR = ['rgb(255,0,255)', 'rgb(216,1,255)', 'rgb(192,0,192)', 'rgb(255,128,255)', 'rgb(128,0,128)', 'rgb(168,32,218)'];
 export const HIGHLIGHT_COLOUR = 'rgb(255,255,0)';
 
