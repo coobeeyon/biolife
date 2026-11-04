@@ -60,6 +60,7 @@ export interface WorldSettings {
   maxSpin: number;                 // Degrees per tick
   maxFlexPerTick: number;          // Degrees a line may bend per tick
   brainInterval: number;           // Ticks between brain steps (lines keep swinging in between)
+  learning: boolean;               // Brains learn during life (false: as if every learning rate were 0)
 }
 
 export const DEFAULT_SETTINGS: WorldSettings = {
@@ -81,6 +82,7 @@ export const DEFAULT_SETTINGS: WorldSettings = {
   maxSpin: 3,
   maxFlexPerTick: 3,
   brainInterval: 4,
+  learning: true,
 };
 
 export function clamp(value: number, limit: number): number {

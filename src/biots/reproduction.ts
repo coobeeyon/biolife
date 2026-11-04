@@ -4,7 +4,8 @@
 // the stored genome of the last male to fertilise her, if any), is mutated,
 // and is born small with only the first ring of its segments showing. Its
 // sex is male with chance "chance male"/255. Males never give birth; they pass
-// genes only through injectors.
+// genes only through injectors. What she spends on a litter is tallied, so
+// that learning (brain.ts) does not count giving birth as a loss of energy.
 //
 // A child is placed one mother's box-width or box-height away in one of the
 // eight neighbouring directions (tried in turn from a random start), and only
@@ -42,6 +43,7 @@ export function reproduce(world: Nursery, mother: Biot): number {
   if (mother.male || mother.energy < 2 * mother.adultBase) return 0;
   const { random, settings } = world;
   const litter = mother.genome.children;
+  mother.givenToYoung += mother.energy - mother.adultBase;
   mother.energy = mother.adultBase;
   const share = Math.trunc(mother.adultBase / litter);
   let placed = 0;

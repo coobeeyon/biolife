@@ -20,7 +20,7 @@ const noWorld = { reproduce() {} };
 const close = (actual, expected, tolerance = 1e-6) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not within ${tolerance} of ${expected}`);
 
-/** Sets the brain's output head to constants: gate, amplitude and rate logits. */
+/** Sets the brain's output head to constants: gate, amplitude and rate logits (a gate of +-20 is certain in practice). */
 function fixedHead(genome, gate, amplitude = 0, rate = 0) {
   genome.brain.head.weights.fill(0);
   genome.brain.head.biases.set([gate, amplitude, rate]);
@@ -39,7 +39,7 @@ function plainGenome(seed = 1) {
   }
   genome.adultSizeFemale = genome.adultSizeMale = 5;
   genome.disperse = false;
-  return fixedHead(genome, -1);
+  return fixedHead(genome, -20);
 }
 
 function makeBiot(genome, { id = 1, motherId = 0, male = false, energy, x = 800, y = 500, world = settings } = {}) {
@@ -335,7 +335,7 @@ test('the brain hears the global token: touching changes what every line remembe
 test('a line with its gate on swings, kicks at neutral, and its thrust ignores world position', () => {
   // Amplitude 10 + 80 sigmoid(0) = 50 degrees at 1 + round(2 sigmoid(10)) = 3 degrees per tick:
   // the first kick after 34 ticks, then one every 100 / 3 ticks.
-  const genome = flapGenome(5, 0, 10);
+  const genome = flapGenome(20, 0, 10);
   const near = swim(genome);
   const far = swim(genome, { x: 70000, y: 50000 });
   assert.equal(near.biot.brain.amplitude[0], 50);
@@ -353,7 +353,7 @@ test('a line with its gate on swings, kicks at neutral, and its thrust ignores w
 });
 
 test('lines with the gate off, and severed lines, do not flap', () => {
-  const still = swim(flapGenome(-5, 0, 10));
+  const still = swim(flapGenome(-20, 0, 10));
   assert.equal(still.kicks.size, 0);
   assert.equal(still.biot.brain.flapping, 0);
   assert.equal(still.biot.dx, 0);
@@ -365,7 +365,7 @@ test('lines with the gate off, and severed lines, do not flap', () => {
     biot.regenerate = () => {};
     biot.body.cut(8, 100);
   };
-  const cut = swim(flapGenome(5, 0, 10), { prepare: sever });
+  const cut = swim(flapGenome(20, 0, 10), { prepare: sever });
   assert.ok(cut.biot.body.lines[8].state <= 0);
   assert.equal(cut.kicks.get(8), undefined);
   assert.ok(cut.kicks.get(0) >= 11);
@@ -373,7 +373,7 @@ test('lines with the gate off, and severed lines, do not flap', () => {
 });
 
 test('the brain can think every few ticks; lines keep swinging in between', () => {
-  const genome = flapGenome(5, 0, 10);
+  const genome = flapGenome(20, 0, 10);
   const open = { ...settings, width: 100000, height: 100000, brainInterval: 7 };
   const biot = makeBiot(copyGenome(genome), { x: 20000, y: 20000, world: open });
   let kicks = 0;

@@ -4,7 +4,10 @@
 // after a fight or a mating). Click a biot to follow its numbers, including
 // how many of its lines are flapping right now and what its eyes see; its
 // eyes' cones are drawn faintly, a little brighter while they see something.
-// Eyes are drawn thicker than other lines so they stand out. The side panel
+// Eyes are drawn thicker than other lines so they stand out. Its learning line
+// shows its learning rate and trace decay genes, its average reward per brain
+// step (energy gained / adult base) and how far learning has moved its brain
+// weights from the ones it was born with. The side panel
 // counts how many biots have each kind of part and charts those counts and
 // the population over time.
 // The seed comes from ?seed=N (default 1), so a world can be replayed exactly.
@@ -149,6 +152,15 @@ function eyesText(biot: Biot): string {
   return `${eyes}, seeing: ${SIGHT_NAMES.map((name, kind) => `${name} ${seeing[kind]}`).join(', ')}`;
 }
 
+/** "rate α 0.0031, trace λ 0.72, avg reward b 1.2e-4, learned change 0.35%". */
+function learningText(biot: Biot): string {
+  const brain = biot.brain;
+  const reward = brain.rewardedSteps > 0 ? brain.baseline.toExponential(1) : '—';
+  const change = world.settings.learning ? `${(100 * brain.learnedChange()).toFixed(2)}%` : 'off';
+  return `rate α ${brain.learningRate.toPrecision(2)}, trace λ ${brain.traceDecay.toFixed(2)}, `
+    + `avg reward b ${reward} per brain step, learned change ${change}`;
+}
+
 function updateStats(): void {
   const biots = world.biots;
   element('statTick').textContent = world.tick.toLocaleString();
@@ -185,6 +197,7 @@ function updateStats(): void {
     .filter(([, length]) => length > 0).map(([name, length]) => `${name} ${length}`).join(', ');
   element('selFlapping').textContent = `${biot.brain.flapping} of ${biot.brain.lineCount} lines`;
   element('selEyes').textContent = eyesText(biot);
+  element('selLearning').textContent = learningText(biot);
   const state = [!alive ? 'dead' : '', biot.sick > 0 ? 'sick' : '', biot.injured ? 'injured' : '',
     biot.dissolving ? 'dissolving' : '', biot.mate ? 'fertilised' : '', biot.adult ? 'adult' : 'juvenile'].filter(Boolean);
   element('selState').textContent = state.join(', ');

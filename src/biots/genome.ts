@@ -14,12 +14,20 @@
 // biases are uniform within +-1/sqrt(fan-in), so a brain whose inputs are all
 // zero still says something.
 //
+// Two more genes say how the brain learns during life (see brain.ts): the
+// learning rate, log-uniform over 0.0001..0.1 in a random genome, and the
+// trace decay, uniform over 0..0.99. Learning changes a copy of the brain
+// weights, never the genome, so children inherit only these genes and the
+// genome's own weights. A learning rate near the bottom of its range all but
+// switches learning off, so evolution can choose not to learn.
+//
 // Mutation, with chance c/1024 per gene: a body gene is replaced by a fresh
 // uniform draw; a brain number is nudged by a normal step of half its layer's
-// starting standard deviation. Crossover (when the mother was fertilised)
-// takes each gene group from the father with chance one half: a segment, an
-// arm's template, a scalar gene, one row of a weight matrix or one whole bias
-// vector.
+// starting standard deviation; the learning rate is multiplied by
+// exp(N(0, 0.5)) and the trace decay nudged by N(0, 0.1), each kept within
+// its range. Crossover (when the mother was fertilised) takes each gene group
+// from the father with chance one half: a segment, an arm's template, a scalar
+// gene, one row of a weight matrix or one whole bias vector.
 
 import { Random } from './random';
 import { LEAF, LIMBS, SEGMENTS, TEMPLATES } from './rules';
@@ -81,6 +89,13 @@ export const BRAIN_LAYERS: readonly LayerShape[] = [
 /** Number of brain genes (weights and biases). */
 export const BRAIN_GENES = BRAIN_LAYERS.reduce((sum, layer) => sum + layer.rows * (layer.cols + 1), 0);
 
+/** Ranges of the two learning genes. */
+export const MIN_LEARNING_RATE = 1e-4;
+export const MAX_LEARNING_RATE = 1e-1;
+export const MAX_TRACE_DECAY = 0.99;
+const LEARNING_RATE_STEP = 0.5;               // Mutation: rate *= exp(N(0, 0.5))
+const TRACE_DECAY_STEP = 0.1;                 // Mutation: decay += N(0, 0.1)
+
 export interface Genome {
   armCount: number;             // 1..8
   armTemplate: number[];        // [8], 0..3
@@ -98,6 +113,8 @@ export interface Genome {
   maxAge: number;               // 0..255, lifespan = 1280 * (maxAge + 1)
   templates: SegmentGene[][];   // [4][10]
   brain: BrainGenome;
+  learningRate: number;         // 0.0001..0.1, step size of learning during life
+  traceDecay: number;           // 0..0.99, how long the brain remembers what it did
 }
 
 /** Shapes the random genomes of a new world. */
@@ -160,6 +177,16 @@ export function randomBrain(random: Random): BrainGenome {
   return brain;
 }
 
+export const clampLearningRate = (rate: number) => Math.min(MAX_LEARNING_RATE, Math.max(MIN_LEARNING_RATE, rate));
+export const clampTraceDecay = (decay: number) => Math.min(MAX_TRACE_DECAY, Math.max(0, decay));
+
+/** Fresh random learning genes, written into the genome. */
+export function randomLearning(genome: Genome, random: Random): void {
+  const low = Math.log(MIN_LEARNING_RATE), high = Math.log(MAX_LEARNING_RATE);
+  genome.learningRate = Math.exp(low + (high - low) * random.real());
+  genome.traceDecay = MAX_TRACE_DECAY * random.real();
+}
+
 /** True if at least one built arm has at least one visible segment. */
 export function hasBody(genome: Genome): boolean {
   for (let limb = 0; limb < genome.armCount; limb++) {
@@ -200,7 +227,10 @@ export function randomGenome(random: Random, options: RandomBodyOptions = NEW_WO
       maxAge: random.below(256),
       templates,
       brain: randomBrain(random),
+      learningRate: 0,
+      traceDecay: 0,
     };
+    randomLearning(genome, random);
     if (hasBody(genome)) return genome;
   }
 }
@@ -261,6 +291,8 @@ export function mutate(genome: Genome, random: Random, chance: number): number {
   if (hit()) genome.chanceMale = random.byte();
   if (hit()) genome.maxAge = random.byte();
   for (let arm = 0; arm < LIMBS; arm++) if (hit()) genome.armTemplate[arm] = random.below(TEMPLATES);
+  if (hit()) genome.learningRate = clampLearningRate(genome.learningRate * Math.exp(LEARNING_RATE_STEP * random.normal()));
+  if (hit()) genome.traceDecay = clampTraceDecay(genome.traceDecay + TRACE_DECAY_STEP * random.normal());
 
   for (const { name, std } of BRAIN_LAYERS) {
     const { weights, biases } = genome.brain[name];
@@ -295,6 +327,8 @@ export function crossover(mother: Genome, father: Genome, random: Random): void 
   if (pick()) mother.armCount = father.armCount;
   if (pick()) mother.mirrored = father.mirrored;
   if (pick()) mother.chanceMale = father.chanceMale;
+  if (pick()) mother.learningRate = father.learningRate;
+  if (pick()) mother.traceDecay = father.traceDecay;
 
   for (const { name, rows, cols } of BRAIN_LAYERS) {
     const to = mother.brain[name];

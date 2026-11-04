@@ -40,6 +40,7 @@ export interface BiotBirth {
   energy?: number;        // Defaults to the adult base energy (random biots)
   newborn: boolean;       // Newborns reveal their body ring by ring
   settings: WorldSettings;
+  brainWeights?: Float64Array;   // Working brain weights to start from (default: the genome's)
 }
 
 export class Biot {
@@ -65,6 +66,7 @@ export class Biot {
   rotation = 0;                    // Degrees, within (-360, 360)
 
   energy: number;
+  givenToYoung = 0;                // Energy spent on litters so far (learning does not count it as lost)
   childBase = 0;
   stepEnergy = 0;
   age = 0;
@@ -105,7 +107,7 @@ export class Biot {
     this.body.layout(true);
     this.childBase = this.body.totalLength * settings.startEnergyPerPixel;
     this.stepEnergy = this.computeStepEnergy();
-    this.brain = new Brain(genome, this.body);
+    this.brain = new Brain(genome, this.body, birth.brainWeights);
   }
 
   private computeStepEnergy(): number {
