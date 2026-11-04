@@ -38,7 +38,9 @@
 //
 // Learning during life. The network runs on working weights: a copy of the
 // genome's brain weights made at birth, which the biot changes as it lives;
-// the genome itself never changes. Learning is REINFORCE with an eligibility
+// its own genome never changes. With learning inherited (the default; see
+// reproduction.ts), what a parent has learned by the time it breeds becomes
+// its children's brain genes, so learning accumulates down the generations. Learning is REINFORCE with an eligibility
 // trace, with energy as the reward:
 //
 //   reward     r = (energy now - energy at the last brain step) / adult base,
@@ -121,6 +123,15 @@ export function flattenBrain(brain: BrainGenome, to = new Float64Array(BRAIN_GEN
     to.set(brain[name].biases, at + rows * cols);
   }
   return to;
+}
+
+/** Writes flat weights (say, a brain's learned working weights) back into a genome's brain. */
+export function unflattenBrain(flat: Float64Array, brain: BrainGenome): void {
+  for (const { name, rows, cols } of BRAIN_LAYERS) {
+    const at = LAYER_AT.get(name)!;
+    brain[name].weights.set(flat.subarray(at, at + rows * cols));
+    brain[name].biases.set(flat.subarray(at + rows * cols, at + rows * (cols + 1)));
+  }
 }
 
 function layerViews(flat: Float64Array): Layers {

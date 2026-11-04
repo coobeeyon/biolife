@@ -3,7 +3,9 @@
 // litter: each child gets an equal share, starts from her genome (crossed with
 // the stored genome of the last male to fertilise her, if any), is mutated,
 // and is born small with only the first ring of its segments showing. Its
-// sex is male with chance "chance male"/255. Males never give birth; they pass
+// sex is male with chance "chance male"/255. With learning inherited (the
+// default), the brain genes passed on are what each parent has learned so
+// far, so learning accumulates down the generations. Males never give birth; they pass
 // genes only through injectors. What she spends on a litter is tallied, so
 // that learning (brain.ts) does not count giving birth as a loss of energy.
 //
@@ -49,7 +51,7 @@ export function reproduce(world: Nursery, mother: Biot): number {
   let placed = 0;
 
   for (let n = 0; n < litter; n++) {
-    const genome = copyGenome(mother.genome);
+    const genome = settings.inheritLearning ? mother.learnedGenome() : copyGenome(mother.genome);
     let fathersLine = false;
     if (mother.mate) {
       crossover(genome, mother.mate, random);

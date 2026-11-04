@@ -194,8 +194,8 @@ test('the learning genes are not brain weights: every body still carries 787 of 
   }
 });
 
-test('learning changes the working weights, never the genome, and children start from the genome', () => {
-  const world = new World(6, { mutationChance: 0, initialPopulation: 0 });
+test('learning changes the working weights, never the genome; without inheritance children start from the genome', () => {
+  const world = new World(6, { mutationChance: 0, initialPopulation: 0, inheritLearning: false });
   const genome = genomeWithLines(7, 3, 8);
   genome.learningRate = 0.1;
   genome.traceDecay = 0.9;
@@ -240,4 +240,33 @@ test('with learning, the same seed gives the same world, weights included', () =
   const off = snapshot(9, { learning: false });
   assert.equal(off.learned, 0);
   assert.notEqual(off.state, a.state);
+});
+
+test('with learning inherited, children start from their mother\'s learned weights, and a father passes on his', () => {
+  const world = new World(6, { mutationChance: 0, initialPopulation: 0 });
+  assert.equal(world.settings.inheritLearning, true, 'inheritance is the default');
+  const genome = genomeWithLines(7, 3, 8);
+  genome.learningRate = 0.1;
+  genome.traceDecay = 0.9;
+  const mother = makeBiot(genome, { id: 50, world: world.settings });
+  mother.x = 200; mother.y = 200;
+  world.biots = [mother];
+  for (let t = 0; t < 400; t++) {
+    mother.brain.think(mother, world);
+    mother.energy += t % 8 < 4 ? 50 : -50;
+  }
+  assert.ok(mother.brain.learnedChange() > 0);
+  const learned = Float32Array.from(mother.brain.weights);   // Genes are stored as float32
+  mother.energy = 2.5 * mother.adultBase;
+  assert.ok(reproduce(world, mother) > 0);
+  const child = world.biots[1];
+  assert.deepEqual(Array.from(child.brain.weights), Array.from(learned).map(Number));
+  assert.deepEqual(Array.from(flattenBrain(child.genome.brain)), Array.from(learned).map(Number), 'the learning is in the child\'s genes');
+
+  // A father's learned weights are what he leaves with the mother.
+  const father = makeBiot(genomeWithLines(8, 3, 8), { id: 60, world: world.settings });
+  father.brain.weights[0] += 0.5;
+  mother.fertilise(father, world.tick);
+  assert.equal(mother.mate.brain.embed.weights[0], Math.fround(father.brain.weights[0]));
+  assert.notEqual(mother.mate.brain.embed.weights[0], father.genome.brain.embed.weights[0]);
 });

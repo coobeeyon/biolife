@@ -61,6 +61,7 @@ export interface WorldSettings {
   maxFlexPerTick: number;          // Degrees a line may bend per tick
   brainInterval: number;           // Ticks between brain steps (lines keep swinging in between)
   learning: boolean;               // Brains learn during life (false: as if every learning rate were 0)
+  inheritLearning: boolean;        // Children's brain genes are their parents' learned weights, not their genes
 }
 
 export const DEFAULT_SETTINGS: WorldSettings = {
@@ -83,6 +84,7 @@ export const DEFAULT_SETTINGS: WorldSettings = {
   maxFlexPerTick: 3,
   brainInterval: 4,
   learning: true,
+  inheritLearning: true,
 };
 
 export function clamp(value: number, limit: number): number {

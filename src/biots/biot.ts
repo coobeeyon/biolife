@@ -20,8 +20,8 @@
 // reflected.
 
 import { Body, totalLengthAt } from './body';
-import { Brain, Surroundings } from './brain';
-import { Genome } from './genome';
+import { Brain, Surroundings, unflattenBrain } from './brain';
+import { Genome, copyGenome } from './genome';
 import { LIMBS, MAX_RATIO, SEGMENTS, SLOTS, WorldSettings, clamp } from './rules';
 
 export interface PairMemory { ticks: number; seen: number }
@@ -270,8 +270,15 @@ export class Biot {
     this.spin = clamp(this.spin + (spinScale * across) / mass, maxSpin);
   }
 
+  /** A copy of this biot's genome with its brain genes replaced by what it has learned so far. */
+  learnedGenome(): Genome {
+    const genome = copyGenome(this.genome);
+    unflattenBrain(this.brain.weights, genome.brain);
+    return genome;
+  }
+
   fertilise(male: Biot, tick: number): void {
-    this.mate = male.genome;
+    this.mate = this.settings.inheritLearning ? male.learnedGenome() : male.genome;
     this.mateId = male.id;
     this.mateGeneration = male.generation;
     this.flash = FLASH_FERTILISED;
