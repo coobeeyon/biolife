@@ -13,6 +13,7 @@ export default defineConfig({
         grow: resolve(__dirname, 'grow.html'),
         prototype: resolve(__dirname, 'prototype.html'),
         biots: resolve(__dirname, 'biots.html'),
+        forage: resolve(__dirname, 'forage.html'),
       },
     },
   },

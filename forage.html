@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BioLife — forage</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0b1118; color: #d8e2ec; font-family: system-ui, sans-serif; font-size: 13px; }
+    header { display: flex; gap: 12px; align-items: baseline; padding: 10px 16px 4px; }
+    header h1 { font-size: 16px; font-weight: 600; }
+    header p { color: #8a9bb0; }
+    nav a { color: #7fb8e6; }
+    .controls { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 6px 16px 10px; border-bottom: 1px solid #1c2733; }
+    .controls .buttons { display: flex; gap: 6px; }
+    .controls label { display: flex; gap: 6px; align-items: center; }
+    button, select { background: #1c2733; color: #d8e2ec; border: 1px solid #33475c; border-radius: 4px; padding: 4px 10px; font: inherit; cursor: pointer; }
+    #seed { color: #8a9bb0; }
+    main { display: flex; gap: 14px; padding: 12px 16px; align-items: flex-start; }
+    #stage { flex: 1 1 auto; min-width: 0; }
+    canvas { display: block; width: 100%; border-radius: 4px; background: #000; cursor: crosshair; }
+    aside { flex: 0 0 290px; display: flex; flex-direction: column; gap: 12px; }
+    section { background: #111a24; border: 1px solid #1c2733; border-radius: 6px; padding: 10px 12px; }
+    section h2 { font-size: 12px; font-weight: 600; color: #8a9bb0; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+    dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
+    dt { color: #8a9bb0; }
+    dd { font-variant-numeric: tabular-nums; }
+    .legend { display: grid; grid-template-columns: 18px 1fr 18px 1fr; gap: 4px 8px; align-items: center; }
+    .swatch { width: 14px; height: 4px; justify-self: center; border-radius: 2px; }
+    .swatch.dot { width: 6px; height: 6px; border-radius: 50%; }
+    .hint { color: #6f8196; font-size: 12px; margin-top: 6px; }
+    @media (max-width: 1000px) {
+      main { flex-direction: column; align-items: stretch; }
+      aside { flex-basis: auto; width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>BioLife — forage</h1>
+    <nav><a href="/">tank</a> · <a href="/grow.html">growth</a> · <a href="/swim.html">swimming</a> · <a href="/biots.html">biots</a></nav>
+    <p>Rigid bodies that live only by eating: fins push, eyes see, mouths eat.</p>
+  </header>
+  <div class="controls">
+    <div class="buttons">
+      <button id="play">Pause</button>
+      <button id="reset" title="Restart this world from the same seed">Reset</button>
+      <button id="newWorld" title="Start a world from a new seed">New world</button>
+    </div>
+    <label>Speed <select id="speed">
+      <option value="1" selected>1×</option>
+      <option value="4">4×</option>
+      <option value="16">16×</option>
+      <option value="64">64×</option>
+    </select></label>
+    <label>Show <select id="show"></select></label>
+    <span id="seed"></span>
+  </div>
+  <main>
+    <div id="stage"><canvas id="world"></canvas></div>
+    <aside>
+      <section>
+        <h2>World</h2>
+        <dl>
+          <dt>Tick</dt><dd id="statTick"></dd>
+          <dt>Pellets lying</dt><dd id="statFood"></dd>
+          <dt>Creatures alive</dt><dd id="statAlive"></dd>
+          <dt>Pellets eaten</dt><dd id="statEaten"></dd>
+        </dl>
+      </section>
+      <section>
+        <h2>Parts</h2>
+        <div class="legend" id="legend"></div>
+        <div class="hint">A firing fin shows a pale jet off its tip. Faint green discs are food patches.</div>
+      </section>
+      <section>
+        <h2>Selected</h2>
+        <dl>
+          <dt>Creature</dt><dd id="selId">—</dd>
+          <dt>Body</dt><dd id="selBody"></dd>
+          <dt>Mass</dt><dd id="selMass"></dd>
+          <dt>Energy</dt><dd id="selEnergy"></dd>
+          <dt>Pellets eaten</dt><dd id="selPellets"></dd>
+          <dt>Energy eaten</dt><dd id="selEaten"></dd>
+          <dt>Per 1000 ticks</dt><dd id="selRate"></dd>
+          <dt>Last 1000 ticks</dt><dd id="selRecent"></dd>
+          <dt>Spent</dt><dd id="selSpent"></dd>
+          <dt>Speed</dt><dd id="selSpeed"></dd>
+          <dt>Eyes</dt><dd id="selEyes"></dd>
+          <dt>State</dt><dd id="selState"></dd>
+        </dl>
+        <div class="hint">Click a creature to select it. Add ?seed=N to the address for a particular world.</div>
+      </section>
+    </aside>
+  </main>
+  <script type="module" src="/src/forage/forage-demo.ts"></script>
+</body>
+</html>

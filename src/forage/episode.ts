@@ -1,0 +1,58 @@
+// Single-creature episodes, for measurements and tests: one body with one
+// kind of controller in a fresh world of a given seed, run for a number of
+// ticks (or until it dies), and what it achieved. The same seed gives the
+// same food and the same starting spot whatever the controller, so
+// controllers can be compared seed by seed.
+
+import { Random } from '../biots/random';
+import { ConstantThrust, Controller, NoThrust, RandomThrust } from './controller';
+import { ScriptedForager } from './forager';
+import type { BodyGenome } from './genome';
+import { ForageSettings } from './rules';
+import { ForageWorld } from './world';
+
+export type ControllerKind = 'scripted' | 'none' | 'constant' | 'random';
+export const CONTROLLER_KINDS: readonly ControllerKind[] = ['scripted', 'none', 'constant', 'random'];
+
+export function makeController(kind: ControllerKind, random: Random, settings: ForageSettings): Controller {
+  switch (kind) {
+    case 'scripted': return new ScriptedForager(random, settings);
+    case 'none': return new NoThrust();
+    case 'constant': return new ConstantThrust(1);
+    case 'random': return new RandomThrust(random);
+  }
+}
+
+export interface EpisodeResult {
+  ticks: number;                // Ticks lived (= the episode length if it survived)
+  survived: boolean;
+  pelletsEaten: number;
+  energyEaten: number;
+  upkeepPaid: number;
+  thrustPaid: number;
+  finalEnergy: number;
+  distance: number;             // Path length travelled by the centre of mass
+}
+
+export function runEpisode(
+  seed: number, genome: BodyGenome, kind: ControllerKind, ticks: number, settings: Partial<ForageSettings> = {},
+): EpisodeResult {
+  const world = new ForageWorld(seed, settings);
+  const creature = world.add(genome, makeController(kind, world.controllerRandom(0), world.settings));
+  let distance = 0;
+  while (world.tick < ticks && !creature.dead) {
+    const x = creature.x, y = creature.y;
+    world.step();
+    distance += Math.hypot(creature.x - x, creature.y - y);
+  }
+  return {
+    ticks: creature.age,
+    survived: !creature.dead,
+    pelletsEaten: creature.pelletsEaten,
+    energyEaten: creature.energyEaten,
+    upkeepPaid: creature.upkeepPaid,
+    thrustPaid: creature.thrustPaid,
+    finalEnergy: creature.energy,
+    distance,
+  };
+}
