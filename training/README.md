@@ -97,3 +97,84 @@ Caveats:
   steady direction.
 - Body 0 has attackChildren set, so clones may eat one another. Energy eaten
   from a lineage member counts as gathered.
+
+# Forage brain training runs (CMA-ES)
+
+Results of `npm run train-forage` (tools/train-forage.cjs, worker
+tools/forage-worker.cjs): CMA-ES over the 857 weights of a forage creature's
+transformer brain (src/forage/brain.ts, width 8), driving the fixed
+hand-designed forager body (src/forage/forager.ts) in place of its script.
+`npm run evaluate-forage -- --run NAME` re-runs a run's final evaluation.
+
+## Set-up
+
+- Episode: the forager body alone in a fresh forage world (seeded), placed
+  where the world puts it, 20,000 ticks or until it starves (starving on).
+  Fitness: total energy eaten. Common random numbers: all 40 samples of an
+  iteration run the same world seed (300000 + iteration).
+- Brain: one token per part, eye ray and the global row (29 tokens for this
+  body), thinks every tick, fin thrust = sigmoid(head output). Starting mean:
+  the random brain of seed 1. lambda = 40, 20 worker threads.
+- Curve: the mean brain every 10 iterations on 20 held-out seeds
+  (700001..700020). Final: 40 fresh seeds (710001..710040), with the
+  baselines on the same seeds (the script is a yardstick only).
+- Cost: the forward pass is ~29 us per tick (sim alone ~1 us), so a full
+  20,000-tick episode is ~0.6 s. An iteration took 0.2-0.4 s while every
+  sample starved by ~2,000-3,000 ticks and 1.5-2.7 s once most survived, plus
+  ~1 s every ~4 iterations for CMA-ES's eigendecomposition (n = 857).
+
+## Runs (November 2026)
+
+- `forage-d8/`: sense gain 1 (the rows as encodeTokens writes them),
+  sigma0 0.2. Stopped after 26 min (2,821 iterations): the held-out curve rose
+  from ~40 to ~530 by iteration 1,000 and then stayed at 530-630. The brain
+  it found is blind: three fins at full thrust and one at 0.1, a fixed
+  circling gait whose fin outputs do not change at all when a pellet comes
+  into view (saturated sigmoids). Probing the starting brain showed why: a
+  pellet seen by one ray moves a fin's output by ~0.007 (sigmoid input),
+  because a fin's token hears of it only as 1 of 29 tokens averaged by
+  attention. Fitness noise was also large: over perturbations of the mean,
+  the rank correlation of eaten energy between two different seeds was 0.22
+  (0.41 with 8 seeds each).
+- `forage-d8-gain10/`: the one fix. Same seeds and start, but with sense gain
+  10 (each ray's hit-class one-hot and nearness multiplied by 10 at the
+  brain's input), which raises that starting sensitivity ~18-fold (0.126).
+  60 min, 3,930 iterations, sigma 0.2 -> 0.093. Held-out mean per 500
+  iterations: 156, 254, 413, 902, 1192, 1938, 2901, 4177; survivors appeared
+  after ~2,700 iterations (0 -> 14/20 by the end). Still rising when its time
+  ran out.
+- `forage-d8-gain10-cont/`: the same run continued for 24 min (740 iterations)
+  from its final mean, sigma0 0.1 (CMA-ES restarted: fresh paths, sampling
+  seed 2; the training seeds 300001.. repeat). Held-out mean per 200
+  iterations: 5276, 5327, 5861, 5897; sigma 0.1 -> 0.058. This mean is the one
+  bundled for the forage page (src/forage/trained-brain.json).
+
+Final evaluation, 40 fresh seeds x 20,000 ticks (final-evaluation.json):
+
+| controller | eaten mean +- se | survivors | ticks lived | wall % of ticks | touches / 10k ticks |
+|---|---|---|---|---|---|
+| brain, gain 1 (forage-d8) | 500 +- 49 | 0/40 | 3,186 | 1.8 | 5.9 |
+| brain, gain 10 (forage-d8-gain10) | 4,761 +- 300 | 29/40 | 17,144 | 0.0 | 0.1 |
+| brain, gain 10 continued | 5,681 +- 274 | 34/40 | 18,321 | 0.0 | 0.1 |
+| scripted forager (yardstick) | 8,390 +- 96 | 40/40 | 20,000 | 0.0 | 0.0 |
+| no thrust | 2 +- 1 | 0/40 | 2,417 | 0.0 | 0.0 |
+| constant thrust | 29 +- 7 | 0/40 | 1,614 | 53.2 | 19.7 |
+| random thrust | 65 +- 12 | 0/40 | 2,119 | 3.9 | 14.9 |
+
+Paired on the same seeds: the continued brain ate more than every baseline on
+40/40 seeds and more than the script on 1/40 (script minus brain 2,708 +-
+306); continuing added 920 +- 417 over the 60-minute mean (more on 31/40).
+
+What the trained brain does (the continued mean, probed with starving off):
+it always turns left. The right-hand drive fin stays at ~1.0; the left-hand
+drive fin sets the turn rate, ~0.76 with nothing in sight or a pellet to the
+right (gentle left arc), ~0.55 with a pellet ahead or to the left (tighter),
+~0.25 with a wall near ahead (turn hard left, -1.4 degrees per tick). The
+forward-pointing fins are almost unused. So it sweeps food patches in
+left-hand loops and turns away from walls by sight: over 10 x 20,000 ticks it
+touched a wall for 0.02% of ticks (15 touches); it eats ~300 per 1,000 ticks
+against the script's ~430. It never learned to turn right.
+
+Caveats: the 20-seed held-out curve was used to decide when to stop and to
+continue; the 40 final seeds were used for nothing else. Only one fix was
+tried, against one start and one CMA-ES seed per setting.

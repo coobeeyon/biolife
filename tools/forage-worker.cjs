@@ -1,0 +1,27 @@
+// Worker thread of the forage brain trainer (train-forage.cjs): runs one
+// single-creature forage episode per message (src/forage/episode.ts,
+// compiled by `npm run test:compile`) on the hand-designed forager body and
+// posts back what it achieved. Each message carries a world seed, an episode
+// length, and either a flat brain (kind 'brain') or a baseline controller
+// kind ('scripted', 'none', 'constant', 'random'). How often the brain
+// thinks and its sense gain come in workerData.
+
+'use strict';
+
+const path = require('node:path');
+const { parentPort, workerData } = require('node:worker_threads');
+
+const compiled = path.join(__dirname, '../node_modules/.cache/biolife-tests/forage/');
+const { runControllerEpisode, runEpisode } = require(compiled + 'episode.js');
+const { BrainController } = require(compiled + 'brain.js');
+const { foragerGenome } = require(compiled + 'forager.js');
+
+const genome = foragerGenome();
+const { thinkEvery = 1, senseGain = 1 } = workerData ?? {};
+
+parentPort.on('message', ({ id, seed, ticks, kind, weights }) => {
+  const result = kind === 'brain'
+    ? runControllerEpisode(seed, genome, () => new BrainController(weights, { thinkEvery, senseGain }), ticks)
+    : runEpisode(seed, genome, kind, ticks);
+  parentPort.postMessage({ id, ...result });
+});

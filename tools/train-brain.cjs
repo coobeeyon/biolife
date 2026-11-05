@@ -92,10 +92,14 @@ function pickBody(k, seed, minLines) {
   }
 }
 
-/** A fixed pool of episode workers; run() scores a batch of (seed, weights) jobs. */
+/**
+ * A fixed pool of episode workers; run() scores a batch of jobs (for
+ * brain-worker.cjs, (seed, weights) pairs; other worker scripts may take
+ * other fields, all passed on as they are).
+ */
 class Pool {
-  constructor(size, workerData) {
-    this.workers = Array.from({ length: size }, () => new Worker(path.join(__dirname, 'brain-worker.cjs'), { workerData }));
+  constructor(size, workerData, script = path.join(__dirname, 'brain-worker.cjs')) {
+    this.workers = Array.from({ length: size }, () => new Worker(script, { workerData }));
     this.idle = [...this.workers];
     this.queue = [];
     this.waiting = new Map();
@@ -113,10 +117,10 @@ class Pool {
   }
 
   run(jobs) {
-    return Promise.all(jobs.map(({ seed, weights }) => new Promise((resolve) => {
+    return Promise.all(jobs.map((job) => new Promise((resolve) => {
       const id = this.nextId++;
       this.waiting.set(id, resolve);
-      this.queue.push({ id, seed, weights: Float64Array.from(weights) });
+      this.queue.push({ ...job, id, weights: job.weights && Float64Array.from(job.weights) });
       this.pump();
     })));
   }

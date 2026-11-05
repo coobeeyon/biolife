@@ -2,7 +2,8 @@
 // kind of controller in a fresh world of a given seed, run for a number of
 // ticks (or until it dies), and what it achieved. The same seed gives the
 // same food and the same starting spot whatever the controller, so
-// controllers can be compared seed by seed.
+// controllers can be compared seed by seed. runControllerEpisode takes any
+// controller (say, a trained brain, brain.ts) made fresh for the world.
 
 import { Random } from '../biots/random';
 import { ConstantThrust, Controller, NoThrust, RandomThrust } from './controller';
@@ -39,8 +40,16 @@ export interface EpisodeResult {
 export function runEpisode(
   seed: number, genome: BodyGenome, kind: ControllerKind, ticks: number, settings: Partial<ForageSettings> = {},
 ): EpisodeResult {
+  return runControllerEpisode(seed, genome, (random, world) => makeController(kind, random, world), ticks, settings);
+}
+
+/** An episode with a controller made by `build` (given the controller's random stream and the world's settings). */
+export function runControllerEpisode(
+  seed: number, genome: BodyGenome, build: (random: Random, settings: ForageSettings) => Controller, ticks: number,
+  settings: Partial<ForageSettings> = {},
+): EpisodeResult {
   const world = new ForageWorld(seed, settings);
-  const creature = world.add(genome, makeController(kind, world.controllerRandom(0), world.settings));
+  const creature = world.add(genome, build(world.controllerRandom(0), world.settings));
   let distance = 0;
   while (world.tick < ticks && !creature.dead) {
     const x = creature.x, y = creature.y;

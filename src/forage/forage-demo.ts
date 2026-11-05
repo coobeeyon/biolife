@@ -16,10 +16,16 @@
 // The "Show" menu picks what lives in the world: the scripted forager alone,
 // the forager's body with a baseline controller, or a few random bodies
 // (drawn from the world's seed) with constant thrust, random thrust or the
-// forager's script. The seed comes from ?seed=N and the choice from ?show=,
-// so a run can be replayed exactly.
+// forager's script. Two choices show the trained transformer brain
+// (brain.ts, weights trained by tools/train-forage.cjs and bundled from
+// trained-brain.json) driving the forager's body: alone, or in the same
+// world as the scripted forager (they then compete for the same pellets);
+// a brain-driven creature's hub is drawn gold, the others' white.
+// The seed comes from ?seed=N and the choice from ?show=, so a run can be
+// replayed exactly.
 
 import { Random } from '../biots/random';
+import { BrainController } from './brain';
 import type { Creature } from './creature';
 import { ControllerKind, makeController } from './episode';
 import { foragerGenome } from './forager';
@@ -27,17 +33,25 @@ import { randomGenome } from './genome';
 import { EYE, FIN, HIT_LETTERS, HIT_NOTHING, HIT_PART, HIT_PELLET, HIT_WALL, HUB_RADIUS, PART_COLOUR, PART_NAMES, PART_TYPES, PELLET_COLOUR, RETINA } from './rules';
 import { rayEnd } from './senses';
 import { ForageWorld } from './world';
+import trainedBrain from './trained-brain.json';
 
 const STATS_EVERY_FRAMES = 6;
 const RATE_WINDOW = 1000;                    // Ticks, for "eaten in the last 1000 ticks"
 const RATE_SAMPLE = 100;
 const RANDOM_BODIES = 6;
 const DEGREES = Math.PI / 180;
+const BRAIN_HUB_COLOUR = '#ffd166';          // A brain-driven creature's hub, to tell it from the script
 
 interface Scenario { label: string; build: (world: ForageWorld) => void }
 
 const forager = (kind: ControllerKind) => (world: ForageWorld) => {
   world.add(foragerGenome(), makeController(kind, world.controllerRandom(0), world.settings));
+};
+
+const trainedBrainName = `trained brain (run ${trainedBrain.run}, iteration ${trainedBrain.iteration})`;
+const trained = (world: ForageWorld) => {
+  const weights = Float64Array.from(trainedBrain.weights);
+  world.add(foragerGenome(), new BrainController(weights, { thinkEvery: trainedBrain.thinkEvery, senseGain: trainedBrain.senseGain, name: trainedBrainName }));
 };
 
 const randomBodies = (kind: ControllerKind) => (world: ForageWorld) => {
@@ -47,6 +61,11 @@ const randomBodies = (kind: ControllerKind) => (world: ForageWorld) => {
 
 const SCENARIOS: Record<string, Scenario> = {
   forager: { label: 'Scripted forager alone', build: forager('scripted') },
+  'forager-brain': { label: 'Trained brain (forager body)', build: trained },
+  'brain-and-script': {
+    label: 'Trained brain and scripted forager, same world',
+    build: (world) => { trained(world); forager('scripted')(world); },
+  },
   'forager-none': { label: 'Forager body, no thrust', build: forager('none') },
   'forager-constant': { label: 'Forager body, constant thrust', build: forager('constant') },
   'forager-random': { label: 'Forager body, random thrust', build: forager('random') },
@@ -186,7 +205,7 @@ function drawCreature(creature: Creature, scale: number): void {
     context.stroke();
   });
   const [hx, hy] = at(creature.body.hubX, creature.body.hubY);
-  context.fillStyle = '#e8eef4';
+  context.fillStyle = creature.controller instanceof BrainController ? BRAIN_HUB_COLOUR : '#e8eef4';
   context.beginPath();
   context.arc(hx, hy, Math.max(1.5, HUB_RADIUS * scale), 0, 2 * Math.PI);
   context.fill();

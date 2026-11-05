@@ -8,7 +8,9 @@
     "test": "npm run test:compile && node --test test/*.test.cjs",
     "test:compile": "tsc -p tsconfig.test.json",
     "preview": "vite preview",
-    "train-brain": "npm run test:compile && node tools/train-brain.cjs"
+    "train-brain": "npm run test:compile && node tools/train-brain.cjs",
+    "train-forage": "npm run test:compile && node tools/train-forage.cjs",
+    "evaluate-forage": "npm run test:compile && node tools/train-forage.cjs --evaluate 1"
   },
   "keywords": [],
   "author": "",
