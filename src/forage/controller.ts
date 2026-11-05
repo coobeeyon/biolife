@@ -1,17 +1,22 @@
 // The controller interface: what a creature's brain sees and what it says.
 //
-// Every tick a controller is handed one token per part, in body order, and
-// the creature's global state, and fills in one thrust per token (0..1).
-// Only fins act on their thrust; other tokens' outputs are ignored. A token
-// describes its part in the body's own frame (x forward, y to the right, the
-// origin at the centre of mass): type, length, middle, direction and, for
-// eyes, what the eye sees this tick (nearness and bearing of the nearest
-// pellet in its cone, and the same for the nearest other creature).
+// Every tick a controller is handed one token per part, in body order, one
+// token per eye ray, and the creature's global state, and fills in one
+// thrust per part token (0..1). Only fins act on their thrust. Tokens are in
+// the body's own frame (x forward, y to the right, the origin at the centre
+// of mass):
 //
-// The shape - a set of part tokens plus a global state in, one number per
-// token out - is the one the biots transformer works on (src/biots/brain.ts):
+//   part token: type, length, middle, direction and tip. Fixed for life.
+//   ray token:  one pixel of an eye's retina (senses.ts): which eye, where
+//               the ray starts (the eye's tip), its direction, its range,
+//               and this tick what it met first (hit class, rules.ts) and
+//               how near (1 - distance / range, 0 if nothing). An eye's rays
+//               come together, left to right.
+//
+// The shape - a set of tokens plus a global state in, one number per token
+// out - is the one the biots transformer works on (src/biots/brain.ts):
 // encodeTokens() turns a creature's tokens into fixed-length feature rows,
-// one per part plus one global row, ready for such a network later.
+// one per part, one per ray and one global row, ready for such a network.
 //
 // Baselines live here too: no thrust, constant thrust, and random thrust.
 // Random thrust holds a fresh uniform 0..1 value per fin for a random
@@ -19,7 +24,7 @@
 // buzzing (per-tick noise would average out to steady half thrust).
 
 import { Random } from '../biots/random';
-import { FIN, PART_TYPES } from './rules';
+import { FIN, HIT_CLASSES, PART_TYPES } from './rules';
 
 export interface PartToken {
   readonly type: number;
@@ -27,15 +32,22 @@ export interface PartToken {
   readonly x: number; readonly y: number;          // Middle, body frame
   readonly dirX: number; readonly dirY: number;    // Unit direction, body frame
   readonly tipX: number; readonly tipY: number;    // Tip, body frame
-  // Eye senses, updated every tick (zero for parts that are not eyes):
-  foodNearness: number;                            // 1 - d / range, 0 if no pellet in view
-  foodBearing: number;                             // -1..1 across the cone, + to the eye's right
-  creatureNearness: number;
-  creatureBearing: number;
+}
+
+export interface RayToken {
+  readonly eye: number;                            // Index of its eye's part token
+  readonly offset: number;                         // Radians off the eye's direction, + to its right
+  readonly x: number; readonly y: number;          // Where it starts (the eye's tip), body frame
+  readonly dirX: number; readonly dirY: number;    // Unit direction, body frame
+  readonly range: number;
+  // Updated every tick:
+  hit: number;                                     // Hit class of the first thing it meets
+  nearness: number;                                // 1 - distance / range, 0 if it meets nothing
 }
 
 export interface ControllerInput {
   readonly tokens: readonly PartToken[];
+  readonly rays: readonly RayToken[];
   readonly energy: number;
   readonly speed: number;                          // Units per tick
   readonly forwardSpeed: number;                   // Velocity along the body's +x axis (forward)
@@ -82,39 +94,71 @@ export class RandomThrust implements Controller {
   }
 }
 
+/**
+ * Where each feature sits in a token row from encodeTokens. Every row starts
+ * with its kind (one-hot: part, ray, global). Part rows fill the part type
+ * (one-hot), x, y (the middle), dirX, dirY and length. Ray rows fill x, y
+ * (the eye's tip), dirX, dirY (the ray's direction), the hit class (one-hot,
+ * nothing included) and nearness. The global row fills energy / 1000, speed
+ * and spin * 10. Body-frame distances are over TOKEN_SCALE. Everything else
+ * is zero, including two spare slots at the end for later senses.
+ */
+export const ROW = {
+  kind: 0,                     // 3: part, ray, global
+  type: 3,                     // PART_TYPES
+  x: 3 + PART_TYPES,
+  y: 4 + PART_TYPES,
+  dirX: 5 + PART_TYPES,
+  dirY: 6 + PART_TYPES,
+  length: 7 + PART_TYPES,
+  hit: 8 + PART_TYPES,         // HIT_CLASSES
+  nearness: 8 + PART_TYPES + HIT_CLASSES,
+  energy: 9 + PART_TYPES + HIT_CLASSES,
+  speed: 10 + PART_TYPES + HIT_CLASSES,
+  spin: 11 + PART_TYPES + HIT_CLASSES,
+  spare: 12 + PART_TYPES + HIT_CLASSES,   // 2
+} as const;
+export const KIND_PART = 0;
+export const KIND_RAY = 1;
+export const KIND_GLOBAL = 2;
 /** Numbers per token row from encodeTokens. */
-export const TOKEN_FEATURES = PART_TYPES + 13;
+export const TOKEN_FEATURES = ROW.spare + 2;
 /** Body-frame distances are divided by this in token rows. */
 export const TOKEN_SCALE = 30;
 
-/**
- * Feature rows for a network: one per part, then one global row; returns the
- * number of rows. Part rows: type one-hot, x, y, dirX, dirY, length (lengths
- * over TOKEN_SCALE), the four eye senses, three zeros for global features,
- * global flag 0. Global row: zeros where part features go, then
- * energy / 1000, speed, spin * 10, global flag 1.
- */
+/** Rows encodeTokens writes for this input: parts, rays, then the global row. */
+export function tokenRows(input: ControllerInput): number {
+  return input.tokens.length + input.rays.length + 1;
+}
+
+/** Feature rows for a network (see ROW), into out; returns the number of rows. */
 export function encodeTokens(input: ControllerInput, out: Float64Array): number {
-  const rows = input.tokens.length + 1;
+  const rows = tokenRows(input);
   out.fill(0, 0, rows * TOKEN_FEATURES);
-  input.tokens.forEach((token, i) => {
-    const at = i * TOKEN_FEATURES;
-    out[at + token.type] = 1;
-    let k = at + PART_TYPES;
-    out[k++] = token.x / TOKEN_SCALE;
-    out[k++] = token.y / TOKEN_SCALE;
-    out[k++] = token.dirX;
-    out[k++] = token.dirY;
-    out[k++] = token.length / TOKEN_SCALE;
-    out[k++] = token.foodNearness;
-    out[k++] = token.foodBearing;
-    out[k++] = token.creatureNearness;
-    out[k++] = token.creatureBearing;
-  });
-  const at = input.tokens.length * TOKEN_FEATURES + PART_TYPES + 9;
-  out[at] = input.energy / 1000;
-  out[at + 1] = input.speed;
-  out[at + 2] = input.spin * 10;
-  out[at + 3] = 1;
+  let at = 0;
+  for (const token of input.tokens) {
+    out[at + ROW.kind + KIND_PART] = 1;
+    out[at + ROW.type + token.type] = 1;
+    out[at + ROW.x] = token.x / TOKEN_SCALE;
+    out[at + ROW.y] = token.y / TOKEN_SCALE;
+    out[at + ROW.dirX] = token.dirX;
+    out[at + ROW.dirY] = token.dirY;
+    out[at + ROW.length] = token.length / TOKEN_SCALE;
+    at += TOKEN_FEATURES;
+  }
+  for (const ray of input.rays) {
+    out[at + ROW.kind + KIND_RAY] = 1;
+    out[at + ROW.x] = ray.x / TOKEN_SCALE;
+    out[at + ROW.y] = ray.y / TOKEN_SCALE;
+    out[at + ROW.dirX] = ray.dirX;
+    out[at + ROW.dirY] = ray.dirY;
+    out[at + ROW.hit + ray.hit] = 1;
+    out[at + ROW.nearness] = ray.nearness;
+    at += TOKEN_FEATURES;
+  }
+  out[at + ROW.kind + KIND_GLOBAL] = 1;
+  out[at + ROW.energy] = input.energy / 1000;
+  out[at + ROW.speed] = input.speed;
+  out[at + ROW.spin] = input.spin * 10;
   return rows;
 }

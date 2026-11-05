@@ -6,8 +6,9 @@
 //   fin:    the only thing that pushes. Fired with thrust u (0..1) it pushes
 //           at its midpoint with force u * finForce * length, along the fin
 //           reversed (a fin pointing backward pushes the body forward).
-//   eye:    looks out of its tip in a cone along its direction and reports
-//           the nearest pellet (and the nearest other creature) in view.
+//   eye:    a one-dimensional retina: casts a fan of rays out of its tip
+//           around its direction, and each ray reports the first thing it
+//           meets and how near it is (senses.ts).
 //   mouth:  eats every pellet within mouthRadius of its tip.
 //   shield: structure; for now it only adds mass.
 //
@@ -15,6 +16,12 @@
 // mouths a little more), and firing a fin costs energy in proportion to
 // thrust times length. A creature lives only by eating and dies when its
 // energy reaches zero.
+//
+// What an eye can see. Pellets are discs of radius pelletRadius, parts are
+// segments PART_RADIUS thick either side, the hub is a disc of HUB_RADIUS and
+// the walls are the arena's edges. A ray reports one of these hit classes:
+// nothing, wall, pellet, a part of another creature (one class per part
+// type, in part-type order) or another creature's hub.
 //
 // Units: lengths in world units, time in ticks, mass is length times the
 // part's density. The settings below were tuned so that steering toward food
@@ -35,6 +42,23 @@ export const DENSITY = [1, 1, 1, 1.5];
 export const UPKEEP_FACTOR = [1, 1.5, 1.5, 1];
 /** Mass of the hub every arm grows from, so even a tiny body has some. */
 export const HUB_MASS = 4;
+/** Half the thickness of a part, and the radius of the hub, as eyes see them. */
+export const PART_RADIUS = 1.5;
+export const HUB_RADIUS = 2.5;
+
+/** The rays of an eye's retina: degrees off the eye's direction, + to its right, dense at the centre. */
+export const RETINA = [-35, -20, -10, -4, 0, 4, 10, 20, 35];
+
+export const HIT_NOTHING = 0;
+export const HIT_WALL = 1;
+export const HIT_PELLET = 2;
+/** A part of another creature is HIT_PART + its type (fin, eye, mouth, shield). */
+export const HIT_PART = 3;
+export const HIT_HUB = HIT_PART + PART_TYPES;
+export const HIT_CLASSES = HIT_HUB + 1;
+export const HIT_NAMES = ['nothing', 'wall', 'pellet', 'fin', 'eye', 'mouth', 'shield', 'hub'];
+/** One character per hit class, for text views of a retina (upper case can mark near hits). */
+export const HIT_LETTERS = ['.', 'w', 'o', 'f', 'e', 'm', 's', 'h'];
 
 export interface ForageSettings {
   // The arena.
@@ -61,9 +85,9 @@ export interface ForageSettings {
   wallBounce: number;           // Fraction of speed into a wall kept, reversed
 
   // Senses.
-  eyeHalfAngle: number;         // Degrees either side of the eye's direction
-  eyeRangePerLength: number;
-  eyeMaxRange: number;
+  eyeRangePerLength: number;    // An eye's rays reach this times its length...
+  eyeMaxRange: number;          // ...but no farther than this
+  pelletRadius: number;         // How big a pellet looks (and is drawn)
   mouthRadius: number;
 
   // Energy.
@@ -95,9 +119,9 @@ export const DEFAULT_SETTINGS: ForageSettings = {
   maxSpin: 0.2,
   wallBounce: 0.3,
 
-  eyeHalfAngle: 35,
   eyeRangePerLength: 12,
   eyeMaxRange: 220,
+  pelletRadius: 3,
   mouthRadius: 7,
 
   startEnergy: 500,

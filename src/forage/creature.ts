@@ -3,22 +3,29 @@
 //
 // Each tick the world (world.ts) asks the creature to live:
 //
-//   1. its eyes look (senses.ts) and its tokens carry what they see;
+//   1. its eyes look (senses.ts) and its ray tokens carry what they see;
 //   2. its controller sets a thrust 0..1 for every fin;
 //   3. it moves (physics.ts);
 //   4. each mouth eats every pellet within mouthRadius of its tip;
 //   5. it pays upkeep (body.ts) plus thrust * length * thrustCostPerLength
 //      for each fin, and dies if its energy is at or below zero.
 //
-// It also counts what it ate and spent, and keeps a short trail of where it
-// has been (one point every TRAIL_EVERY ticks) for drawing.
+// It has one token per part and one per eye ray (controller.ts), made once
+// when it is born; the rays' directions are the eye's direction turned by
+// each angle of RETINA (rules.ts).
+//
+// It also counts what it ate and spent and how often it touched a wall (ticks
+// in contact, and separate touches: a touch starts on a tick in contact after
+// a tick out of it), and keeps a short trail of where it has been (one point
+// every TRAIL_EVERY ticks) for drawing.
 
 import type { BodyGenome } from './genome';
 import { Body, growBody } from './body';
-import type { Controller, ControllerInput, PartToken } from './controller';
+import type { Controller, ControllerInput, PartToken, RayToken } from './controller';
 import type { Food } from './food';
 import { Motion, move } from './physics';
-import { FIN, ForageSettings, MOUTH } from './rules';
+import { EYE, FIN, ForageSettings, HIT_NOTHING, MOUTH, RETINA } from './rules';
+import { eyeRange } from './senses';
 
 export const TRAIL_EVERY = 4;
 export const TRAIL_POINTS = 90;
@@ -29,6 +36,7 @@ export class Creature implements Motion {
   readonly body: Body;
   readonly controller: Controller;
   readonly tokens: PartToken[];
+  readonly rays: RayToken[];
   readonly thrust: Float64Array;
   x = 0;
   y = 0;
@@ -43,6 +51,9 @@ export class Creature implements Motion {
   energyEaten = 0;
   upkeepPaid = 0;
   thrustPaid = 0;
+  wallTicks = 0;
+  wallTouches = 0;
+  private touching = false;
   /** Recent positions, oldest first, as x, y pairs. */
   readonly trail: number[] = [];
   private readonly input: { -readonly [K in keyof ControllerInput]: ControllerInput[K] };
@@ -56,10 +67,22 @@ export class Creature implements Motion {
     this.tokens = this.body.parts.map((part) => ({
       type: part.type, length: part.length,
       x: part.midX, y: part.midY, dirX: part.dirX, dirY: part.dirY, tipX: part.tipX, tipY: part.tipY,
-      foodNearness: 0, foodBearing: 0, creatureNearness: 0, creatureBearing: 0,
     }));
+    this.rays = [];
+    this.body.parts.forEach((part, eye) => {
+      if (part.type !== EYE) return;
+      const facing = Math.atan2(part.dirY, part.dirX);
+      for (const degrees of RETINA) {
+        const offset = (degrees * Math.PI) / 180;
+        this.rays.push({
+          eye, offset, x: part.tipX, y: part.tipY,
+          dirX: Math.cos(facing + offset), dirY: Math.sin(facing + offset),
+          range: eyeRange(part.length, settings), hit: HIT_NOTHING, nearness: 0,
+        });
+      }
+    });
     this.thrust = new Float64Array(this.body.parts.length);
-    this.input = { tokens: this.tokens, energy: 0, speed: 0, forwardSpeed: 0, sideSpeed: 0, spin: 0, age: 0 };
+    this.input = { tokens: this.tokens, rays: this.rays, energy: 0, speed: 0, forwardSpeed: 0, sideSpeed: 0, spin: 0, age: 0 };
   }
 
   get speed(): number {
@@ -75,7 +98,7 @@ export class Creature implements Motion {
     return this.y + bx * Math.sin(this.heading) + by * Math.cos(this.heading);
   }
 
-  /** Steps 2 to 5 of the header (the world has filled the eye senses). */
+  /** Steps 2 to 5 of the header (the world has filled the rays). */
   live(food: Food, settings: ForageSettings, tick: number): void {
     if (this.dead) return;
     const input = this.input;
@@ -97,7 +120,9 @@ export class Creature implements Motion {
       this.thrust[i] = clamped;
       thrustCost += clamped * parts[i].length * settings.thrustCostPerLength;
     }
-    move(this, this.body, this.thrust, settings);
+    const touched = move(this, this.body, this.thrust, settings);
+    if (touched) { this.wallTicks++; if (!this.touching) this.wallTouches++; }
+    this.touching = touched;
 
     for (const part of parts) {
       if (part.type !== MOUTH) continue;

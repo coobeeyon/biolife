@@ -5,7 +5,8 @@
 // (after a few hundred tries the separation rule is relaxed). Each patch
 // starts with pelletsPerPatch pellets scattered around its centre in a
 // Gaussian blob of standard deviation patchSpread, kept inside the walls.
-// A pellet is a point worth pelletEnergy.
+// A pellet is worth pelletEnergy; mouths eat it as a point, eyes see it as a
+// small disc (senses.ts).
 //
 // When a pellet is eaten it waits a uniform regrowMin..regrowMax ticks and
 // then reappears at a fresh Gaussian spot in the same patch. So a patch that
@@ -21,9 +22,6 @@ import { ForageSettings } from './rules';
 const PLACEMENT_TRIES = 400;
 
 export interface Patch { x: number; y: number }
-
-/** What an eye found: nearness (0 if nothing) and bearing (-1..1 across the cone, + to its right). */
-export interface Sighting { nearness: number; bearing: number }
 
 export class Food {
   readonly patches: Patch[] = [];
@@ -141,47 +139,17 @@ export class Food {
     return eaten;
   }
 
-  /**
-   * The nearest lying pellet in a cone from (x, y) along unit (dirX, dirY),
-   * within range and within halfAngle radians of the direction. Writes its
-   * nearness (1 - distance / range) and bearing (angle off the direction /
-   * halfAngle, + to the cone's right) into out, or zeros if there is none.
-   */
-  look(x: number, y: number, dirX: number, dirY: number, range: number, halfAngle: number, out: Sighting): void {
-    out.nearness = 0;
-    out.bearing = 0;
-    if (range <= 0) return;
-    // The cone's bounding box is within the square of side 2 * range around the tip;
-    // tighten it on the side the cone faces away from.
-    const cosHalf = Math.cos(halfAngle);
-    let left = x - range, right = x + range, top = y - range, bottom = y + range;
-    const sinHalf = Math.sin(halfAngle);
-    const ax = dirX * cosHalf - dirY * sinHalf, ay = dirX * sinHalf + dirY * cosHalf;
-    const bx = dirX * cosHalf + dirY * sinHalf, by = -dirX * sinHalf + dirY * cosHalf;
-    if (dirX < cosHalf) right = x + range * Math.max(0, ax, bx);
-    if (-dirX < cosHalf) left = x + range * Math.min(0, ax, bx);
-    if (dirY < cosHalf) bottom = y + range * Math.max(0, ay, by);
-    if (-dirY < cosHalf) top = y + range * Math.min(0, ay, by);
+  /** Puts every lying pellet filed in a cell that overlaps this box into out; returns how many. */
+  gather(left: number, top: number, right: number, bottom: number, out: number[]): number {
     const [c0, c1] = this.cellRange(left, right, this.columns);
     const [r0, r1] = this.cellRange(top, bottom, this.rows);
-    let best = range * range, bestX = 0, bestY = 0, found = false;
+    out.length = 0;
     for (let r = r0; r <= r1; r++) {
       for (let c = c0; c <= c1; c++) {
         const cell = this.cells[r * this.columns + c];
-        for (let k = 0; k < cell.length; k++) {
-          const i = cell[k];
-          const dx = this.x[i] - x, dy = this.y[i] - y;
-          const squared = dx * dx + dy * dy;
-          if (squared > best) continue;
-          const along = dx * dirX + dy * dirY;
-          if (along < 0 || along * along < cosHalf * cosHalf * squared) continue;
-          best = squared; bestX = dx; bestY = dy; found = true;
-        }
+        for (let k = 0; k < cell.length; k++) out.push(cell[k]);
       }
     }
-    if (!found) return;
-    const distance = Math.sqrt(best);
-    out.nearness = 1 - distance / range;
-    out.bearing = distance > 0 ? Math.atan2(dirX * bestY - dirY * bestX, dirX * bestX + dirY * bestY) / halfAngle : 0;
+    return out.length;
   }
 }

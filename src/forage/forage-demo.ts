@@ -4,8 +4,14 @@
 // in their type colours (fin orange, eye blue, mouth red, shield grey), with
 // a short faint trail behind them; a fin that is firing shows a pale jet off
 // its tip, longer for more thrust. The selected creature (click one; the
-// first is selected at the start) also shows its eye cones, brighter while
-// the eye sees a pellet, and the side panel follows its numbers.
+// first is selected at the start) also shows its eyes' rays: a faint line
+// from the eye to what the ray met, coloured by what it is (grey-blue wall,
+// green pellet, a part's colour for another creature's part, white for a
+// hub), and a very faint one to the end of a ray that met nothing. The side
+// panel follows its numbers and shows each eye's retina as text, one
+// character per ray from left to right: '.' nothing, 'w' wall, 'o' pellet,
+// 'f', 'e', 'm', 's' another creature's fin, eye, mouth or shield, 'h' its
+// hub; upper case when the thing is in the nearer half of the ray's range.
 //
 // The "Show" menu picks what lives in the world: the scripted forager alone,
 // the forager's body with a baseline controller, or a few random bodies
@@ -18,8 +24,8 @@ import type { Creature } from './creature';
 import { ControllerKind, makeController } from './episode';
 import { foragerGenome } from './forager';
 import { randomGenome } from './genome';
-import { EYE, FIN, PART_COLOUR, PART_NAMES, PELLET_COLOUR } from './rules';
-import { eyeCone } from './senses';
+import { EYE, FIN, HIT_LETTERS, HIT_NOTHING, HIT_PART, HIT_PELLET, HIT_WALL, HUB_RADIUS, PART_COLOUR, PART_NAMES, PART_TYPES, PELLET_COLOUR, RETINA } from './rules';
+import { rayEnd } from './senses';
 import { ForageWorld } from './world';
 
 const STATS_EVERY_FRAMES = 6;
@@ -119,7 +125,7 @@ function draw(): void {
     context.fill();
   }
   context.fillStyle = PELLET_COLOUR;
-  const pellet = Math.max(1.5, 2.2 * scale);
+  const pellet = Math.max(1.5, settings.pelletRadius * scale);
   context.beginPath();
   for (let i = 0; i < food.count; i++) {
     if (!food.isLying(i)) continue;
@@ -141,7 +147,7 @@ function draw(): void {
     context.stroke();
   }
 
-  if (selected && !selected.dead) drawEyes(selected, scale);
+  if (selected && !selected.dead) drawRays(selected, scale);
   for (const creature of living) drawCreature(creature, scale);
 
   if (selected && !selected.dead) {
@@ -182,38 +188,54 @@ function drawCreature(creature: Creature, scale: number): void {
   const [hx, hy] = at(creature.body.hubX, creature.body.hubY);
   context.fillStyle = '#e8eef4';
   context.beginPath();
-  context.arc(hx, hy, Math.max(1.5, 2.2 * scale), 0, 2 * Math.PI);
+  context.arc(hx, hy, Math.max(1.5, HUB_RADIUS * scale), 0, 2 * Math.PI);
   context.fill();
 }
 
-/** The selected creature's eye cones, faint, brighter while the eye sees a pellet. */
-function drawEyes(creature: Creature, scale: number): void {
-  const half = world.settings.eyeHalfAngle * DEGREES;
+/** Colour of a ray by what it met. */
+function hitColour(hit: number): string {
+  if (hit === HIT_WALL) return 'rgba(150,175,205,0.55)';
+  if (hit === HIT_PELLET) return 'rgba(125,220,90,0.7)';
+  if (hit >= HIT_PART && hit < HIT_PART + PART_TYPES) return PART_COLOUR[hit - HIT_PART];
+  return 'rgba(232,238,244,0.7)';
+}
+
+/** The selected creature's rays, each to what it met (very faint to its end if nothing). */
+function drawRays(creature: Creature, scale: number): void {
   context.lineWidth = 1;
-  creature.body.parts.forEach((part, i) => {
-    if (part.type !== EYE) return;
-    const cone = eyeCone(creature, i, world.settings);
-    const seeing = creature.tokens[i].foodNearness > 0;
-    const facing = Math.atan2(cone.dirY, cone.dirX);
+  for (const ray of creature.rays) {
+    const end = rayEnd(creature, ray);
+    const nothing = ray.hit === HIT_NOTHING;
+    context.strokeStyle = nothing ? 'rgba(111,211,255,0.07)' : hitColour(ray.hit);
+    context.globalAlpha = nothing ? 1 : 0.6;
     context.beginPath();
-    context.moveTo(cone.x * scale, cone.y * scale);
-    context.arc(cone.x * scale, cone.y * scale, cone.range * scale, facing - half, facing + half);
-    context.closePath();
-    context.fillStyle = seeing ? 'rgba(111,211,255,0.14)' : 'rgba(111,211,255,0.04)';
-    context.strokeStyle = seeing ? 'rgba(111,211,255,0.55)' : 'rgba(111,211,255,0.16)';
-    context.fill();
+    context.moveTo(end.fromX * scale, end.fromY * scale);
+    context.lineTo(end.x * scale, end.y * scale);
     context.stroke();
-    if (seeing) {
-      // A tick toward what it sees.
-      const token = creature.tokens[i];
-      const angle = facing + token.foodBearing * half;
-      const distance = (1 - token.foodNearness) * cone.range;
-      context.fillStyle = 'rgba(255,255,255,0.8)';
-      context.beginPath();
-      context.arc((cone.x + distance * Math.cos(angle)) * scale, (cone.y + distance * Math.sin(angle)) * scale, 3 * scale, 0, 2 * Math.PI);
-      context.fill();
+    if (nothing) continue;
+    context.fillStyle = hitColour(ray.hit);
+    context.beginPath();
+    context.arc(end.x * scale, end.y * scale, Math.max(1, 1.5 * scale), 0, 2 * Math.PI);
+    context.fill();
+  }
+  context.globalAlpha = 1;
+}
+
+/** Each eye's retina as text: its direction, then one character per ray (see the header). */
+function retinaText(creature: Creature): string {
+  const lines: string[] = [];
+  for (let first = 0; first < creature.rays.length; first += RETINA.length) {
+    const eye = creature.tokens[creature.rays[first].eye];
+    const facing = Math.round(Math.atan2(eye.dirY, eye.dirX) / DEGREES);
+    let text = '';
+    for (let k = 0; k < RETINA.length; k++) {
+      const ray = creature.rays[first + k];
+      const letter = HIT_LETTERS[ray.hit];
+      text += ray.nearness >= 0.5 ? letter.toUpperCase() : letter;
     }
-  });
+    lines.push(`${`${facing}°`.padStart(5)}  ${text}`);
+  }
+  return lines.join('\n');
 }
 
 function sampleEating(): void {
@@ -251,9 +273,7 @@ function updateStats(): void {
     : '—';
   element('selSpent').textContent = `upkeep ${creature.upkeepPaid.toFixed(0)}, thrust ${creature.thrustPaid.toFixed(0)}`;
   element('selSpeed').textContent = `${creature.speed.toFixed(2)} per tick, turning ${(creature.spin / DEGREES).toFixed(1)}° per tick`;
-  const eyes = creature.tokens.filter((token) => token.type === EYE);
-  element('selEyes').textContent = eyes.length === 0 ? 'none'
-    : `${eyes.filter((token) => token.foodNearness > 0).length} of ${eyes.length} see food`;
+  element('selEyes').textContent = creature.rays.length === 0 ? 'none' : retinaText(creature);
   element('selState').textContent = creature.dead ? `starved at age ${creature.age.toLocaleString()}` : `alive, age ${creature.age.toLocaleString()}`;
 }
 

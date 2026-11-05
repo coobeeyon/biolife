@@ -16,7 +16,7 @@ export const CONTROLLER_KINDS: readonly ControllerKind[] = ['scripted', 'none', 
 
 export function makeController(kind: ControllerKind, random: Random, settings: ForageSettings): Controller {
   switch (kind) {
-    case 'scripted': return new ScriptedForager(random, settings);
+    case 'scripted': return new ScriptedForager(random);
     case 'none': return new NoThrust();
     case 'constant': return new ConstantThrust(1);
     case 'random': return new RandomThrust(random);
@@ -32,6 +32,8 @@ export interface EpisodeResult {
   thrustPaid: number;
   finalEnergy: number;
   distance: number;             // Path length travelled by the centre of mass
+  wallTicks: number;            // Ticks spent touching a wall
+  wallTouches: number;          // Separate touches (see creature.ts)
 }
 
 export function runEpisode(
@@ -54,5 +56,7 @@ export function runEpisode(
     thrustPaid: creature.thrustPaid,
     finalEnergy: creature.energy,
     distance,
+    wallTicks: creature.wallTicks,
+    wallTouches: creature.wallTouches,
   };
 }

@@ -60,8 +60,8 @@ export function finPush(body: Body, thrust: ArrayLike<number>, settings: ForageS
 
 const scratch: Push = { fx: 0, fy: 0, torque: 0 };
 
-/** Advances a body's motion one tick under these fin thrusts (see the header). */
-export function move(motion: Motion, body: Body, thrust: ArrayLike<number>, settings: ForageSettings): void {
+/** Advances a body's motion one tick under these fin thrusts (see the header); true if it touched a wall. */
+export function move(motion: Motion, body: Body, thrust: ArrayLike<number>, settings: ForageSettings): boolean {
   const push = finPush(body, thrust, settings, scratch);
   const cos = Math.cos(motion.heading), sin = Math.sin(motion.heading);
   let vx = motion.vx + (push.fx * cos - push.fy * sin) / body.mass;
@@ -82,7 +82,7 @@ export function move(motion: Motion, body: Body, thrust: ArrayLike<number>, sett
   motion.heading += spin;
   if (motion.heading > Math.PI) motion.heading -= 2 * Math.PI;
   else if (motion.heading < -Math.PI) motion.heading += 2 * Math.PI;
-  keepInside(motion, body, settings);
+  return keepInside(motion, body, settings);
 }
 
 /** World-frame extents of a body's parts about its centre: [left, top, right, bottom] offsets. */
@@ -107,9 +107,9 @@ export function extents(body: Body, heading: number, out: number[] = [0, 0, 0, 0
  * wall it gets an impulse along the wall's normal that reverses its normal
  * speed, scaled by wallBounce. The impulse acts at the contact, so a body
  * that strikes a wall off-centre is also turned (j = -(1 + e) v.n /
- * (1/m + (r x n)^2 / I)).
+ * (1/m + (r x n)^2 / I)). Returns true if it poked through any wall.
  */
-function keepInside(motion: Motion, body: Body, settings: ForageSettings): void {
+function keepInside(motion: Motion, body: Body, settings: ForageSettings): boolean {
   const cos = Math.cos(motion.heading), sin = Math.sin(motion.heading);
   // Deepest point toward each wall: offsets from the centre, world frame.
   let leftX = body.hubX * cos - body.hubY * sin, leftY = body.hubX * sin + body.hubY * cos;
@@ -121,10 +121,12 @@ function keepInside(motion: Motion, body: Body, settings: ForageSettings): void 
     if (y < topY) { topX = x; topY = y; }
     if (y > bottomY) { bottomX = x; bottomY = y; }
   }
-  if (motion.x + leftX < 0) { motion.x = -leftX; strike(motion, body, leftX, leftY, 1, 0, settings.wallBounce); }
-  else if (motion.x + rightX > settings.width) { motion.x = settings.width - rightX; strike(motion, body, rightX, rightY, -1, 0, settings.wallBounce); }
-  if (motion.y + topY < 0) { motion.y = -topY; strike(motion, body, topX, topY, 0, 1, settings.wallBounce); }
-  else if (motion.y + bottomY > settings.height) { motion.y = settings.height - bottomY; strike(motion, body, bottomX, bottomY, 0, -1, settings.wallBounce); }
+  let touched = false;
+  if (motion.x + leftX < 0) { motion.x = -leftX; strike(motion, body, leftX, leftY, 1, 0, settings.wallBounce); touched = true; }
+  else if (motion.x + rightX > settings.width) { motion.x = settings.width - rightX; strike(motion, body, rightX, rightY, -1, 0, settings.wallBounce); touched = true; }
+  if (motion.y + topY < 0) { motion.y = -topY; strike(motion, body, topX, topY, 0, 1, settings.wallBounce); touched = true; }
+  else if (motion.y + bottomY > settings.height) { motion.y = settings.height - bottomY; strike(motion, body, bottomX, bottomY, 0, -1, settings.wallBounce); touched = true; }
+  return touched;
 }
 
 /** Impulse at contact offset (rx, ry) against a wall whose inward normal is (nx, ny). */
