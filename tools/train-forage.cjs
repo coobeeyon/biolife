@@ -20,19 +20,24 @@
 // threads (forage-worker.cjs). The starting mean is a random brain (seed
 // --seed), or a saved mean-brain.json given by --start; sigma0 is --sigma.
 // --sense-gain multiplies what the rays saw in the brain's input (brain.ts);
-// it is saved with the weights and the brain must run with it.
+// --layer-norm 1 gives the brain its pre-LN layer norms (brain.ts; a random
+// start then has the same layers as without, plus norms at gain 1, bias 0).
+// Both are saved with the weights and the brain must run with them.
 //
 // Progress: every --eval-every iterations (and at the start) the current mean
 // brain is scored on --heldout fixed seeds that training never uses; the
 // baselines (the script, no thrust, constant thrust, random thrust) are
 // scored once on the same seeds. At the end the final mean is scored with the
 // baselines on --final fresh seeds (FINAL_SEED + 1 ..), with paired
-// comparisons. The scripted forager is only a yardstick: it shows what this
-// body can do when steered well.
+// comparisons; --versus another-run/mean-brain.json adds that saved brain
+// (run with its own options) to them. Every row also reports the share of
+// ticks spent turning right and left (TURN_SPIN, episode.ts). The scripted
+// forager is only a yardstick: it shows what this body can do when steered
+// well.
 //
 // Results go to training/forage-<run>/: curve.csv and curve.json (the
 // learning curve), baselines.json, mean-brain.json (the latest mean: width,
-// iteration, thinkEvery, senseGain and flat weights in brain.ts order), final-evaluation.json and
+// iteration, thinkEvery, senseGain, layerNorm and flat weights in brain.ts order), final-evaluation.json and
 // train.log. They are rewritten at every evaluation, so stopping early
 // (Ctrl-C) loses nothing: a stop request finishes the iteration, evaluates,
 // saves and runs the final evaluation.
@@ -60,6 +65,7 @@ const DEFAULTS = {
   warmIterations: 0,
   thinkEvery: 1,
   senseGain: 1,             // Multiplies what rays saw in the brain's input rows (brain.ts)
+  layerNorm: 0,             // 1: pre-LN brain with a final norm (brain.ts)
   seedsPerSample: 1,        // World seeds each sample is scored on per iteration (all samples share them)
   minutes: 120,             // Wall-time budget for training
   iterations: Infinity,
@@ -68,6 +74,7 @@ const DEFAULTS = {
   final: 40,
   seed: 1,                  // Starting mean brain and CMA-ES sampling
   start: '',                // Optional mean-brain.json to start from instead of a random brain
+  versus: '',               // Optional mean-brain.json of another run to add to the final evaluation
   evaluate: 0,              // 1: only run the final evaluation of the saved mean brain
   quiet: 0,                 // 1: log to train.log only
   out: path.join(__dirname, '../training'),
@@ -99,6 +106,8 @@ function summarise(results) {
     median: [...eaten].sort((a, b) => a - b)[Math.floor(eaten.length / 2)],
     survivors: results.filter((r) => r.survived).length,
     ticks: mean(results.map((r) => r.ticks)),
+    rightPercent: (100 * results.reduce((sum, r) => sum + r.rightTicks, 0)) / Math.max(1, lived),
+    leftPercent: (100 * results.reduce((sum, r) => sum + r.leftTicks, 0)) / Math.max(1, lived),
     wallPercent: (100 * results.reduce((sum, r) => sum + r.wallTicks, 0)) / Math.max(1, lived),
     touchesPer10k: (10000 * results.reduce((sum, r) => sum + r.wallTouches, 0)) / Math.max(1, lived),
     distance: mean(results.map((r) => r.distance)),
@@ -106,17 +115,25 @@ function summarise(results) {
   };
 }
 
-/** Scores controllers ('brain' with weights, or a baseline kind) on seeds. */
-async function score(pool, kind, seeds, ticks, weights) {
-  return summarise(await pool.run(seeds.map((seed) => ({ seed, ticks, kind, weights }))));
+/** Scores controllers ('brain' with weights and optional brain options, or a baseline kind) on seeds. */
+async function score(pool, kind, seeds, ticks, weights, brain) {
+  return summarise(await pool.run(seeds.map((seed) => ({ seed, ticks, kind, weights, brain }))));
 }
+
+/** The options a saved mean-brain.json must run with. */
+const brainOptions = (saved) => ({ thinkEvery: saved.thinkEvery ?? 1, senseGain: saved.senseGain ?? 1, layerNorm: Boolean(saved.layerNorm) });
 
 /** The final mean and the baselines on fresh seeds, with paired comparisons. */
 async function finalEvaluation(pool, options, weights, log) {
   const seeds = seedsFrom(FINAL_SEED, options.final);
   const report = { brain: await score(pool, 'brain', seeds, options.ticks, weights) };
+  if (options.versus) {
+    const other = JSON.parse(fs.readFileSync(options.versus, 'utf8'));
+    report.versus = await score(pool, 'brain', seeds, options.ticks, Float64Array.from(other.weights), brainOptions(other));
+    report.versus.brain = { file: options.versus, iteration: other.iteration, ...brainOptions(other) };
+  }
   for (const kind of BASELINES) report[kind] = await score(pool, kind, seeds, options.ticks);
-  for (const kind of BASELINES) {
+  for (const kind of Object.keys(report).slice(1)) {
     const difference = report.brain.eaten.map((e, i) => e - report[kind].eaten[i]);
     report[kind].brainMinusThis = {
       mean: mean(difference), stderr: difference.length > 1 ? stderr(difference) : 0,
@@ -124,10 +141,11 @@ async function finalEvaluation(pool, options, weights, log) {
     };
   }
   log(`final evaluation, ${seeds.length} fresh seeds x ${options.ticks} ticks:`);
-  log('controller   eaten mean +- se   median   survivors   ticks lived   wall %   touches/10k   brain - this (brain more)');
+  if (report.versus) log(`versus: ${options.versus} (iteration ${report.versus.brain.iteration})`);
+  log('controller   eaten mean +- se   median   survivors   ticks lived   wall %   touches/10k   right %   left %   brain - this (brain more)');
   for (const [name, r] of Object.entries(report)) {
     const versus = r.brainMinusThis ? `${r.brainMinusThis.mean.toFixed(0)} +- ${r.brainMinusThis.stderr.toFixed(0)} (${r.brainMinusThis.brainMore}/${seeds.length})` : '';
-    log(`${name.padEnd(10)} ${r.mean.toFixed(0).padStart(8)} +- ${r.stderr.toFixed(0).padEnd(5)} ${String(r.median).padStart(7)}   ${`${r.survivors}/${seeds.length}`.padStart(9)}   ${r.ticks.toFixed(0).padStart(11)}   ${r.wallPercent.toFixed(1).padStart(6)}   ${r.touchesPer10k.toFixed(1).padStart(11)}   ${versus}`);
+    log(`${name.padEnd(10)} ${r.mean.toFixed(0).padStart(8)} +- ${r.stderr.toFixed(0).padEnd(5)} ${String(r.median).padStart(7)}   ${`${r.survivors}/${seeds.length}`.padStart(9)}   ${r.ticks.toFixed(0).padStart(11)}   ${r.wallPercent.toFixed(1).padStart(6)}   ${r.touchesPer10k.toFixed(1).padStart(11)}   ${r.rightPercent.toFixed(1).padStart(7)}   ${r.leftPercent.toFixed(1).padStart(6)}   ${versus}`);
   }
   return { seeds, ticks: options.ticks, controllers: report };
 }
@@ -141,8 +159,9 @@ async function train(options) {
   const logFile = path.join(dir, 'train.log');
   const log = (line) => { if (!options.quiet) console.log(line); fs.appendFileSync(logFile, line + '\n'); };
   const saved = options.evaluate ? JSON.parse(fs.readFileSync(path.join(dir, 'mean-brain.json'), 'utf8')) : null;
-  if (saved) options = { ...options, thinkEvery: saved.thinkEvery ?? 1, senseGain: saved.senseGain ?? 1 };
-  const pool = new Pool(options.workers, { thinkEvery: options.thinkEvery, senseGain: options.senseGain }, path.join(__dirname, 'forage-worker.cjs'));
+  if (saved) options = { ...options, ...brainOptions(saved), layerNorm: saved.layerNorm ? 1 : 0 };
+  const layerNorm = Boolean(options.layerNorm);
+  const pool = new Pool(options.workers, { thinkEvery: options.thinkEvery, senseGain: options.senseGain, layerNorm }, path.join(__dirname, 'forage-worker.cjs'));
 
   try {
     if (saved) {
@@ -151,8 +170,8 @@ async function train(options) {
       return { final };
     }
 
-    const shape = brainShape(options.width);
-    log(`forage brain, width ${options.width}: ${shape.genes} weights; lambda ${options.lambda}, sigma0 ${options.sigma}, ${options.ticks} ticks`
+    const shape = brainShape(options.width, layerNorm);
+    log(`forage brain, width ${options.width}${layerNorm ? ', layer norm' : ''}: ${shape.genes} weights; lambda ${options.lambda}, sigma0 ${options.sigma}, ${options.ticks} ticks`
       + (options.warmIterations > 0 ? ` (${options.warmTicks} for the first ${options.warmIterations} iterations)` : '')
       + `, sense gain ${options.senseGain}, ${options.seedsPerSample} seed(s) per sample, ${options.workers} workers`);
     const heldoutSeeds = seedsFrom(HELDOUT_SEED, options.heldout);
@@ -164,7 +183,7 @@ async function train(options) {
 
     const start = options.start
       ? Float64Array.from(JSON.parse(fs.readFileSync(options.start, 'utf8')).weights)
-      : randomBrainWeights(new Random(options.seed), options.width);
+      : randomBrainWeights(new Random(options.seed), options.width, layerNorm);
     if (start.length !== shape.genes) throw new Error(`starting brain has ${start.length} weights, not ${shape.genes}`);
     const es = new CMAES({ mean: start, sigma: options.sigma, lambda: options.lambda, seed: options.seed });
     const curve = [];
@@ -181,7 +200,7 @@ async function train(options) {
         r.heldout.mean.toFixed(1), r.heldout.stderr.toFixed(1), r.heldout.median, r.heldout.survivors, r.heldout.ticks.toFixed(0),
         r.heldout.wallPercent.toFixed(2), r.heldout.touchesPer10k.toFixed(2),
       ].join(','))].join('\n') + '\n');
-      save('mean-brain.json', { width: options.width, genes: shape.genes, iteration: es.iteration, thinkEvery: options.thinkEvery, senseGain: options.senseGain, weights: Array.from(es.mean) });
+      save('mean-brain.json', { width: options.width, genes: shape.genes, iteration: es.iteration, thinkEvery: options.thinkEvery, senseGain: options.senseGain, layerNorm, weights: Array.from(es.mean) });
       log(`  held-out @${es.iteration}: eaten ${heldout.mean.toFixed(0)} +- ${heldout.stderr.toFixed(0)}, ${heldout.survivors}/${heldoutSeeds.length} live, `
         + `ticks ${heldout.ticks.toFixed(0)}, wall ${heldout.wallPercent.toFixed(1)}%  (script ${baselines.scripted.mean.toFixed(0)}, random ${baselines.random.mean.toFixed(0)})`);
     };

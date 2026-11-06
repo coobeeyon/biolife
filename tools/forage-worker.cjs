@@ -4,7 +4,8 @@
 // posts back what it achieved. Each message carries a world seed, an episode
 // length, and either a flat brain (kind 'brain') or a baseline controller
 // kind ('scripted', 'none', 'constant', 'random'). How often the brain
-// thinks and its sense gain come in workerData.
+// thinks, its sense gain and whether it has layer norms come in workerData,
+// unless the message brings its own (brain: { thinkEvery, senseGain, layerNorm }).
 
 'use strict';
 
@@ -17,11 +18,12 @@ const { BrainController } = require(compiled + 'brain.js');
 const { foragerGenome } = require(compiled + 'forager.js');
 
 const genome = foragerGenome();
-const { thinkEvery = 1, senseGain = 1 } = workerData ?? {};
+const { thinkEvery = 1, senseGain = 1, layerNorm = false } = workerData ?? {};
 
-parentPort.on('message', ({ id, seed, ticks, kind, weights }) => {
+parentPort.on('message', ({ id, seed, ticks, kind, weights, brain }) => {
+  const options = brain ?? { thinkEvery, senseGain, layerNorm };
   const result = kind === 'brain'
-    ? runControllerEpisode(seed, genome, () => new BrainController(weights, { thinkEvery, senseGain }), ticks)
+    ? runControllerEpisode(seed, genome, () => new BrainController(weights, options), ticks)
     : runEpisode(seed, genome, kind, ticks);
   parentPort.postMessage({ id, ...result });
 });

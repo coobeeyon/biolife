@@ -4,6 +4,9 @@
 // same food and the same starting spot whatever the controller, so
 // controllers can be compared seed by seed. runControllerEpisode takes any
 // controller (say, a trained brain, brain.ts) made fresh for the world.
+// Turning is counted too: a tick on which the body spins faster than
+// TURN_SPIN radians per tick is a right turn (spin > 0, clockwise as drawn)
+// or a left one.
 
 import { Random } from '../biots/random';
 import { ConstantThrust, Controller, NoThrust, RandomThrust } from './controller';
@@ -24,6 +27,9 @@ export function makeController(kind: ControllerKind, random: Random, settings: F
   }
 }
 
+/** Spin (radians per tick) beyond which a tick counts as turning. */
+export const TURN_SPIN = 0.002;
+
 export interface EpisodeResult {
   ticks: number;                // Ticks lived (= the episode length if it survived)
   survived: boolean;
@@ -35,6 +41,8 @@ export interface EpisodeResult {
   distance: number;             // Path length travelled by the centre of mass
   wallTicks: number;            // Ticks spent touching a wall
   wallTouches: number;          // Separate touches (see creature.ts)
+  rightTicks: number;           // Ticks spinning right faster than TURN_SPIN
+  leftTicks: number;            // Ticks spinning left faster than TURN_SPIN
 }
 
 export function runEpisode(
@@ -50,11 +58,13 @@ export function runControllerEpisode(
 ): EpisodeResult {
   const world = new ForageWorld(seed, settings);
   const creature = world.add(genome, build(world.controllerRandom(0), world.settings));
-  let distance = 0;
+  let distance = 0, rightTicks = 0, leftTicks = 0;
   while (world.tick < ticks && !creature.dead) {
     const x = creature.x, y = creature.y;
     world.step();
     distance += Math.hypot(creature.x - x, creature.y - y);
+    if (creature.spin > TURN_SPIN) rightTicks++;
+    else if (creature.spin < -TURN_SPIN) leftTicks++;
   }
   return {
     ticks: creature.age,
@@ -67,5 +77,7 @@ export function runControllerEpisode(
     distance,
     wallTicks: creature.wallTicks,
     wallTouches: creature.wallTouches,
+    rightTicks,
+    leftTicks,
   };
 }

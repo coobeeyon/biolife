@@ -20,7 +20,9 @@
 // (brain.ts, weights trained by tools/train-forage.cjs and bundled from
 // trained-brain.json) driving the forager's body: alone, or in the same
 // world as the scripted forager (they then compete for the same pellets);
-// a brain-driven creature's hub is drawn gold, the others' white.
+// a third shows the layer-norm brain trained from scratch at sense gain 1
+// (trained-brain-ln.json), alone. A brain-driven creature's hub is drawn
+// gold, the others' white.
 // The seed comes from ?seed=N and the choice from ?show=, so a run can be
 // replayed exactly.
 
@@ -34,6 +36,7 @@ import { EYE, FIN, HIT_LETTERS, HIT_NOTHING, HIT_PART, HIT_PELLET, HIT_WALL, HUB
 import { rayEnd } from './senses';
 import { ForageWorld } from './world';
 import trainedBrain from './trained-brain.json';
+import layerNormBrain from './trained-brain-ln.json';
 
 const STATS_EVERY_FRAMES = 6;
 const RATE_WINDOW = 1000;                    // Ticks, for "eaten in the last 1000 ticks"
@@ -48,11 +51,16 @@ const forager = (kind: ControllerKind) => (world: ForageWorld) => {
   world.add(foragerGenome(), makeController(kind, world.controllerRandom(0), world.settings));
 };
 
-const trainedBrainName = `trained brain (run ${trainedBrain.run}, iteration ${trainedBrain.iteration})`;
-const trained = (world: ForageWorld) => {
-  const weights = Float64Array.from(trainedBrain.weights);
-  world.add(foragerGenome(), new BrainController(weights, { thinkEvery: trainedBrain.thinkEvery, senseGain: trainedBrain.senseGain, name: trainedBrainName }));
+interface SavedBrain { run: string; iteration: number; thinkEvery: number; senseGain: number; layerNorm?: boolean; weights: number[] }
+
+/** Adds the forager's body driven by a bundled brain, run with the options it was trained with. */
+const brained = (saved: SavedBrain) => (world: ForageWorld) => {
+  const name = `trained brain (run ${saved.run}, iteration ${saved.iteration})`;
+  world.add(foragerGenome(), new BrainController(Float64Array.from(saved.weights), {
+    thinkEvery: saved.thinkEvery, senseGain: saved.senseGain, layerNorm: saved.layerNorm ?? false, name,
+  }));
 };
+const trained = brained(trainedBrain);
 
 const randomBodies = (kind: ControllerKind) => (world: ForageWorld) => {
   const random = new Random(world.seed * 31 + 17);
@@ -62,6 +70,7 @@ const randomBodies = (kind: ControllerKind) => (world: ForageWorld) => {
 const SCENARIOS: Record<string, Scenario> = {
   forager: { label: 'Scripted forager alone', build: forager('scripted') },
   'forager-brain': { label: 'Trained brain (forager body)', build: trained },
+  'forager-brain-ln': { label: 'Layer-norm brain, trained from scratch (forager body)', build: brained(layerNormBrain) },
   'brain-and-script': {
     label: 'Trained brain and scripted forager, same world',
     build: (world) => { trained(world); forager('scripted')(world); },

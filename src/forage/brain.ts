@@ -15,6 +15,19 @@
 //   memory = tanh(x)
 //   o = head(memory)                       one number per token
 //
+// With layerNorm on, the block is the standard pre-LN transformer block, with
+// a final norm on the way out:
+//
+//   x = embed(features, memory)
+//   x = x + mix(attention(norm1(x)))       queries, keys and values from norm1(x)
+//   x = x + contract(relu(expand(norm2(x))))
+//   memory = tanh(norm3(x))
+//   o = head(memory)
+//
+// Each norm rescales one token's d numbers to zero mean and unit variance
+// (epsilon 1e-5) and then applies its own learnt gain and bias per feature
+// (starting at 1 and 0). The residual stream x itself is never normalised.
+//
 // Attention is scaled dot-product: each token's query is compared with every
 // token's key, the scores are softmaxed, and the token takes that blend of
 // values. So a fin's token can gather what the rays see, and the rays' and
@@ -34,12 +47,20 @@
 // as one of ~29 tokens averaged by attention, and CMA-ES settled on a blind
 // circling gait; trained with g = 10 it learned to use its eyes (see
 // training/README.md). A trained brain must run with the gain it was trained
-// with (saved beside its weights).
+// with (saved beside its weights). Layer norm (below) is the standard way to
+// keep every token's numbers on one scale instead; brains with it run at
+// gain 1, and one trained from scratch so learned to use its eyes ~8x sooner
+// in iterations than at gain 10.
 //
 // Weights are one flat Float64Array, layer by layer in BRAIN_LAYER_NAMES
 // order, each layer's weights row by row and then its biases (as in the biots
-// brain). Random weights are normal with standard deviation 1/sqrt(fan-in)
-// (sqrt(2/fan-in) before the ReLU); biases uniform within +-1/sqrt(fan-in).
+// brain); with layerNorm on, the three norms follow, in BRAIN_NORM_NAMES
+// order, each its d gains and then its d biases (so a brain without norms is
+// the same array cut short). Random weights are normal with standard
+// deviation 1/sqrt(fan-in) (sqrt(2/fan-in) before the ReLU); biases uniform
+// within +-1/sqrt(fan-in). The same random stream gives the same layers with
+// or without norms. A brain must run with the layerNorm it was made with
+// (saved beside its weights; old files without it have none).
 
 import { Random } from '../biots/random';
 import { Controller, ControllerInput, ROW, TOKEN_FEATURES, encodeTokens, tokenRows } from './controller';
@@ -59,16 +80,24 @@ export interface BrainLayerShape {
   readonly std: number;                       // Spread of random weights
 }
 
+/** The three layer norms, in the order their parameters follow the layers. */
+export const BRAIN_NORM_NAMES = ['attentionNorm', 'feedForwardNorm', 'outputNorm'] as const;
+export type BrainNormName = typeof BRAIN_NORM_NAMES[number];
+/** Added to a token's variance in a layer norm. */
+export const NORM_EPSILON = 1e-5;
+
 export interface BrainShape {
   readonly width: number;
   readonly hidden: number;
   readonly layers: Readonly<Record<BrainLayerName, BrainLayerShape>>;
+  /** Where each norm's d gains start (its d biases follow); null without layer norm. */
+  readonly norms: Readonly<Record<BrainNormName, number>> | null;
   /** Number of weights and biases in all. */
   readonly genes: number;
 }
 
-/** The layers of a brain of this width, and where each sits in the flat weights. */
-export function brainShape(width = BRAIN_WIDTH): BrainShape {
+/** The layers (and norms) of a brain of this width, and where each sits in the flat weights. */
+export function brainShape(width = BRAIN_WIDTH, layerNorm = false): BrainShape {
   const hidden = 2 * width;
   const sizes: Record<BrainLayerName, [number, number, boolean]> = {
     embed: [width, TOKEN_FEATURES + width, false],
@@ -87,15 +116,20 @@ export function brainShape(width = BRAIN_WIDTH): BrainShape {
     layers[name] = { name, rows, cols, at, std: Math.sqrt((relu ? 2 : 1) / cols) };
     at += rows * (cols + 1);
   }
-  return { width, hidden, layers, genes: at };
+  let norms: Record<BrainNormName, number> | null = null;
+  if (layerNorm) {
+    norms = {} as Record<BrainNormName, number>;
+    for (const name of BRAIN_NORM_NAMES) { norms[name] = at; at += 2 * width; }
+  }
+  return { width, hidden, layers, norms, genes: at };
 }
 
-/** Number of weights of a default-width brain. */
+/** Number of weights of a default-width brain (without layer norm). */
 export const BRAIN_GENES = brainShape().genes;
 
-/** Fresh random weights for a brain of this width. */
-export function randomBrainWeights(random: Random, width = BRAIN_WIDTH): Float64Array {
-  const shape = brainShape(width);
+/** Fresh random weights for a brain of this width; norms start with gain 1 and bias 0. */
+export function randomBrainWeights(random: Random, width = BRAIN_WIDTH, layerNorm = false): Float64Array {
+  const shape = brainShape(width, layerNorm);
   const weights = new Float64Array(shape.genes);
   for (const name of BRAIN_LAYER_NAMES) {
     const { rows, cols, at, std } = shape.layers[name];
@@ -103,6 +137,7 @@ export function randomBrainWeights(random: Random, width = BRAIN_WIDTH): Float64
     const spread = 1 / Math.sqrt(cols);
     for (let i = 0; i < rows; i++) weights[at + rows * cols + i] = spread * (2 * random.real() - 1);
   }
+  if (shape.norms) for (const name of BRAIN_NORM_NAMES) weights.fill(1, shape.norms[name], shape.norms[name] + width);
   return weights;
 }
 
@@ -113,9 +148,9 @@ export function headBiasIndex(width = BRAIN_WIDTH): number {
 }
 
 /** The width of a brain from its number of weights (throws if no width fits). */
-export function widthForGenes(genes: number): number {
-  for (let width = 1; width <= 64; width++) if (brainShape(width).genes === genes) return width;
-  throw new Error(`no brain width has ${genes} weights`);
+export function widthForGenes(genes: number, layerNorm = false): number {
+  for (let width = 1; width <= 64; width++) if (brainShape(width, layerNorm).genes === genes) return width;
+  throw new Error(`no brain width has ${genes} weights${layerNorm ? ' with layer norm' : ''}`);
 }
 
 /** to[toAt..] = W from[fromAt..] + b, for a layer of the flat weights. */
@@ -129,11 +164,27 @@ function affine(weights: Float64Array, layer: BrainLayerShape, from: Float64Arra
   }
 }
 
+/**
+ * Layer norm of one token: to[toAt..+width] = gain * (v - mean) / sqrt(variance + NORM_EPSILON) + bias,
+ * over v = from[fromAt..+width], with the gains at weights[normAt..] and the biases after them.
+ */
+export function layerNorm(weights: Float64Array, normAt: number, width: number, from: Float64Array, fromAt: number, to: Float64Array, toAt: number): void {
+  let sum = 0;
+  for (let k = 0; k < width; k++) sum += from[fromAt + k];
+  const mean = sum / width;
+  let squares = 0;
+  for (let k = 0; k < width; k++) { const v = from[fromAt + k] - mean; squares += v * v; }
+  const scale = 1 / Math.sqrt(squares / width + NORM_EPSILON);
+  for (let k = 0; k < width; k++) to[toAt + k] = weights[normAt + k] * (from[fromAt + k] - mean) * scale + weights[normAt + width + k];
+}
+
 export interface BrainOptions {
   /** Think every this many ticks, holding the thrusts in between (default 1). */
   thinkEvery?: number;
   /** Multiplies what each ray saw (its hit class one-hot and nearness) in the input rows (default 1). */
   senseGain?: number;
+  /** Pre-LN block with a final norm (see the header); the weights must include the norms (default false). */
+  layerNorm?: boolean;
   name?: string;
 }
 
@@ -143,6 +194,7 @@ export class BrainController implements Controller {
   readonly shape: BrainShape;
   readonly thinkEvery: number;
   readonly senseGain: number;
+  readonly layerNorm: boolean;
   /** Per-token memory, [tokens * width]; sized when the brain first sees its body. */
   memory = new Float64Array(0);
   /** The last thrust it chose per part token (0 for parts that are not fins). */
@@ -154,6 +206,7 @@ export class BrainController implements Controller {
   // Scratch, sized with the memory. Nothing is allocated after the first tick.
   private features = new Float64Array(0);
   private tokens = new Float64Array(0);
+  private normed = new Float64Array(0);
   private queries = new Float64Array(0);
   private keys = new Float64Array(0);
   private values = new Float64Array(0);
@@ -161,10 +214,12 @@ export class BrainController implements Controller {
   private scores = new Float64Array(0);
   private hidden = new Float64Array(0);
   private step = new Float64Array(0);
+  private normedToken = new Float64Array(0);
   private output = new Float64Array(1);
 
   constructor(weights: Float64Array, options: BrainOptions = {}) {
-    this.shape = brainShape(widthForGenes(weights.length));
+    this.layerNorm = options.layerNorm ?? false;
+    this.shape = brainShape(widthForGenes(weights.length, this.layerNorm), this.layerNorm);
     this.weights = weights;
     this.thinkEvery = Math.max(1, Math.round(options.thinkEvery ?? 1));
     this.senseGain = options.senseGain ?? 1;
@@ -180,6 +235,7 @@ export class BrainController implements Controller {
     this.held = new Float64Array(parts);
     this.features = new Float64Array(rows * TOKEN_FEATURES);
     this.tokens = new Float64Array(rows * d);
+    this.normed = new Float64Array(this.layerNorm ? rows * d : 0);
     this.queries = new Float64Array(rows * d);
     this.keys = new Float64Array(rows * d);
     this.values = new Float64Array(rows * d);
@@ -187,6 +243,7 @@ export class BrainController implements Controller {
     this.scores = new Float64Array(rows);
     this.hidden = new Float64Array(h);
     this.step = new Float64Array(d);
+    this.normedToken = new Float64Array(d);
   }
 
   act(input: ControllerInput, thrust: Float64Array): void {
@@ -198,8 +255,8 @@ export class BrainController implements Controller {
 
   /** One forward pass: new memory for every token, and a thrust for every fin. */
   private think(input: ControllerInput): void {
-    const { weights, features, tokens, queries, keys, values, attended, scores, hidden, step, memory, held } = this;
-    const { width: d, hidden: h, layers } = this.shape;
+    const { weights, features, tokens, normed, queries, keys, values, attended, scores, hidden, step, normedToken, memory, held } = this;
+    const { width: d, hidden: h, layers, norms } = this.shape;
     const rows = encodeTokens(input, features);
     const F = TOKEN_FEATURES;
     if (this.senseGain !== 1) {
@@ -210,8 +267,9 @@ export class BrainController implements Controller {
     }
     const scale = 1 / Math.sqrt(d);
 
-    // Embed [features, memory] -> d, then queries, keys and values.
+    // Embed [features, memory] -> d, then queries, keys and values (from norm1 of it with layer norm).
     const embed = layers.embed;
+    const qkvFrom = norms ? normed : tokens;
     for (let t = 0; t < rows; t++) {
       const fAt = t * F, mAt = t * d;
       for (let row = 0; row < d; row++) {
@@ -221,9 +279,10 @@ export class BrainController implements Controller {
         for (let k = 0; k < d; k++) sum += weights[w + F + k] * memory[mAt + k];
         tokens[mAt + row] = sum;
       }
-      affine(weights, layers.query, tokens, mAt, queries, mAt);
-      affine(weights, layers.key, tokens, mAt, keys, mAt);
-      affine(weights, layers.value, tokens, mAt, values, mAt);
+      if (norms) layerNorm(weights, norms.attentionNorm, d, tokens, mAt, normed, mAt);
+      affine(weights, layers.query, qkvFrom, mAt, queries, mAt);
+      affine(weights, layers.key, qkvFrom, mAt, keys, mAt);
+      affine(weights, layers.value, qkvFrom, mAt, values, mAt);
     }
 
     // Single-head attention of every token over all of them.
@@ -250,15 +309,27 @@ export class BrainController implements Controller {
     }
 
     // Mix and residual, feed-forward and residual, tanh into memory; fins read the head.
+    // With layer norm the feed-forward reads norm2 of the token and the tanh norm3.
     const output = this.output;
     for (let t = 0; t < rows; t++) {
       const at = t * d;
       affine(weights, layers.mix, attended, at, step, 0);
       for (let k = 0; k < d; k++) tokens[at + k] += step[k];
-      affine(weights, layers.expand, tokens, at, hidden, 0);
+      if (norms) {
+        layerNorm(weights, norms.feedForwardNorm, d, tokens, at, normedToken, 0);
+        affine(weights, layers.expand, normedToken, 0, hidden, 0);
+      } else {
+        affine(weights, layers.expand, tokens, at, hidden, 0);
+      }
       for (let k = 0; k < h; k++) if (hidden[k] < 0) hidden[k] = 0;
       affine(weights, layers.contract, hidden, 0, step, 0);
-      for (let k = 0; k < d; k++) memory[at + k] = Math.tanh(tokens[at + k] + step[k]);
+      if (norms) {
+        for (let k = 0; k < d; k++) tokens[at + k] += step[k];
+        layerNorm(weights, norms.outputNorm, d, tokens, at, normedToken, 0);
+        for (let k = 0; k < d; k++) memory[at + k] = Math.tanh(normedToken[k]);
+      } else {
+        for (let k = 0; k < d; k++) memory[at + k] = Math.tanh(tokens[at + k] + step[k]);
+      }
       if (t >= this.parts) continue;
       if (input.tokens[t].type !== FIN) { held[t] = 0; continue; }
       affine(weights, layers.head, memory, at, output, 0);

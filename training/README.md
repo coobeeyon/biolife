@@ -101,9 +101,10 @@ Caveats:
 # Forage brain training runs (CMA-ES)
 
 Results of `npm run train-forage` (tools/train-forage.cjs, worker
-tools/forage-worker.cjs): CMA-ES over the 857 weights of a forage creature's
-transformer brain (src/forage/brain.ts, width 8), driving the fixed
-hand-designed forager body (src/forage/forager.ts) in place of its script.
+tools/forage-worker.cjs): CMA-ES over the 857 weights (905 with layer
+norm) of a forage creature's transformer brain (src/forage/brain.ts, width
+8), driving the fixed hand-designed forager body (src/forage/forager.ts) in
+place of its script.
 `npm run evaluate-forage -- --run NAME` re-runs a run's final evaluation.
 
 ## Set-up
@@ -146,8 +147,11 @@ hand-designed forager body (src/forage/forager.ts) in place of its script.
 - `forage-d8-gain10-cont/`: the same run continued for 24 min (740 iterations)
   from its final mean, sigma0 0.1 (CMA-ES restarted: fresh paths, sampling
   seed 2; the training seeds 300001.. repeat). Held-out mean per 200
-  iterations: 5276, 5327, 5861, 5897; sigma 0.1 -> 0.058. This mean is the one
-  bundled for the forage page (src/forage/trained-brain.json).
+  iterations: 5276, 5327, 5861, 5897; sigma 0.1 -> 0.058. This mean was the
+  first bundled for the forage page; it was continued twice more, 90 min each
+  with 2 world seeds per sample (`forage-d8-gain10-cont2/`, `-cont3/`), and
+  the cont3 mean (7,700 +- 86 on the 40 final seeds, 40/40 survive) is the
+  one now bundled (src/forage/trained-brain.json).
 
 Final evaluation, 40 fresh seeds x 20,000 ticks (final-evaluation.json):
 
@@ -178,3 +182,75 @@ against the script's ~430. It never learned to turn right.
 Caveats: the 20-seed held-out curve was used to decide when to stop and to
 continue; the 40 final seeds were used for nothing else. Only one fix was
 tried, against one start and one CMA-ES seed per setting.
+
+### Layer norm instead of the sense gain (`forage-d8-ln/`)
+
+The brain got the standard pre-LN transformer block (brain.ts, `layerNorm`):
+x = x + mix(attention(norm1(x))), x = x + FFN(norm2(x)), memory =
+tanh(norm3(x)), each norm over a token's 8 numbers with its own gain and bias
+(48 more weights, 905 in all; ~3% more time per tick, ~32 us). The sense gain
+is 1. Old brains (no `layerNorm` in their file) run exactly as before.
+
+Starting sensitivity, probed as above (a pellet at nearness 0.5 on one ray
+of a fresh brain, change in a fin's sigmoid input; mean over the 18 rays and
+4 fins), median over 40 random brains (10th-90th percentile): old brain at
+gain 1 0.004 (0.001-0.008), old brain at gain 10 0.026 (0.005-0.11), layer
+norm at gain 1 0.011 (0.002-0.03). So layer norm alone gives a fresh brain
+~2.5x the eyesight of the old gain-1 brain, but less than gain 10. Plain
+pre-LN was enough; the raw input rows were not normalised.
+
+The run copied forage-d8-gain10's set-up (start seed 1, sigma0 0.2, 1 world
+seed per sample, 20 workers) for 110 min, 3,290 iterations (sigma 0.2 ->
+0.12). Held-out mean (20 seeds), by iterations and by minutes:
+
+| iterations | gain 10 | layer norm |
+|---|---|---|
+| 1-500 | 160 | 1,659 |
+| 501-1,000 | 254 | 4,953 |
+| 1,001-1,500 | 420 | 5,264 |
+| 1,501-2,000 | 911 | 5,188 |
+| 2,001-2,500 | 1,210 | 5,324 |
+| 2,501-3,000 | 1,927 | 5,316 |
+| 3,001-3,500 | 2,950 | 5,445 |
+| 3,501-3,930 | 4,186 | - |
+
+| minutes | gain 10 | layer norm |
+|---|---|---|
+| 0-10 | 211 | 1,954 |
+| 10-20 | 680 | 4,955 |
+| 20-30 | 1,246 | 5,069 |
+| 30-40 | 1,931 | 5,253 |
+| 40-50 | 3,448 | 5,372 |
+| 50-60 | 4,161 | 5,083 |
+| 60-110 | (stopped at 5,046) | 5,250-5,720 |
+
+Layer norm learned to forage far sooner in iterations: survivors appeared by
+iteration ~300 (gain 10: ~2,700). Its iterations cost more once its samples
+lived (2-3 s against 0.3 s), so by the clock the lead is ~40 min, and by
+60 min the two are level at ~5,000. After iteration ~1,000 it rose only
+slowly (about +400 over the last 2,300 iterations).
+
+Final evaluation, 40 fresh seeds x 20,000 ticks; "right" and "left" are the
+shares of ticks lived spinning faster than 0.002 rad/tick that way:
+
+| controller | eaten mean +- se | survivors | ticks lived | right % | left % |
+|---|---|---|---|---|---|
+| layer norm, gain 1 (forage-d8-ln, 110 min) | 5,718 +- 358 | 35/40 | 17,734 | 37.5 | 59.6 |
+| gain 10, bundled (forage-d8-gain10-cont3) | 7,700 +- 86 | 40/40 | 20,000 | 10.8 | 65.8 |
+| scripted forager (yardstick) | 8,390 +- 96 | 40/40 | 20,000 | 43.7 | 43.2 |
+| no thrust | 2 +- 1 | 0/40 | 2,417 | 0.0 | 0.0 |
+| constant thrust | 29 +- 7 | 0/40 | 1,614 | 5.7 | 4.3 |
+| random thrust | 65 +- 12 | 0/40 | 2,119 | 45.3 | 43.3 |
+
+Paired: the layer-norm brain ate more than every baseline on 35/40 seeds,
+less than the bundled gain-10 brain by 1,982 +- 353 (more on 3/40), and less
+than the script by 2,672 +- 362. It is about where the gain-10 lineage was
+after 84 min (forage-d8-gain10-cont, 5,681 +- 274). The bundled brain has
+had ~4.4 h of training (the last 3 h with 2 seeds per sample) to its 110 min,
+so this is not a like-for-like final comparison, but it is not as good as
+the bundled brain, which stays the page's default.
+
+Turning, over 10 of those seeds (710001..710010): it turns right on 37% of
+ticks and left on 60% (the bundled gain-10 brain: 10% and 67%; the 60-min
+gain-10 mean: 1% and 85%). It does turn both ways, though it still favours
+left; on one of the 10 seeds it circled left all the time and starved.
