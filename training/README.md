@@ -300,3 +300,27 @@ is on its left, and it reaches food first seen on its right more slowly
 (78% bitten within 200 ticks, median 158 ticks, against 88% and 81 ticks on
 its left). Why trained forage brains lean left at all is the subject of
 training/turn-bias-study.md.
+
+# Bodies and brains evolved together (`coevo-*`)
+
+`npm run coevolve -- --run NAME [--minutes 150] [--workers 20] ...`
+(tools/coevolve.cjs, worker tools/coevolve-worker.cjs, individuals and
+breeding in src/forage/coevolve.ts). No fixed body and no shared brain: each
+individual is a random forage body genome with its own random layer-norm
+brain (905 weights for any body), evolved by a generational GA in a
+food-only world: 200 individuals, each scored alone for 20,000 ticks on the
+generation's 2 world seeds (energy eaten), the best 40 are parents, the best
+4 kept unchanged, children by body crossover + mutation (genome.ts) and brain
+crossover by whole rows / bias vectors + self-adaptive Gaussian noise. See
+`coevo-p200/README.md` for the full set-up, files and results.
+
+`coevo-p200/` (November 2026, 788 generations, 104 min, stopped on a
+plateau): one asymmetric lineage took over within ~50 generations; the final
+champion is a 13-part body (5 fins, 1 eye, 7 mouths, no shields) that swims
+sideways in left-hand loops at ~2 units per tick. On the 40 final seeds
+(710001..710040) it ate 11,249 +- 889 against 7,885 +- 93 for the forager
+body with the trained brain and 8,390 +- 96 with the script (champion more
+on 30/40 seeds against each), but it survived on only 30/40 (the references
+40/40): it eats ~1.8x as much per tick as they do and spends ~2.2x as much.
+It and the rest of the top 6 are on the forage page ("Evolved champion",
+"Evolved top 6").

@@ -5,3 +5,4 @@ dist/
 # Recorded demo videos
 *.webm
 *.mp4
+training/*/population.json

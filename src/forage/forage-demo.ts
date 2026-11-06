@@ -22,8 +22,12 @@
 // forager's body: alone, or in the same world as the scripted forager (they
 // then compete for the same pellets); a third shows the earlier default, the
 // brain trained without layer norm at sense gain 10
-// (trained-brain-gain10.json), alone. A brain-driven creature's hub is drawn
-// gold, the others' white.
+// (trained-brain-gain10.json), alone. Two more show creatures whose bodies
+// and brains evolved together from a random start (tools/coevolve.cjs,
+// bundled from evolved-top6.json): the final champion alone, or the six
+// best of the last generation together in one world (so they compete for
+// the same pellets), each labelled with its rank. A brain-driven creature's
+// hub is drawn gold, the others' white.
 // The seed comes from ?seed=N and the choice from ?show=, so a run can be
 // replayed exactly.
 
@@ -38,6 +42,8 @@ import { rayEnd } from './senses';
 import { ForageWorld } from './world';
 import trainedBrain from './trained-brain.json';
 import gain10Brain from './trained-brain-gain10.json';
+import evolvedTop from './evolved-top6.json';
+import type { BodyGenome } from './genome';
 
 const STATS_EVERY_FRAMES = 6;
 const RATE_WINDOW = 1000;                    // Ticks, for "eaten in the last 1000 ticks"
@@ -63,6 +69,22 @@ const brained = (saved: SavedBrain) => (world: ForageWorld) => {
 };
 const trained = brained(trainedBrain);
 
+interface Evolved { rank: number; id: number; born: number; thinkEvery: number; senseGain: number; layerNorm: boolean; genome: unknown; weights: number[] }
+
+/** Labels drawn beside creatures, by creature id (cleared for every new world). */
+let labels = new Map<number, string>();
+
+/** Adds evolved individuals (body and brain), each labelled with its rank when there are several. */
+const evolved = (top: Evolved[]) => (world: ForageWorld) => {
+  for (const individual of top) {
+    const creature = world.add(individual.genome as BodyGenome, new BrainController(Float64Array.from(individual.weights), {
+      thinkEvery: individual.thinkEvery, senseGain: individual.senseGain, layerNorm: individual.layerNorm,
+      name: `evolved #${individual.id} (rank ${individual.rank}, run ${evolvedTop.run}, born generation ${individual.born})`,
+    }));
+    if (top.length > 1) labels.set(creature.id, String(individual.rank));
+  }
+};
+
 const randomBodies = (kind: ControllerKind) => (world: ForageWorld) => {
   const random = new Random(world.seed * 31 + 17);
   for (let i = 0; i < RANDOM_BODIES; i++) world.add(randomGenome(random), makeController(kind, world.controllerRandom(i), world.settings));
@@ -76,6 +98,8 @@ const SCENARIOS: Record<string, Scenario> = {
     label: 'Trained brain and scripted forager, same world',
     build: (world) => { trained(world); forager('scripted')(world); },
   },
+  'evolved-champion': { label: 'Evolved champion (body and brain)', build: evolved(evolvedTop.top.slice(0, 1)) },
+  'evolved-top6': { label: 'Evolved top 6, same world (labelled by rank)', build: evolved(evolvedTop.top.slice(0, 6)) },
   'forager-none': { label: 'Forager body, no thrust', build: forager('none') },
   'forager-constant': { label: 'Forager body, constant thrust', build: forager('constant') },
   'forager-random': { label: 'Forager body, random thrust', build: forager('random') },
@@ -124,6 +148,7 @@ function start(nextSeed: number, nextShow: string): void {
   url.searchParams.set('show', show);
   history.replaceState(null, '', url);
   world = new ForageWorld(seed);
+  labels = new Map();
   SCENARIOS[show].build(world);
   selected = world.creatures[0] ?? null;
   eatenSamples = new Map();
@@ -178,6 +203,12 @@ function draw(): void {
 
   if (selected && !selected.dead) drawRays(selected, scale);
   for (const creature of living) drawCreature(creature, scale);
+  context.fillStyle = '#e8eef4';
+  context.font = `${Math.round(12 * devicePixelRatio)}px system-ui, sans-serif`;
+  for (const creature of living) {
+    const label = labels.get(creature.id);
+    if (label) context.fillText(label, (creature.x + creature.body.radius + 4) * scale, (creature.y - creature.body.radius - 4) * scale);
+  }
 
   if (selected && !selected.dead) {
     context.strokeStyle = '#ffffff';

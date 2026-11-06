@@ -245,7 +245,7 @@ async function train(options) {
   }
 }
 
-module.exports = { DEFAULTS, train, parseArgs };
+module.exports = { DEFAULTS, train, parseArgs, summarise };
 
 if (require.main === module) {
   train(parseArgs(process.argv.slice(2))).catch((error) => { console.error(error); process.exit(1); });
