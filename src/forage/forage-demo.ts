@@ -26,8 +26,11 @@
 // and brains evolved together from a random start (tools/coevolve.cjs,
 // bundled from evolved-top6.json): the final champion alone, or the six
 // best of the last generation together in one world (so they compete for
-// the same pellets), each labelled with its rank. A brain-driven creature's
-// hub is drawn gold, the others' white.
+// the same pellets), each labelled with its rank. Two more show the run
+// that evolved in tanks of four (tools/coevolve.cjs --group 4, bundled from
+// evolved-group4-top4.json): its champion alone, or its four best in one
+// world, placed the way the tanks were (at least TANK_APART apart).
+// A brain-driven creature's hub is drawn gold, the others' white.
 // The seed comes from ?seed=N and the choice from ?show=, so a run can be
 // replayed exactly.
 
@@ -43,6 +46,7 @@ import { ForageWorld } from './world';
 import trainedBrain from './trained-brain.json';
 import gain10Brain from './trained-brain-gain10.json';
 import evolvedTop from './evolved-top6.json';
+import evolvedGroup4 from './evolved-group4-top4.json';
 import type { BodyGenome } from './genome';
 
 const STATS_EVERY_FRAMES = 6;
@@ -51,6 +55,7 @@ const RATE_SAMPLE = 100;
 const RANDOM_BODIES = 6;
 const DEGREES = Math.PI / 180;
 const BRAIN_HUB_COLOUR = '#ffd166';          // A brain-driven creature's hub, to tell it from the script
+const TANK_APART = 250;                      // How far apart the tank-of-four run placed its creatures (coevolve.cjs --apart)
 
 interface Scenario { label: string; build: (world: ForageWorld) => void }
 
@@ -74,13 +79,13 @@ interface Evolved { rank: number; id: number; born: number; thinkEvery: number; 
 /** Labels drawn beside creatures, by creature id (cleared for every new world). */
 let labels = new Map<number, string>();
 
-/** Adds evolved individuals (body and brain), each labelled with its rank when there are several. */
-const evolved = (top: Evolved[]) => (world: ForageWorld) => {
+/** Adds evolved individuals (body and brain) of a run, each labelled with its rank when there are several. */
+const evolved = (run: string, top: Evolved[], apart = 0) => (world: ForageWorld) => {
   for (const individual of top) {
     const creature = world.add(individual.genome as BodyGenome, new BrainController(Float64Array.from(individual.weights), {
       thinkEvery: individual.thinkEvery, senseGain: individual.senseGain, layerNorm: individual.layerNorm,
-      name: `evolved #${individual.id} (rank ${individual.rank}, run ${evolvedTop.run}, born generation ${individual.born})`,
-    }));
+      name: `evolved #${individual.id} (rank ${individual.rank}, run ${run}, born generation ${individual.born})`,
+    }), undefined, apart);
     if (top.length > 1) labels.set(creature.id, String(individual.rank));
   }
 };
@@ -98,8 +103,10 @@ const SCENARIOS: Record<string, Scenario> = {
     label: 'Trained brain and scripted forager, same world',
     build: (world) => { trained(world); forager('scripted')(world); },
   },
-  'evolved-champion': { label: 'Evolved champion (body and brain)', build: evolved(evolvedTop.top.slice(0, 1)) },
-  'evolved-top6': { label: 'Evolved top 6, same world (labelled by rank)', build: evolved(evolvedTop.top.slice(0, 6)) },
+  'evolved-champion': { label: 'Evolved champion (body and brain)', build: evolved(evolvedTop.run, evolvedTop.top.slice(0, 1)) },
+  'evolved-top6': { label: 'Evolved top 6, same world (labelled by rank)', build: evolved(evolvedTop.run, evolvedTop.top.slice(0, 6)) },
+  'evolved-group4-champion': { label: 'Evolved champion (tank of 4)', build: evolved(evolvedGroup4.run, evolvedGroup4.top.slice(0, 1)) },
+  'evolved-group4-top4': { label: 'Evolved top 4, same tank (labelled by rank)', build: evolved(evolvedGroup4.run, evolvedGroup4.top.slice(0, 4), TANK_APART) },
   'forager-none': { label: 'Forager body, no thrust', build: forager('none') },
   'forager-constant': { label: 'Forager body, constant thrust', build: forager('constant') },
   'forager-random': { label: 'Forager body, random thrust', build: forager('random') },

@@ -24,6 +24,14 @@
 // height - y with its heading negated, so what was on a creature's left is
 // on its right. Top-to-bottom keeps the reflection exact in floating point
 // (cos and sin of a negated heading are exactly the same and negated).
+//
+// Spreading creatures apart (for worlds of several, say a tank of four): a
+// randomly placed creature can be asked to keep at least `apart` units from
+// the creatures already there. Its spot is drawn as usual, again and again
+// (up to APART_TRIES draws) until one is far enough; if none is, it takes
+// the draw farthest from its nearest neighbour. The first creature of a
+// world has no one to keep away from, so it goes exactly where it would
+// alone, and with apart 0 (the default) nothing changes at all.
 
 import { Random } from '../biots/random';
 import type { Controller } from './controller';
@@ -35,6 +43,7 @@ import { DEFAULT_SETTINGS, ForageSettings } from './rules';
 import { see } from './senses';
 
 const PLACEMENT_MARGIN = 20;
+const APART_TRIES = 200;
 
 export interface Placement { x: number; y: number; heading: number }
 
@@ -61,18 +70,34 @@ export class ForageWorld {
 
   /**
    * Adds a creature. Without a placement it goes at a random spot (the next
-   * draws of the world's stream) with a random heading, clear of the walls.
+   * draws of the world's stream) with a random heading, clear of the walls,
+   * and, if `apart` > 0, at least that far from the creatures already there
+   * when the draws allow (see the header).
    */
-  add(genome: BodyGenome, controller: Controller, placement?: Placement): Creature {
+  add(genome: BodyGenome, controller: Controller, placement?: Placement, apart = 0): Creature {
     const creature = new Creature(++this.lastId, genome, controller, this.settings);
     const { width, height } = this.settings;
     const margin = creature.body.radius + PLACEMENT_MARGIN;
-    const spot = placement ?? {
-      x: margin + this.random.real() * Math.max(0, width - 2 * margin),
-      y: margin + this.random.real() * Math.max(0, height - 2 * margin),
-      heading: (this.random.real() * 2 - 1) * Math.PI,
+    const draw = (): Placement => {
+      const spot = {
+        x: margin + this.random.real() * Math.max(0, width - 2 * margin),
+        y: margin + this.random.real() * Math.max(0, height - 2 * margin),
+        heading: (this.random.real() * 2 - 1) * Math.PI,
+      };
+      if (this.settings.mirror) { spot.y = height - spot.y; spot.heading = -spot.heading; }
+      return spot;
     };
-    if (!placement && this.settings.mirror) { spot.y = height - spot.y; spot.heading = -spot.heading; }
+    const clearance = (spot: Placement) => this.creatures.reduce((nearest, other) => Math.min(nearest, Math.hypot(other.x - spot.x, other.y - spot.y)), Infinity);
+    let spot = placement ?? draw();
+    if (!placement && apart > 0) {
+      let best = spot, bestClearance = clearance(spot);
+      for (let tries = 1; bestClearance < apart && tries < APART_TRIES; tries++) {
+        spot = draw();
+        const c = clearance(spot);
+        if (c > bestClearance) { best = spot; bestClearance = c; }
+      }
+      spot = best;
+    }
     creature.x = spot.x;
     creature.y = spot.y;
     creature.heading = spot.heading;

@@ -7,6 +7,13 @@
 // Turning is counted too: a tick on which the body spins faster than
 // TURN_SPIN radians per tick is a right turn (spin > 0, clockwise as drawn)
 // or a left one.
+//
+// Group episodes (runGroupEpisode) put several creatures in one world, each
+// with its own controller, and report each one's results the same way. They
+// are added in order, the first where it would go alone and each of the
+// others at least `apart` units from those already there (world.ts), and
+// the episode runs until the tick limit or until all of them have died. A
+// single-creature episode is a group episode of one.
 
 import { Random } from '../biots/random';
 import { ConstantThrust, Controller, NoThrust, RandomThrust } from './controller';
@@ -51,22 +58,41 @@ export function runEpisode(
   return runControllerEpisode(seed, genome, (random, world) => makeController(kind, random, world), ticks, settings);
 }
 
+/** Builds a controller from the controller's random stream and the world's settings. */
+export type ControllerBuilder = (random: Random, settings: ForageSettings) => Controller;
+
 /** An episode with a controller made by `build` (given the controller's random stream and the world's settings). */
 export function runControllerEpisode(
-  seed: number, genome: BodyGenome, build: (random: Random, settings: ForageSettings) => Controller, ticks: number,
-  settings: Partial<ForageSettings> = {},
+  seed: number, genome: BodyGenome, build: ControllerBuilder, ticks: number, settings: Partial<ForageSettings> = {},
 ): EpisodeResult {
+  return runGroupEpisode(seed, [{ genome, build }], ticks, 0, settings)[0];
+}
+
+export interface GroupMember { genome: BodyGenome; build: ControllerBuilder }
+
+/** Several creatures in one world (see the header): each one's results, in the order given. */
+export function runGroupEpisode(
+  seed: number, members: readonly GroupMember[], ticks: number, apart = 0, settings: Partial<ForageSettings> = {},
+): EpisodeResult[] {
   const world = new ForageWorld(seed, settings);
-  const creature = world.add(genome, build(world.controllerRandom(0), world.settings));
-  let distance = 0, rightTicks = 0, leftTicks = 0;
-  while (world.tick < ticks && !creature.dead) {
-    const x = creature.x, y = creature.y;
+  const creatures = members.map(({ genome, build }, i) => world.add(genome, build(world.controllerRandom(i), world.settings), undefined, apart));
+  const distance = new Array(creatures.length).fill(0);
+  const rightTicks = new Array(creatures.length).fill(0);
+  const leftTicks = new Array(creatures.length).fill(0);
+  const x = new Array(creatures.length).fill(0);
+  const y = new Array(creatures.length).fill(0);
+  while (world.tick < ticks && creatures.some((creature) => !creature.dead)) {
+    creatures.forEach((creature, i) => { x[i] = creature.x; y[i] = creature.y; });
+    const living = creatures.map((creature) => !creature.dead);
     world.step();
-    distance += Math.hypot(creature.x - x, creature.y - y);
-    if (creature.spin > TURN_SPIN) rightTicks++;
-    else if (creature.spin < -TURN_SPIN) leftTicks++;
+    creatures.forEach((creature, i) => {
+      if (!living[i]) return;
+      distance[i] += Math.hypot(creature.x - x[i], creature.y - y[i]);
+      if (creature.spin > TURN_SPIN) rightTicks[i]++;
+      else if (creature.spin < -TURN_SPIN) leftTicks[i]++;
+    });
   }
-  return {
+  return creatures.map((creature, i) => ({
     ticks: creature.age,
     survived: !creature.dead,
     pelletsEaten: creature.pelletsEaten,
@@ -74,10 +100,10 @@ export function runControllerEpisode(
     upkeepPaid: creature.upkeepPaid,
     thrustPaid: creature.thrustPaid,
     finalEnergy: creature.energy,
-    distance,
+    distance: distance[i],
     wallTicks: creature.wallTicks,
     wallTouches: creature.wallTouches,
-    rightTicks,
-    leftTicks,
-  };
+    rightTicks: rightTicks[i],
+    leftTicks: leftTicks[i],
+  }));
 }

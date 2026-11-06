@@ -6,9 +6,15 @@
 //
 // Generation 0 is --population individuals, each a random body genome and a
 // fresh random brain (layer norm, width 8, sense gain 1, thinking every
-// tick). Every generation each individual is scored alone in a fresh forage
-// world for --ticks ticks (or until it starves) on --seeds world seeds, and
-// its fitness is the mean energy eaten. All individuals of a generation run
+// tick). Every generation each individual is scored in a fresh forage world
+// for --ticks ticks (or until it and everyone with it have starved) on
+// --seeds world seeds, and its fitness is the mean of its own energy eaten.
+// With --group 1 (the default) it is alone in its world. With --group N the
+// population is shuffled every generation and dealt into groups of N, and
+// each group shares one world per seed (a tank: they compete for the same
+// pellets and see each other), placed at the world's random spots at least
+// --apart units apart (world.ts; coevolve.ts groupJobs). All individuals of
+// a generation run
 // the same seeds (common random numbers); generation g runs
 // TRAINING_SEED + seeds * g + 1 .. + seeds, new every generation and far from
 // the held-out and final seeds. The population is ranked by fitness; the
@@ -25,11 +31,24 @@
 // individual's body). Every --heldout-every generations the generation's
 // best is scored on --heldout fixed held-out seeds (HELDOUT_SEED + 1 ..),
 // and every --checkpoint-every generations it is saved to checkpoints/. At
-// the start, two reference points are scored once on the same held-out
-// seeds: the hand-designed forager body (forager.ts) driven by the trained
-// layer-norm brain (src/forage/trained-brain.json), and driven by its script.
-// population.json (the latest scored population, ranked) is rewritten every
-// generation.
+// the start, two reference points are scored once, alone, on the same
+// held-out seeds: the hand-designed forager body (forager.ts) driven by the
+// trained layer-norm brain (src/forage/trained-brain.json), and driven by
+// its script; with --previous FILE, also an earlier run's champion (a saved
+// individual). population.json (the latest scored population, ranked) is
+// rewritten every generation.
+//
+// Companions: with --companions N, held-out and final scores are of a focal
+// creature placed first in a world with N companions placed after it
+// (--apart apart), drawn per seed at random without replacement from a
+// population (coevolve.ts drawCompanions, from a stream of its own so the
+// breeding is not disturbed). The score is the focal creature's own energy
+// eaten; what the companions ate is recorded beside it. The generation's best
+// gets companions from its own generation (not itself), so its held-out
+// score is against the population of the day; it is then scored alone on the
+// same seeds too (comparable across the run and with solo runs). The
+// finalists all face the same companions, drawn from the last generation
+// outside the finalists. --companions 0 (the default): alone.
 //
 // Stopping: after --minutes, --generations, a stop request (Ctrl-C or
 // SIGTERM: the generation in hand is finished first), or a plateau: when the
@@ -41,9 +60,13 @@
 // held-out seeds and re-ranked by that (two training seeds are a noisy
 // ranking); the best is the final champion, saved with the next five as
 // champion.json and top6.json. Then the champion, the rest of the top 6 and
-// the two reference points are scored on --final fresh seeds
-// (FINAL_SEED + 1 .., used for nothing else), with paired comparisons of the
-// champion against each, in final-evaluation.json. Everything goes to
+// the reference points are scored on --final fresh seeds (FINAL_SEED + 1 ..,
+// used for nothing else), with paired comparisons of the champion against
+// each, in final-evaluation.json. With companions, the contenders are only
+// the champion and the reference points (the --previous champion among
+// them), each with the same companions on the same seed, drawn from the last
+// generation leaving out the champion; then the same contenders are scored
+// alone, and the top 4 together in one world. Everything goes to
 // training/coevo-<run>/, with coevolve.log; done.json is written last.
 
 'use strict';
@@ -68,6 +91,10 @@ const DEFAULTS = {
   elite: 4,
   ticks: 20000,
   seeds: 2,                 // World seeds per individual per generation
+  group: 1,                 // Individuals per world while evolving (1: alone)
+  companions: 0,            // Reference companions with the focal creature in held-out and final scores
+  apart: 250,               // Keep creatures sharing a world this far apart at the start (beyond any eye's reach, 220)
+  previous: '',             // A saved individual (an earlier champion) to score as a reference
   sigma: 0.05,              // Generation 0's brain mutation step
   tau: 0.2,                 // Self-adaptation of the step (coevolve.ts)
   sigmaMin: 0.01,
@@ -86,6 +113,10 @@ const DEFAULTS = {
   out: path.join(__dirname, '../training'),
 };
 const TRAINING_SEED = 500000;
+// Streams for drawing companions (not world seeds): generation g's held-out companions, the finalists', the final evaluation's.
+const COMPANION_STREAM = 900000;
+const FINALIST_COMPANION_STREAM = 1900000;
+const FINAL_COMPANION_STREAM = 2900000;
 const HELDOUT_SEED = 700000;
 const FINAL_SEED = 710000;
 const PLATEAU_WINDOW = 20;
@@ -111,6 +142,17 @@ function trainedBrain() {
     brain: { thinkEvery: saved.thinkEvery ?? 1, senseGain: saved.senseGain ?? 1, layerNorm: Boolean(saved.layerNorm) } };
 }
 
+/** A creature for a world as the worker takes it: a body and brain weights (with options), or the forager's script. */
+const brainSpec = (genome, weights, brain) => ({ genome, weights, ...(brain ? { brain } : {}) });
+const individualSpec = (individual) => brainSpec(individual.genome, individual.weights);
+
+/** A saved individual (champion.json and the like) as a creature for a world. */
+function savedSpec(file) {
+  const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+  return { spec: brainSpec(saved.genome, saved.weights, { width: saved.width, layerNorm: saved.layerNorm, senseGain: saved.senseGain, thinkEvery: saved.thinkEvery }),
+    about: { file: path.relative(path.join(__dirname, '..'), path.resolve(file)), run: saved.run, id: saved.id, body: saved.body } };
+}
+
 /** An individual as JSON (weights as a plain array), with anything extra. */
 const saveable = (individual, extra = {}) => ({
   ...extra, id: individual.id, born: individual.born, parents: individual.parents, sigma: individual.sigma,
@@ -128,36 +170,75 @@ async function evolve(options) {
   const pool = new Pool(options.workers, {}, path.join(__dirname, 'coevolve-worker.cjs'));
   const breeding = { parents: options.parents, elite: options.elite, sigma0: options.sigma, tau: options.tau, sigmaMin: options.sigmaMin, sigmaMax: options.sigmaMax };
 
-  /** Scores individuals on seeds: per individual, its episode results in seed order. Longest bodies go first. */
-  const scoreAll = async (individuals, seeds, ticks = options.ticks) => {
-    const jobs = [];
-    individuals.forEach((individual, i) => {
-      const tokens = coevolve.tokenCount(individual.genome);
-      for (const seed of seeds) jobs.push({ i, tokens, job: { seed, ticks, genome: individual.genome, weights: individual.weights } });
-    });
-    const order = jobs.map((_, k) => k).sort((a, b) => jobs[b].tokens - jobs[a].tokens || a - b);
-    const results = await pool.run(order.map((k) => jobs[k].job));
+  /** Runs episodes ({ seed, members }) on the pool, the biggest bodies first: per episode, one result per member. */
+  const runEpisodes = async (episodes, ticks = options.ticks) => {
+    const sizes = episodes.map((episode) => episode.members.reduce((sum, member) => sum + coevolve.tokenCount(member.genome), 0));
+    const order = episodes.map((_, k) => k).sort((a, b) => sizes[b] - sizes[a] || a - b);
+    const results = await pool.run(order.map((k) => ({ seed: episodes[k].seed, ticks, members: episodes[k].members, apart: options.apart })));
+    const out = new Array(episodes.length);
+    order.forEach((k, n) => { out[k] = results[n].results; });
+    return out;
+  };
+  /** Scores a generation (alone or in shuffled groups, drawn from `random`): per individual, its results in seed order. */
+  const scoreGeneration = async (individuals, seeds, random) => {
+    const jobs = coevolve.groupJobs(individuals.length, options.group, seeds, random);
+    const results = await runEpisodes(jobs.map((job) => ({ seed: job.seed, members: job.members.map((i) => individualSpec(individuals[i])) })));
     const per = individuals.map(() => []);
-    order.forEach((k, n) => per[jobs[k].i].push({ seed: jobs[k].job.seed, ...results[n] }));
+    jobs.forEach((job, k) => job.members.forEach((i, m) => per[i].push({ seed: job.seed, ...results[k][m] })));
     return per.map((list) => list.sort((a, b) => a.seed - b.seed));
   };
-  const references = {
-    'forager + trained brain': (seeds) => {
-      const brain = trainedBrain();
-      return pool.run(seeds.map((seed) => ({ seed, ticks: options.ticks, genome: foragerGenome(), weights: brain.weights, brain: brain.brain })));
-    },
-    'forager + script': (seeds) => pool.run(seeds.map((seed) => ({ seed, ticks: options.ticks, genome: foragerGenome(), kind: 'scripted' }))),
+  /**
+   * Scores creatures each as the focal one, on every seed with that seed's
+   * companions (companions[s], creatures as the worker takes them; none:
+   * alone): per creature, its results in seed order, with what the
+   * companions ate.
+   */
+  const scoreFocal = async (specs, seeds, companions = seeds.map(() => [])) => {
+    const episodes = specs.flatMap((spec) => seeds.map((seed, s) => ({ seed, members: [spec, ...companions[s]] })));
+    const results = await runEpisodes(episodes);
+    return specs.map((_, i) => seeds.map((seed, s) => {
+      const [focal, ...others] = results[i * seeds.length + s];
+      return { seed, ...focal, ...(others.length > 0 ? { companionsEaten: mean(others.map((r) => r.energyEaten)) } : {}) };
+    }));
   };
+  /** Companions (individuals) for every seed, drawn from the candidates with the given stream. */
+  const companionsFrom = (candidates, seeds, stream) => coevolve.drawCompanions(candidates, options.companions, seeds, new Random(stream));
+  const asSpecs = (companions) => companions && companions.map((list) => list.map(individualSpec));
+  /** summarise (train-forage.cjs), plus the companions' mean energy eaten when there were any. */
+  const summariseFocal = (results) => ({
+    ...summarise(results), ...(results[0] && 'companionsEaten' in results[0] ? { companionsEaten: mean(results.map((r) => r.companionsEaten)) } : {}),
+  });
+  const heldoutSeeds = seedsFrom(HELDOUT_SEED, options.heldout);
+  /** The best of a ranked generation on the held-out seeds: with companions from its generation (and then alone too), or alone. */
+  const heldoutScores = async (ranked, generation) => {
+    const best = individualSpec(ranked[0].individual);
+    if (options.companions === 0) return { heldout: summariseFocal((await scoreFocal([best], heldoutSeeds))[0]) };
+    const companions = companionsFrom(ranked.slice(1).map((r) => r.individual), heldoutSeeds, COMPANION_STREAM + generation);
+    return {
+      heldout: summariseFocal((await scoreFocal([best], heldoutSeeds, asSpecs(companions)))[0]),
+      heldoutAlone: summariseFocal((await scoreFocal([best], heldoutSeeds))[0]),
+    };
+  };
+  const trained = trainedBrain();
+  const references = {
+    'forager + trained brain': brainSpec(foragerGenome(), trained.weights, trained.brain),
+    'forager + script': { genome: foragerGenome(), kind: 'scripted' },
+  };
+  const previous = options.previous ? savedSpec(options.previous) : null;
+  if (previous) references['previous champion'] = previous.spec;
+  const companionsText = options.companions > 0 ? ` with ${options.companions} companions from the population` : '';
 
   try {
-    const heldoutSeeds = seedsFrom(HELDOUT_SEED, options.heldout);
     log(`co-evolution ${options.run}: population ${options.population}, parents ${options.parents}, elite ${options.elite}, ${options.seeds} seeds x ${options.ticks} ticks, `
       + `brain ${coevolve.COEVO_BRAIN_GENES} weights (width ${coevolve.COEVO_BRAIN.width}, layer norm), sigma0 ${options.sigma} tau ${options.tau} [${options.sigmaMin}, ${options.sigmaMax}], `
-      + `${options.workers} workers, ${options.minutes} min, patience ${options.patience} generations and ${options.patienceMinutes} min, seed ${options.seed}`);
+      + `${options.workers} workers, ${options.minutes} min, patience ${options.patience} generations and ${options.patienceMinutes} min, seed ${options.seed}`
+      + (options.group > 1 ? `; groups of ${options.group} per world` : '; alone') + companionsText + (options.group > 1 || options.companions > 0 ? `, ${options.apart} apart` : ''));
     const referenceScores = {};
-    for (const [name, run] of Object.entries(references)) referenceScores[name] = summarise(await run(heldoutSeeds));
-    save('references.json', { heldoutSeeds, ticks: options.ticks, trainedBrain: { run: trainedBrain().run, iteration: trainedBrain().iteration }, references: referenceScores });
-    log(`references on ${heldoutSeeds.length} held-out seeds (${seconds().toFixed(0)} s): `
+    const referenceList = await scoreFocal(Object.values(references), heldoutSeeds);
+    Object.keys(references).forEach((name, i) => { referenceScores[name] = summariseFocal(referenceList[i]); });
+    save('references.json', { heldoutSeeds, ticks: options.ticks, alone: true,
+      trainedBrain: { run: trained.run, iteration: trained.iteration }, previous: previous && previous.about, references: referenceScores });
+    log(`references alone on ${heldoutSeeds.length} held-out seeds (${seconds().toFixed(0)} s): `
       + Object.entries(referenceScores).map(([name, r]) => `${name} ${r.mean.toFixed(0)} +- ${r.stderr.toFixed(0)} (${r.survivors} live)`).join(', '));
 
     const random = new Random(options.seed);
@@ -174,7 +255,7 @@ async function evolve(options) {
     for (let generation = 0; ; generation++) {
       const generationStart = Date.now();
       const seeds = seedsFrom(TRAINING_SEED + options.seeds * generation, options.seeds);
-      const results = await scoreAll(population, seeds);
+      const results = await scoreGeneration(population, seeds, random);
       const fitness = results.map((list) => mean(list.map((r) => r.energyEaten)));
       const order = population.map((_, i) => i).sort((a, b) => fitness[b] - fitness[a] || a - b);
       ranked = order.map((i) => ({ individual: population[i], fitness: fitness[i], results: results[i] }));
@@ -191,10 +272,12 @@ async function evolve(options) {
         champion: { id: best.individual.id, born: best.individual.born, sigma: best.individual.sigma, body: coevolve.describeBody(best.individual.genome), tokens: coevolve.tokenCount(best.individual.genome) },
         bodies: stats,
         heldout: null,
+        heldoutAlone: null,
       };
-      if (generation % options.heldoutEvery === 0) row.heldout = summarise((await scoreAll([best.individual], heldoutSeeds))[0]);
+      if (generation % options.heldoutEvery === 0) Object.assign(row, await heldoutScores(ranked, generation));
       if (generation % options.checkpointEvery === 0) {
-        save(`checkpoints/gen-${String(generation).padStart(4, '0')}.json`, saveable(best.individual, { run: options.run, generation, fitness: best.fitness, heldout: row.heldout && row.heldout.mean }));
+        save(`checkpoints/gen-${String(generation).padStart(4, '0')}.json`, saveable(best.individual, { run: options.run, generation, fitness: best.fitness, heldout: row.heldout && row.heldout.mean,
+          ...(row.heldoutAlone ? { heldoutAlone: row.heldoutAlone.mean } : {}) }));
       }
       curve.push(row);
       writeCurve(save, options, curve, referenceScores);
@@ -202,9 +285,11 @@ async function evolve(options) {
       const share = (x) => `${(100 * x).toFixed(0)}%`;
       log(`gen ${generation}: best ${best.fitness.toFixed(0)} mean ${row.mean.toFixed(0)} median ${row.median.toFixed(0)}, ${row.survivors}/${options.population} live, `
         + `sigma ${row.sigmaMean.toFixed(3)}; parts ${stats.meanParts.toFixed(1)} tokens ${stats.meanTokens.toFixed(0)} `
-        + `mouth ${share(stats.shareWith[2])} eye ${share(stats.shareWith[1])} fin ${share(stats.shareWith[0])}; `
+        + `mouth ${share(stats.shareWith[2])} eye ${share(stats.shareWith[1])} fin ${share(stats.shareWith[0])}, ${stats.plans} plans (top ${share(stats.topPlanShare)}); `
         + `best #${best.individual.id} (gen ${best.individual.born}) ${row.champion.body}; ${row.generationSeconds.toFixed(1)} s`
-        + (row.heldout ? `\n  held-out: best eats ${row.heldout.mean.toFixed(0)} +- ${row.heldout.stderr.toFixed(0)}, ${row.heldout.survivors}/${heldoutSeeds.length} live, right ${row.heldout.rightPercent.toFixed(0)}% left ${row.heldout.leftPercent.toFixed(0)}%` : ''));
+        + (row.heldout ? `\n  held-out: best eats ${row.heldout.mean.toFixed(0)} +- ${row.heldout.stderr.toFixed(0)}, ${row.heldout.survivors}/${heldoutSeeds.length} live, right ${row.heldout.rightPercent.toFixed(0)}% left ${row.heldout.leftPercent.toFixed(0)}%`
+          + (row.heldout.companionsEaten !== undefined ? `, companions eat ${row.heldout.companionsEaten.toFixed(0)}` : '')
+          + (row.heldoutAlone ? `; alone ${row.heldoutAlone.mean.toFixed(0)} +- ${row.heldoutAlone.stderr.toFixed(0)}, ${row.heldoutAlone.survivors}/${heldoutSeeds.length} live` : '') : ''));
 
       // Stopping.
       if (curve.length >= PLATEAU_WINDOW) {
@@ -222,13 +307,14 @@ async function evolve(options) {
     const last = curve[curve.length - 1];
     log(`evolution done (${stopReason}): ${curve.length} generations, ${(seconds() / 60).toFixed(1)} min, ${mean(curve.map((r) => r.generationSeconds)).toFixed(1)} s per generation`);
     if (!last.heldout) {
-      last.heldout = summarise((await scoreAll([ranked[0].individual], heldoutSeeds))[0]);
+      Object.assign(last, await heldoutScores(ranked, last.generation));
       writeCurve(save, options, curve, referenceScores);
     }
 
     // Final champion and top 6: the best finalists of the last generation, re-ranked on the held-out seeds.
     const finalists = ranked.slice(0, Math.min(options.finalists, ranked.length));
-    const heldout = (await scoreAll(finalists.map((r) => r.individual), heldoutSeeds)).map(summarise);
+    const finalistCompanions = options.companions > 0 ? companionsFrom(ranked.slice(finalists.length).map((r) => r.individual), heldoutSeeds, FINALIST_COMPANION_STREAM) : undefined;
+    const heldout = (await scoreFocal(finalists.map((r) => individualSpec(r.individual)), heldoutSeeds, asSpecs(finalistCompanions))).map(summariseFocal);
     const reranked = finalists.map((r, i) => ({ ...r, heldout: heldout[i], lastRank: i + 1 }))
       .sort((a, b) => b.heldout.mean - a.heldout.mean || a.lastRank - b.lastRank);
     const top = reranked.slice(0, 6).map((r, i) => saveable(r.individual, {
@@ -239,7 +325,11 @@ async function evolve(options) {
     log(`finalists on held-out seeds: ${reranked.map((r) => `#${r.individual.id} ${r.heldout.mean.toFixed(0)}`).join(', ')}`);
     log(`final champion #${top[0].id} (born gen ${top[0].born}, rank ${top[0].lastRank} in the last generation): ${top[0].body}`);
 
-    const final = await finalEvaluation(scoreAll, references, reranked.slice(0, 6).map((r) => r.individual), options, log);
+    const champion = reranked[0].individual;
+    const finalCompanions = options.companions > 0
+      ? companionsFrom(ranked.map((r) => r.individual).filter((individual) => individual !== champion), seedsFrom(FINAL_SEED, options.final), FINAL_COMPANION_STREAM)
+      : undefined;
+    const final = await finalEvaluation({ scoreFocal, summariseFocal, runEpisodes }, references, reranked.slice(0, 6).map((r) => r.individual), finalCompanions, options, log);
     save('final-evaluation.json', { generation: last.generation, ...final });
     const done = { generations: curve.length, minutes: seconds() / 60, stopReason, champion: top[0].id };
     save('done.json', done);
@@ -249,46 +339,84 @@ async function evolve(options) {
   }
 }
 
-/** The champion, the rest of the top 6 and the references on fresh seeds, with paired comparisons. */
-async function finalEvaluation(scoreAll, references, top, options, log) {
+/** Paired differences of the champion's eaten against another's, seed by seed. */
+function versus(champion, other) {
+  const difference = champion.map((e, i) => e - other[i]);
+  return {
+    mean: mean(difference), stderr: difference.length > 1 ? stderr(difference) : 0,
+    championMore: difference.filter((d) => d > 0).length, same: difference.filter((d) => d === 0).length,
+  };
+}
+
+/**
+ * On fresh seeds, alone: the champion, the rest of the top 6 and the
+ * references, with paired comparisons. With companions (one list of
+ * individuals per seed): the champion and the references, each with the
+ * same companions on the same seed; then the same alone; then the top 4
+ * together in one world.
+ */
+async function finalEvaluation({ scoreFocal, summariseFocal, runEpisodes }, references, top, companions, options, log) {
   const seeds = seedsFrom(FINAL_SEED, options.final);
-  const report = {};
-  const scored = await scoreAll(top, seeds);
-  top.forEach((individual, i) => { report[i === 0 ? 'champion' : `top ${i + 1}`] = { id: individual.id, ...summarise(scored[i]) }; });
-  for (const [name, run] of Object.entries(references)) report[name] = summarise(await run(seeds));
-  const champion = report.champion.eaten;
-  for (const name of Object.keys(report).slice(1)) {
-    const difference = champion.map((e, i) => e - report[name].eaten[i]);
-    report[name].championMinusThis = {
-      mean: mean(difference), stderr: difference.length > 1 ? stderr(difference) : 0,
-      championMore: difference.filter((d) => d > 0).length, same: difference.filter((d) => d === 0).length,
-    };
+  const contenders = companions ? top.slice(0, 1) : top;
+  const score = async (withCompanions) => {
+    const report = {};
+    const scored = await scoreFocal([...contenders.map(individualSpec), ...Object.values(references)], seeds, withCompanions);
+    contenders.forEach((individual, i) => { report[i === 0 ? 'champion' : `top ${i + 1}`] = { id: individual.id, ...summariseFocal(scored[i]) }; });
+    Object.keys(references).forEach((name, i) => { report[name] = summariseFocal(scored[contenders.length + i]); });
+    for (const name of Object.keys(report).slice(1)) report[name].championMinusThis = versus(report.champion.eaten, report[name].eaten);
+    return report;
+  };
+  const line = (name, r) => {
+    const against = r.championMinusThis ? `${r.championMinusThis.mean.toFixed(0)} +- ${r.championMinusThis.stderr.toFixed(0)} (${r.championMinusThis.championMore}/${seeds.length})` : '';
+    log(`${name.padEnd(24)} ${r.mean.toFixed(0).padStart(8)} +- ${r.stderr.toFixed(0).padEnd(5)} ${String(r.median).padStart(7)}   ${`${r.survivors}/${seeds.length}`.padStart(9)}   ${r.ticks.toFixed(0).padStart(11)}   ${r.rightPercent.toFixed(1).padStart(7)}   ${r.leftPercent.toFixed(1).padStart(6)}   `
+      + `${r.companionsEaten !== undefined ? r.companionsEaten.toFixed(0).padStart(10) : ''.padStart(10)}   ${against}`);
+  };
+  const header = 'controller                 eaten mean +- se   median   survivors   ticks lived   right %   left %   companions   champion - this (champion more)';
+  const show = (title, report) => { log(title); log(header); for (const [name, r] of Object.entries(report)) line(name, r); };
+
+  if (!companions) {
+    const controllers = await score(undefined);
+    show(`final evaluation, ${seeds.length} fresh seeds x ${options.ticks} ticks:`, controllers);
+    return { seeds, ticks: options.ticks, controllers };
   }
-  log(`final evaluation, ${seeds.length} fresh seeds x ${options.ticks} ticks:`);
-  log('controller                 eaten mean +- se   median   survivors   ticks lived   right %   left %   champion - this (champion more)');
-  for (const [name, r] of Object.entries(report)) {
-    const versus = r.championMinusThis ? `${r.championMinusThis.mean.toFixed(0)} +- ${r.championMinusThis.stderr.toFixed(0)} (${r.championMinusThis.championMore}/${seeds.length})` : '';
-    log(`${name.padEnd(24)} ${r.mean.toFixed(0).padStart(8)} +- ${r.stderr.toFixed(0).padEnd(5)} ${String(r.median).padStart(7)}   ${`${r.survivors}/${seeds.length}`.padStart(9)}   ${r.ticks.toFixed(0).padStart(11)}   ${r.rightPercent.toFixed(1).padStart(7)}   ${r.leftPercent.toFixed(1).padStart(6)}   ${versus}`);
-  }
-  return { seeds, ticks: options.ticks, controllers: report };
+  const controllers = await score(companions.map((list) => list.map(individualSpec)));
+  show(`final evaluation, ${seeds.length} fresh seeds x ${options.ticks} ticks, each with the same ${options.companions} companions per seed drawn from the last generation:`, controllers);
+  const alone = await score(undefined);
+  show(`alone, the same ${seeds.length} seeds:`, alone);
+
+  // The top 4 together in one world, in rank order.
+  const four = top.slice(0, 4);
+  const together = await runEpisodes(seeds.map((seed) => ({ seed, members: four.map(individualSpec) })));
+  const top4Together = four.map((individual, m) => ({ rank: m + 1, id: individual.id, ...summarise(together.map((episode) => episode[m])) }));
+  const totals = together.map((episode) => episode.reduce((sum, r) => sum + r.energyEaten, 0));
+  const top4TogetherTotal = { mean: mean(totals), stderr: stderr(totals), allDead: together.filter((episode) => episode.every((r) => !r.survived)).length };
+  log(`top ${four.length} together in one world, the same ${seeds.length} seeds: `
+    + top4Together.map((r) => `#${r.id} ${r.mean.toFixed(0)} +- ${r.stderr.toFixed(0)} (${r.survivors} live)`).join(', ')
+    + `; total ${top4TogetherTotal.mean.toFixed(0)} +- ${top4TogetherTotal.stderr.toFixed(0)}, all starved on ${top4TogetherTotal.allDead}/${seeds.length}`);
+  return {
+    seeds, ticks: options.ticks, companions: companions.map((list) => list.map((individual) => individual.id)),
+    controllers, alone, top4Together, top4TogetherTotal,
+  };
 }
 
 function writeCurve(save, options, curve, references) {
   save('curve.json', { options: { ...options, out: undefined }, references: Object.fromEntries(Object.entries(references).map(([k, r]) => [k, r.mean])), curve });
   const header = 'generation,seconds,generation_seconds,best,mean,median,top_parents_mean,survivors,survived_episodes,mean_ticks,sigma_mean,sigma_median,'
-    + 'champion_id,champion_born,champion_tokens,champion_body,heldout_mean,heldout_stderr,heldout_survivors,heldout_right_percent,heldout_left_percent';
+    + 'champion_id,champion_born,champion_tokens,champion_body,heldout_mean,heldout_stderr,heldout_survivors,heldout_right_percent,heldout_left_percent,heldout_companions_eaten,heldout_alone_mean,heldout_alone_stderr,heldout_alone_survivors';
   save('curve.csv', [header, ...curve.map((r) => [
     r.generation, r.seconds, r.generationSeconds.toFixed(2), r.best.toFixed(1), r.mean.toFixed(1), r.median.toFixed(1), r.top20.toFixed(1), r.survivors,
     r.survivedEpisodes, r.meanTicks.toFixed(0), r.sigmaMean.toFixed(4), r.sigmaMedian.toFixed(4),
     r.champion.id, r.champion.born, r.champion.tokens, `"${r.champion.body}"`,
     r.heldout ? r.heldout.mean.toFixed(1) : '', r.heldout ? r.heldout.stderr.toFixed(1) : '', r.heldout ? r.heldout.survivors : '',
     r.heldout ? r.heldout.rightPercent.toFixed(1) : '', r.heldout ? r.heldout.leftPercent.toFixed(1) : '',
+    r.heldout && r.heldout.companionsEaten !== undefined ? r.heldout.companionsEaten.toFixed(1) : '',
+    r.heldoutAlone ? r.heldoutAlone.mean.toFixed(1) : '', r.heldoutAlone ? r.heldoutAlone.stderr.toFixed(1) : '', r.heldoutAlone ? r.heldoutAlone.survivors : '',
   ].join(','))].join('\n') + '\n');
   const bodyHeader = ['generation', 'mean_parts', 'mean_tokens', 'mean_length', 'mean_upkeep',
-    ...PART_NAMES.map((name) => `share_with_${name}`), ...PART_NAMES.map((name) => `mean_${name}s`), 'share_none', 'share_bilateral', 'share_radial'].join(',');
+    ...PART_NAMES.map((name) => `share_with_${name}`), ...PART_NAMES.map((name) => `mean_${name}s`), 'share_none', 'share_bilateral', 'share_radial', 'plans', 'top_plan_share'].join(',');
   save('body-stats.csv', [bodyHeader, ...curve.map(({ generation, bodies: b }) => [
     generation, b.meanParts.toFixed(2), b.meanTokens.toFixed(1), b.meanLength.toFixed(1), b.meanUpkeep.toFixed(4),
-    ...b.shareWith.map((x) => x.toFixed(3)), ...b.meanByType.map((x) => x.toFixed(2)), b.symmetry.none.toFixed(3), b.symmetry.bilateral.toFixed(3), b.symmetry.radial.toFixed(3),
+    ...b.shareWith.map((x) => x.toFixed(3)), ...b.meanByType.map((x) => x.toFixed(2)), b.symmetry.none.toFixed(3), b.symmetry.bilateral.toFixed(3), b.symmetry.radial.toFixed(3), b.plans, b.topPlanShare.toFixed(3),
   ].join(','))].join('\n') + '\n');
 }
 

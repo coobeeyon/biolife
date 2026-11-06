@@ -1,0 +1,6 @@
+{
+ "generations": 3538,
+ "minutes": 65.55046666666667,
+ "stopReason": "plateau: no 2% rise in the 20-generation mean since generation 1744",
+ "champion": 693374
+}

@@ -32,6 +32,16 @@
 // children of parents that did well with larger (or smaller) steps take
 // steps like theirs. Generation 0 starts everyone at sigma0.
 //
+// Scoring in groups (tanks): an individual can be scored alone in its world
+// or in a tank shared with a few others. Then every generation the
+// population is shuffled and dealt into groups of `size` (the last one
+// smaller if the population does not divide), each group shares one world
+// per seed, and each individual's fitness is its own energy eaten
+// (groupJobs). The shuffle is drawn from the breeding stream just before
+// scoring; groups of one need no draws, so solo runs replay as before.
+// For held-out and final scores in a tank, a focal creature gets companions
+// drawn at random, without replacement, from a population (drawCompanions).
+//
 // Everything is drawn from one random stream, in a fixed order, so the same
 // seed and the same scores give the same generations.
 
@@ -149,6 +159,44 @@ export function nextGeneration(ranked: readonly Individual[], random: Random, ne
   return next;
 }
 
+// Groups ---------------------------------------------------------------------
+
+/** The indices 0..count-1 shuffled (Fisher-Yates) and dealt in order into groups of `size`; no draws when size is 1. */
+export function groupsOf(count: number, size: number, random: Random): number[][] {
+  if (!(size >= 1)) throw new Error(`group size ${size}`);
+  const order = Array.from({ length: count }, (_, i) => i);
+  if (size > 1) {
+    for (let i = count - 1; i > 0; i--) {
+      const j = random.below(i + 1);
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+  }
+  const groups: number[][] = [];
+  for (let start = 0; start < count; start += size) groups.push(order.slice(start, start + size));
+  return groups;
+}
+
+export interface GroupJob { seed: number; members: number[] }
+
+/** One generation's episodes: every group (groupsOf) on every seed, so each index plays once per seed. */
+export function groupJobs(count: number, size: number, seeds: readonly number[], random: Random): GroupJob[] {
+  const groups = groupsOf(count, size, random);
+  return groups.flatMap((members) => seeds.map((seed) => ({ seed, members })));
+}
+
+/** For every seed, `n` different members of `candidates` drawn without replacement (all of them if there are no more). */
+export function drawCompanions<T>(candidates: readonly T[], n: number, seeds: readonly number[], random: Random): T[][] {
+  return seeds.map(() => {
+    const pool = [...candidates];
+    const take = Math.min(n, pool.length);
+    for (let i = 0; i < take; i++) {
+      const j = i + random.below(pool.length - i);
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return pool.slice(0, take);
+  });
+}
+
 // Body statistics ------------------------------------------------------------
 
 export interface BodyStats {
@@ -163,6 +211,9 @@ export interface BodyStats {
   meanByType: number[];
   /** Share of bodies with each symmetry. */
   symmetry: Record<Symmetry, number>;
+  /** Distinct body plans (symmetry and count of each part type), and the commonest plan's share. */
+  plans: number;
+  topPlanShare: number;
 }
 
 /** Statistics of a population's grown bodies (default world settings for upkeep). */
@@ -170,9 +221,12 @@ export function bodyStats(genomes: readonly BodyGenome[]): BodyStats {
   const shareWith = new Array(PART_TYPES).fill(0);
   const meanByType = new Array(PART_TYPES).fill(0);
   const symmetry = Object.fromEntries(SYMMETRIES.map((s) => [s, 0])) as Record<Symmetry, number>;
+  const plans = new Map<string, number>();
   let parts = 0, tokens = 0, upkeep = 0, length = 0;
   for (const genome of genomes) {
     const body = growBody(genome, DEFAULT_SETTINGS);
+    const plan = `${genome.symmetry} ${body.countByType.join(' ')}`;
+    plans.set(plan, (plans.get(plan) ?? 0) + 1);
     parts += body.parts.length;
     tokens += tokenCount(genome);
     upkeep += body.upkeep;
@@ -194,6 +248,8 @@ export function bodyStats(genomes: readonly BodyGenome[]): BodyStats {
     shareWith: shareWith.map((x) => x / n),
     meanByType: meanByType.map((x) => x / n),
     symmetry,
+    plans: plans.size,
+    topPlanShare: Math.max(0, ...plans.values()) / n,
   };
 }
 
