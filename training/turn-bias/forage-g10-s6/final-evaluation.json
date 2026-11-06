@@ -1,0 +1,126 @@
+{
+ "iteration": 613,
+ "seeds": [
+  710001,
+  710002,
+  710003,
+  710004
+ ],
+ "ticks": 20000,
+ "controllers": {
+  "brain": {
+   "mean": 1020,
+   "stderr": 70.35623639735144,
+   "median": 1080,
+   "survivors": 0,
+   "ticks": 5691,
+   "rightPercent": 0,
+   "leftPercent": 99.86821296784396,
+   "wallPercent": 0,
+   "touchesPer10k": 0,
+   "distance": 4930.262740861855,
+   "eaten": [
+    1080,
+    1170,
+    990,
+    840
+   ]
+  },
+  "scripted": {
+   "mean": 8190,
+   "stderr": 136.93063937629154,
+   "median": 8400,
+   "survivors": 4,
+   "ticks": 20000,
+   "rightPercent": 43.27625,
+   "leftPercent": 43.4275,
+   "wallPercent": 0,
+   "touchesPer10k": 0,
+   "distance": 15679.067701148297,
+   "eaten": [
+    8070,
+    8400,
+    8430,
+    7860
+   ],
+   "brainMinusThis": {
+    "mean": -7170,
+    "stderr": 104.64224768228175,
+    "brainMore": 0,
+    "same": 0
+   }
+  },
+  "none": {
+   "mean": 7.5,
+   "stderr": 7.5,
+   "median": 0,
+   "survivors": 0,
+   "ticks": 2446.25,
+   "rightPercent": 0,
+   "leftPercent": 0,
+   "wallPercent": 0,
+   "touchesPer10k": 0,
+   "distance": 0,
+   "eaten": [
+    0,
+    30,
+    0,
+    0
+   ],
+   "brainMinusThis": {
+    "mean": 1012.5,
+    "stderr": 65.23994175349944,
+    "brainMore": 4,
+    "same": 0
+   }
+  },
+  "constant": {
+   "mean": 37.5,
+   "stderr": 28.394541729001368,
+   "median": 30,
+   "survivors": 0,
+   "ticks": 1641.75,
+   "rightPercent": 6.669712197350388,
+   "leftPercent": 2.9541647632099894,
+   "wallPercent": 44.4190650220801,
+   "touchesPer10k": 21.31871478605147,
+   "distance": 809.1315806630801,
+   "eaten": [
+    0,
+    30,
+    0,
+    120
+   ],
+   "brainMinusThis": {
+    "mean": 982.5,
+    "stderr": 92.76987657639737,
+    "brainMore": 4,
+    "same": 0
+   }
+  },
+  "random": {
+   "mean": 22.5,
+   "stderr": 22.5,
+   "median": 0,
+   "survivors": 0,
+   "ticks": 1965.75,
+   "rightPercent": 45.03370214930688,
+   "leftPercent": 42.184916698461144,
+   "wallPercent": 0,
+   "touchesPer10k": 0,
+   "distance": 748.6400861953892,
+   "eaten": [
+    0,
+    90,
+    0,
+    0
+   ],
+   "brainMinusThis": {
+    "mean": 997.5,
+    "stderr": 56.62375826453062,
+    "brainMore": 4,
+    "same": 0
+   }
+  }
+ }
+}

@@ -1,0 +1,590 @@
+forage brain, width 8, layer norm: 905 weights; lambda 40, sigma0 0.05, 20000 ticks, sense gain 1, 2 seed(s) per sample, 12 workers
+baselines on 20 held-out seeds (0 s): scripted 8750 (20 live), none 2 (0 live), constant 30 (0 live), random 69 (0 live)
+  held-out @0: eaten 7401 +- 145, 20/20 live, ticks 20000, wall 0.8%, turning right 38% left 37%  (script 8750, random 69)
+iter 1 seed 300001..300002: eaten mean 6595 median 7155 best 8205, 36/40 live  sigma 0.0494  7.8 s
+iter 2 seed 300003..300004: eaten mean 6738 median 7170 best 8325, 36/40 live  sigma 0.0489  7.8 s
+iter 3 seed 300005..300006: eaten mean 6110 median 6600 best 7920, 34/40 live  sigma 0.0484  7.4 s
+iter 4 seed 300007..300008: eaten mean 6435 median 6900 best 8130, 35.5/40 live  sigma 0.0479  7.8 s
+iter 5 seed 300009..300010: eaten mean 5585 median 6930 best 8085, 30/40 live  sigma 0.0475  7.2 s
+iter 6 seed 300011..300012: eaten mean 6483 median 7065 best 8130, 35/40 live  sigma 0.0471  7.4 s
+iter 7 seed 300013..300014: eaten mean 6605 median 7125 best 8295, 35/40 live  sigma 0.0467  7.6 s
+iter 8 seed 300015..300016: eaten mean 6748 median 7305 best 8160, 36.5/40 live  sigma 0.0463  7.4 s
+iter 9 seed 300017..300018: eaten mean 6623 median 7440 best 8025, 36/40 live  sigma 0.0460  7.4 s
+iter 10 seed 300019..300020: eaten mean 6482 median 7170 best 8445, 32.5/40 live  sigma 0.0456  8.0 s
+  held-out @10: eaten 7779 +- 144, 20/20 live, ticks 20000, wall 0.1%, turning right 38% left 45%  (script 8750, random 69)
+iter 11 seed 300021..300022: eaten mean 6721 median 7170 best 8040, 38.5/40 live  sigma 0.0453  7.6 s
+iter 12 seed 300023..300024: eaten mean 7397 median 7575 best 8700, 39.5/40 live  sigma 0.0450  8.2 s
+iter 13 seed 300025..300026: eaten mean 7201 median 7545 best 8460, 38/40 live  sigma 0.0448  7.7 s
+iter 14 seed 300027..300028: eaten mean 6393 median 7245 best 8415, 34/40 live  sigma 0.0445  7.2 s
+iter 15 seed 300029..300030: eaten mean 6919 median 7560 best 8250, 36/40 live  sigma 0.0442  8.1 s
+iter 16 seed 300031..300032: eaten mean 7105 median 7305 best 8010, 39/40 live  sigma 0.0440  8.0 s
+iter 17 seed 300033..300034: eaten mean 5883 median 6840 best 8010, 32.5/40 live  sigma 0.0438  6.6 s
+iter 18 seed 300035..300036: eaten mean 6833 median 7215 best 8070, 37.5/40 live  sigma 0.0435  7.7 s
+iter 19 seed 300037..300038: eaten mean 6667 median 7095 best 8400, 37/40 live  sigma 0.0433  7.4 s
+iter 20 seed 300039..300040: eaten mean 7100 median 7320 best 8130, 38/40 live  sigma 0.0431  8.4 s
+  held-out @20: eaten 7830 +- 134, 20/20 live, ticks 20000, wall 0.4%, turning right 38% left 42%  (script 8750, random 69)
+iter 21 seed 300041..300042: eaten mean 7196 median 7545 best 8430, 37/40 live  sigma 0.0429  7.8 s
+iter 22 seed 300043..300044: eaten mean 7121 median 7350 best 8205, 37.5/40 live  sigma 0.0427  7.8 s
+iter 23 seed 300045..300046: eaten mean 6457 median 6930 best 7860, 36.5/40 live  sigma 0.0426  7.4 s
+iter 24 seed 300047..300048: eaten mean 5620 median 7320 best 8625, 29/40 live  sigma 0.0424  6.2 s
+iter 25 seed 300049..300050: eaten mean 7082 median 7710 best 8955, 37/40 live  sigma 0.0422  8.3 s
+iter 26 seed 300051..300052: eaten mean 6431 median 7410 best 8295, 34.5/40 live  sigma 0.0421  6.9 s
+iter 27 seed 300053..300054: eaten mean 7400 median 7350 best 8910, 39.5/40 live  sigma 0.0419  7.9 s
+iter 28 seed 300055..300056: eaten mean 7372 median 7665 best 8265, 38.5/40 live  sigma 0.0417  7.8 s
+iter 29 seed 300057..300058: eaten mean 7173 median 7395 best 8445, 38.5/40 live  sigma 0.0416  7.6 s
+iter 30 seed 300059..300060: eaten mean 7014 median 7395 best 8370, 37/40 live  sigma 0.0414  8.3 s
+  held-out @30: eaten 7722 +- 145, 20/20 live, ticks 20000, wall 0.1%, turning right 37% left 45%  (script 8750, random 69)
+iter 31 seed 300061..300062: eaten mean 6781 median 7335 best 8205, 36.5/40 live  sigma 0.0413  7.4 s
+iter 32 seed 300063..300064: eaten mean 7100 median 7440 best 8475, 38/40 live  sigma 0.0411  7.7 s
+iter 33 seed 300065..300066: eaten mean 6964 median 7290 best 8460, 36.5/40 live  sigma 0.0410  7.5 s
+iter 34 seed 300067..300068: eaten mean 6673 median 7335 best 7845, 36.5/40 live  sigma 0.0409  7.4 s
+iter 35 seed 300069..300070: eaten mean 7482 median 7755 best 8835, 39.5/40 live  sigma 0.0408  8.9 s
+iter 36 seed 300071..300072: eaten mean 7458 median 7545 best 8400, 39.5/40 live  sigma 0.0407  7.8 s
+iter 37 seed 300073..300074: eaten mean 6573 median 7725 best 8475, 33.5/40 live  sigma 0.0405  7.1 s
+iter 38 seed 300075..300076: eaten mean 7095 median 7245 best 8175, 38.5/40 live  sigma 0.0404  7.6 s
+iter 39 seed 300077..300078: eaten mean 7082 median 7335 best 8385, 37.5/40 live  sigma 0.0403  7.9 s
+iter 40 seed 300079..300080: eaten mean 7042 median 7455 best 8175, 37.5/40 live  sigma 0.0402  8.8 s
+  held-out @40: eaten 7836 +- 142, 20/20 live, ticks 20000, wall 0.1%, turning right 38% left 43%  (script 8750, random 69)
+iter 41 seed 300081..300082: eaten mean 6855 median 7500 best 8130, 36.5/40 live  sigma 0.0401  7.6 s
+iter 42 seed 300083..300084: eaten mean 7605 median 7665 best 8745, 39.5/40 live  sigma 0.0400  8.0 s
+iter 43 seed 300085..300086: eaten mean 7533 median 7695 best 8700, 39.5/40 live  sigma 0.0399  7.9 s
+iter 44 seed 300087..300088: eaten mean 7025 median 7335 best 8220, 38.5/40 live  sigma 0.0398  7.7 s
+iter 45 seed 300089..300090: eaten mean 6970 median 7320 best 8160, 37.5/40 live  sigma 0.0398  8.7 s
+iter 46 seed 300091..300092: eaten mean 7127 median 7605 best 8625, 37/40 live  sigma 0.0397  7.6 s
+iter 47 seed 300093..300094: eaten mean 7109 median 7485 best 8925, 38/40 live  sigma 0.0396  7.6 s
+iter 48 seed 300095..300096: eaten mean 7091 median 7290 best 8310, 38.5/40 live  sigma 0.0395  7.5 s
+iter 49 seed 300097..300098: eaten mean 6431 median 7335 best 8010, 34.5/40 live  sigma 0.0394  7.3 s
+iter 50 seed 300099..300100: eaten mean 6897 median 7320 best 8100, 37.5/40 live  sigma 0.0394  8.6 s
+  held-out @50: eaten 7866 +- 98, 20/20 live, ticks 20000, wall 0.3%, turning right 38% left 44%  (script 8750, random 69)
+iter 51 seed 300101..300102: eaten mean 7577 median 7620 best 8805, 40/40 live  sigma 0.0393  8.1 s
+iter 52 seed 300103..300104: eaten mean 7307 median 7560 best 8250, 38.5/40 live  sigma 0.0392  8.0 s
+iter 53 seed 300105..300106: eaten mean 6750 median 7395 best 8055, 37/40 live  sigma 0.0392  7.8 s
+iter 54 seed 300107..300108: eaten mean 6947 median 7245 best 7950, 38/40 live  sigma 0.0391  7.8 s
+iter 55 seed 300109..300110: eaten mean 5942 median 7080 best 8295, 31.5/40 live  sigma 0.0390  7.9 s
+iter 56 seed 300111..300112: eaten mean 6065 median 7215 best 8070, 33.5/40 live  sigma 0.0390  6.8 s
+iter 57 seed 300113..300114: eaten mean 7511 median 7575 best 8430, 39/40 live  sigma 0.0389  7.8 s
+iter 58 seed 300115..300116: eaten mean 7194 median 7335 best 8085, 39.5/40 live  sigma 0.0388  8.2 s
+iter 59 seed 300117..300118: eaten mean 6282 median 7260 best 8220, 33.5/40 live  sigma 0.0388  7.1 s
+iter 60 seed 300119..300120: eaten mean 7541 median 7575 best 8550, 39.5/40 live  sigma 0.0387  9.1 s
+  held-out @60: eaten 7614 +- 109, 20/20 live, ticks 20000, wall 0.0%, turning right 37% left 43%  (script 8750, random 69)
+iter 61 seed 300121..300122: eaten mean 6880 median 7260 best 8010, 38/40 live  sigma 0.0387  7.7 s
+iter 62 seed 300123..300124: eaten mean 7072 median 7275 best 8175, 39/40 live  sigma 0.0386  7.9 s
+iter 63 seed 300125..300126: eaten mean 7310 median 7605 best 8100, 39.5/40 live  sigma 0.0386  8.0 s
+iter 64 seed 300127..300128: eaten mean 7514 median 7590 best 8550, 39.5/40 live  sigma 0.0386  8.0 s
+iter 65 seed 300129..300130: eaten mean 7519 median 7665 best 8205, 39.5/40 live  sigma 0.0385  8.9 s
+iter 66 seed 300131..300132: eaten mean 7383 median 7455 best 8355, 40/40 live  sigma 0.0385  8.3 s
+iter 67 seed 300133..300134: eaten mean 7807 median 7860 best 8790, 39.5/40 live  sigma 0.0385  7.9 s
+iter 68 seed 300135..300136: eaten mean 6899 median 7125 best 8430, 38.5/40 live  sigma 0.0385  8.2 s
+iter 69 seed 300137..300138: eaten mean 7609 median 7650 best 8775, 40/40 live  sigma 0.0384  7.8 s
+iter 70 seed 300139..300140: eaten mean 6988 median 7320 best 8295, 38/40 live  sigma 0.0384  9.1 s
+  held-out @70: eaten 7701 +- 125, 20/20 live, ticks 20000, wall 0.1%, turning right 36% left 45%  (script 8750, random 69)
+iter 71 seed 300141..300142: eaten mean 7505 median 7650 best 8400, 39.5/40 live  sigma 0.0384  8.1 s
+iter 72 seed 300143..300144: eaten mean 6979 median 7170 best 7965, 38.5/40 live  sigma 0.0384  7.6 s
+iter 73 seed 300145..300146: eaten mean 5375 median 7140 best 8520, 28/40 live  sigma 0.0383  6.5 s
+iter 74 seed 300147..300148: eaten mean 6911 median 7455 best 8160, 37/40 live  sigma 0.0383  7.4 s
+iter 75 seed 300149..300150: eaten mean 6923 median 7350 best 8085, 37.5/40 live  sigma 0.0383  8.7 s
+iter 76 seed 300151..300152: eaten mean 7326 median 7380 best 8265, 39/40 live  sigma 0.0383  7.9 s
+iter 77 seed 300153..300154: eaten mean 6593 median 7530 best 8295, 34.5/40 live  sigma 0.0383  7.2 s
+iter 78 seed 300155..300156: eaten mean 7335 median 7410 best 7920, 40/40 live  sigma 0.0382  8.0 s
+iter 79 seed 300157..300158: eaten mean 7451 median 7665 best 8310, 39/40 live  sigma 0.0382  7.6 s
+iter 80 seed 300159..300160: eaten mean 7263 median 7770 best 8790, 37/40 live  sigma 0.0382  9.1 s
+  held-out @80: eaten 7862 +- 109, 20/20 live, ticks 20000, wall 0.4%, turning right 38% left 39%  (script 8750, random 69)
+iter 81 seed 300161..300162: eaten mean 7034 median 7410 best 8280, 38/40 live  sigma 0.0381  7.7 s
+iter 82 seed 300163..300164: eaten mean 7235 median 7515 best 8640, 38/40 live  sigma 0.0381  7.6 s
+iter 83 seed 300165..300166: eaten mean 7099 median 7335 best 8430, 39/40 live  sigma 0.0381  7.8 s
+iter 84 seed 300167..300168: eaten mean 7177 median 7545 best 8340, 37.5/40 live  sigma 0.0381  7.5 s
+iter 85 seed 300169..300170: eaten mean 6893 median 7575 best 8310, 36/40 live  sigma 0.0381  8.8 s
+iter 86 seed 300171..300172: eaten mean 7524 median 7740 best 8670, 39/40 live  sigma 0.0380  7.5 s
+iter 87 seed 300173..300174: eaten mean 6514 median 7170 best 7905, 35/40 live  sigma 0.0380  7.7 s
+iter 88 seed 300175..300176: eaten mean 7100 median 7440 best 8145, 37.5/40 live  sigma 0.0380  7.6 s
+iter 89 seed 300177..300178: eaten mean 6975 median 7305 best 8295, 37/40 live  sigma 0.0380  7.6 s
+iter 90 seed 300179..300180: eaten mean 6768 median 7320 best 8055, 36/40 live  sigma 0.0380  8.8 s
+  held-out @90: eaten 7982 +- 150, 20/20 live, ticks 20000, wall 0.1%, turning right 40% left 40%  (script 8750, random 69)
+iter 91 seed 300181..300182: eaten mean 6818 median 7290 best 8775, 36.5/40 live  sigma 0.0380  7.4 s
+iter 92 seed 300183..300184: eaten mean 7334 median 7770 best 8610, 37/40 live  sigma 0.0379  7.7 s
+iter 93 seed 300185..300186: eaten mean 7500 median 7755 best 8550, 38/40 live  sigma 0.0379  7.9 s
+iter 94 seed 300187..300188: eaten mean 6642 median 7410 best 8055, 35/40 live  sigma 0.0379  7.2 s
+iter 95 seed 300189..300190: eaten mean 7007 median 7545 best 8520, 36.5/40 live  sigma 0.0379  8.4 s
+iter 96 seed 300191..300192: eaten mean 6885 median 7545 best 8625, 35.5/40 live  sigma 0.0379  7.5 s
+iter 97 seed 300193..300194: eaten mean 6347 median 7380 best 7995, 33.5/40 live  sigma 0.0379  6.8 s
+iter 98 seed 300195..300196: eaten mean 6846 median 7335 best 8550, 35/40 live  sigma 0.0379  7.7 s
+iter 99 seed 300197..300198: eaten mean 7070 median 7380 best 8250, 38.5/40 live  sigma 0.0379  7.5 s
+iter 100 seed 300199..300200: eaten mean 6431 median 7515 best 8430, 34/40 live  sigma 0.0378  8.4 s
+  held-out @100: eaten 7776 +- 113, 20/20 live, ticks 20000, wall 0.1%, turning right 38% left 44%  (script 8750, random 69)
+iter 101 seed 300201..300202: eaten mean 6751 median 7680 best 8400, 34.5/40 live  sigma 0.0378  7.4 s
+iter 102 seed 300203..300204: eaten mean 6700 median 7350 best 8130, 36/40 live  sigma 0.0378  7.8 s
+iter 103 seed 300205..300206: eaten mean 7008 median 7275 best 8085, 38.5/40 live  sigma 0.0378  7.5 s
+iter 104 seed 300207..300208: eaten mean 6623 median 7260 best 8295, 36.5/40 live  sigma 0.0378  7.6 s
+iter 105 seed 300209..300210: eaten mean 6378 median 7530 best 8490, 32/40 live  sigma 0.0378  8.4 s
+iter 106 seed 300211..300212: eaten mean 6936 median 7320 best 8145, 37.5/40 live  sigma 0.0378  9.8 s
+iter 107 seed 300213..300214: eaten mean 7156 median 7875 best 8865, 36/40 live  sigma 0.0377  8.1 s
+iter 108 seed 300215..300216: eaten mean 6474 median 7530 best 8490, 33.5/40 live  sigma 0.0377  7.4 s
+iter 109 seed 300217..300218: eaten mean 6875 median 7185 best 8595, 36.5/40 live  sigma 0.0377  7.5 s
+iter 110 seed 300219..300220: eaten mean 7054 median 7320 best 8460, 39/40 live  sigma 0.0377  9.0 s
+  held-out @110: eaten 7740 +- 114, 20/20 live, ticks 20000, wall 0.1%, turning right 37% left 45%  (script 8750, random 69)
+iter 111 seed 300221..300222: eaten mean 7387 median 7755 best 8820, 37.5/40 live  sigma 0.0377  8.2 s
+iter 112 seed 300223..300224: eaten mean 6180 median 7275 best 8130, 33.5/40 live  sigma 0.0377  6.7 s
+iter 113 seed 300225..300226: eaten mean 7145 median 7320 best 8190, 39/40 live  sigma 0.0377  8.1 s
+iter 114 seed 300227..300228: eaten mean 5921 median 7335 best 8550, 30.5/40 live  sigma 0.0377  6.9 s
+iter 115 seed 300229..300230: eaten mean 6956 median 7530 best 8490, 35.5/40 live  sigma 0.0377  8.6 s
+iter 116 seed 300231..300232: eaten mean 6849 median 7320 best 8280, 35.5/40 live  sigma 0.0377  8.0 s
+iter 117 seed 300233..300234: eaten mean 7448 median 7635 best 8190, 38.5/40 live  sigma 0.0376  7.7 s
+iter 118 seed 300235..300236: eaten mean 6722 median 7395 best 8220, 35.5/40 live  sigma 0.0376  7.7 s
+iter 119 seed 300237..300238: eaten mean 7455 median 7890 best 8655, 37.5/40 live  sigma 0.0376  7.6 s
+iter 120 seed 300239..300240: eaten mean 7652 median 7995 best 8730, 38/40 live  sigma 0.0376  8.9 s
+  held-out @120: eaten 7739 +- 166, 20/20 live, ticks 20000, wall 0.1%, turning right 38% left 44%  (script 8750, random 69)
+iter 121 seed 300241..300242: eaten mean 6239 median 7230 best 8280, 33.5/40 live  sigma 0.0376  7.2 s
+iter 122 seed 300243..300244: eaten mean 7067 median 7305 best 8610, 37/40 live  sigma 0.0376  7.7 s
+iter 123 seed 300245..300246: eaten mean 7500 median 7695 best 8610, 39/40 live  sigma 0.0375  7.7 s
+iter 124 seed 300247..300248: eaten mean 6945 median 7620 best 8910, 35.5/40 live  sigma 0.0375  7.3 s
+iter 125 seed 300249..300250: eaten mean 7566 median 7905 best 8580, 37.5/40 live  sigma 0.0375  9.0 s
+iter 126 seed 300251..300252: eaten mean 6439 median 7215 best 8070, 33.5/40 live  sigma 0.0375  7.0 s
+iter 127 seed 300253..300254: eaten mean 7482 median 7725 best 8655, 38/40 live  sigma 0.0375  7.8 s
+iter 128 seed 300255..300256: eaten mean 7050 median 7395 best 8010, 38/40 live  sigma 0.0375  7.9 s
+iter 129 seed 300257..300258: eaten mean 6542 median 7245 best 7905, 35.5/40 live  sigma 0.0375  7.2 s
+iter 130 seed 300259..300260: eaten mean 6348 median 7080 best 7860, 34.5/40 live  sigma 0.0375  8.6 s
+  held-out @130: eaten 7749 +- 121, 20/20 live, ticks 20000, wall 0.2%, turning right 38% left 42%  (script 8750, random 69)
+iter 131 seed 300261..300262: eaten mean 7709 median 7920 best 8610, 39.5/40 live  sigma 0.0375  7.8 s
+iter 132 seed 300263..300264: eaten mean 7337 median 7500 best 8610, 39/40 live  sigma 0.0375  7.7 s
+iter 133 seed 300265..300266: eaten mean 7026 median 7590 best 8580, 37.5/40 live  sigma 0.0374  7.2 s
+iter 134 seed 300267..300268: eaten mean 7376 median 7710 best 8835, 38.5/40 live  sigma 0.0374  7.8 s
+iter 135 seed 300269..300270: eaten mean 6942 median 7560 best 8340, 36/40 live  sigma 0.0374  8.6 s
+iter 136 seed 300271..300272: eaten mean 7153 median 7500 best 8385, 37.5/40 live  sigma 0.0374  7.4 s
+iter 137 seed 300273..300274: eaten mean 7187 median 7650 best 8340, 38/40 live  sigma 0.0374  7.8 s
+iter 138 seed 300275..300276: eaten mean 6873 median 7320 best 8535, 36.5/40 live  sigma 0.0374  7.3 s
+iter 139 seed 300277..300278: eaten mean 6951 median 7470 best 9090, 36/40 live  sigma 0.0374  7.4 s
+iter 140 seed 300279..300280: eaten mean 7337 median 7650 best 8640, 38/40 live  sigma 0.0374  8.9 s
+  held-out @140: eaten 7869 +- 135, 20/20 live, ticks 20000, wall 0.3%, turning right 38% left 42%  (script 8750, random 69)
+iter 141 seed 300281..300282: eaten mean 7331 median 7575 best 8475, 39/40 live  sigma 0.0374  8.8 s
+iter 142 seed 300283..300284: eaten mean 6881 median 7455 best 8370, 35/40 live  sigma 0.0374  10.5 s
+iter 143 seed 300285..300286: eaten mean 7075 median 7590 best 8205, 37/40 live  sigma 0.0373  10.8 s
+iter 144 seed 300287..300288: eaten mean 6749 median 7170 best 7935, 36.5/40 live  sigma 0.0373  10.6 s
+iter 145 seed 300289..300290: eaten mean 7587 median 7725 best 8505, 40/40 live  sigma 0.0373  12.9 s
+iter 146 seed 300291..300292: eaten mean 6994 median 7530 best 8430, 36.5/40 live  sigma 0.0373  10.7 s
+iter 147 seed 300293..300294: eaten mean 6849 median 7545 best 8070, 36/40 live  sigma 0.0373  7.8 s
+iter 148 seed 300295..300296: eaten mean 6710 median 6945 best 7875, 38/40 live  sigma 0.0373  7.9 s
+iter 149 seed 300297..300298: eaten mean 6895 median 7440 best 8160, 37/40 live  sigma 0.0373  7.6 s
+iter 150 seed 300299..300300: eaten mean 6791 median 7605 best 8640, 35.5/40 live  sigma 0.0373  8.4 s
+  held-out @150: eaten 7784 +- 148, 20/20 live, ticks 20000, wall 0.1%, turning right 37% left 41%  (script 8750, random 69)
+iter 151 seed 300301..300302: eaten mean 6973 median 7410 best 7995, 37.5/40 live  sigma 0.0373  7.6 s
+iter 152 seed 300303..300304: eaten mean 7353 median 7650 best 8460, 39/40 live  sigma 0.0373  7.8 s
+iter 153 seed 300305..300306: eaten mean 6948 median 7455 best 8250, 36/40 live  sigma 0.0373  7.6 s
+iter 154 seed 300307..300308: eaten mean 7107 median 7320 best 8130, 38/40 live  sigma 0.0373  7.6 s
+iter 155 seed 300309..300310: eaten mean 7116 median 7545 best 8505, 37.5/40 live  sigma 0.0373  8.7 s
+iter 156 seed 300311..300312: eaten mean 7627 median 7845 best 8505, 38.5/40 live  sigma 0.0373  7.8 s
+iter 157 seed 300313..300314: eaten mean 7482 median 7665 best 8415, 38.5/40 live  sigma 0.0373  7.5 s
+iter 158 seed 300315..300316: eaten mean 7077 median 7440 best 8100, 38/40 live  sigma 0.0373  7.9 s
+iter 159 seed 300317..300318: eaten mean 7448 median 7455 best 8280, 39.5/40 live  sigma 0.0373  8.1 s
+iter 160 seed 300319..300320: eaten mean 6921 median 7125 best 7890, 38.5/40 live  sigma 0.0373  8.9 s
+  held-out @160: eaten 7644 +- 158, 20/20 live, ticks 20000, wall 0.1%, turning right 37% left 41%  (script 8750, random 69)
+iter 161 seed 300321..300322: eaten mean 7394 median 7665 best 8715, 38/40 live  sigma 0.0373  7.7 s
+iter 162 seed 300323..300324: eaten mean 6622 median 7500 best 8055, 34.5/40 live  sigma 0.0373  7.2 s
+iter 163 seed 300325..300326: eaten mean 7460 median 7740 best 8865, 38/40 live  sigma 0.0373  7.7 s
+iter 164 seed 300327..300328: eaten mean 7464 median 7725 best 8925, 37.5/40 live  sigma 0.0373  7.8 s
+iter 165 seed 300329..300330: eaten mean 7071 median 7290 best 8235, 38.5/40 live  sigma 0.0373  9.2 s
+iter 166 seed 300331..300332: eaten mean 7555 median 7920 best 8700, 38.5/40 live  sigma 0.0373  7.9 s
+iter 167 seed 300333..300334: eaten mean 6832 median 7350 best 8145, 37/40 live  sigma 0.0373  7.8 s
+iter 168 seed 300335..300336: eaten mean 6774 median 7335 best 8115, 36.5/40 live  sigma 0.0374  7.6 s
+iter 169 seed 300337..300338: eaten mean 6937 median 7395 best 8535, 37/40 live  sigma 0.0374  7.9 s
+iter 170 seed 300339..300340: eaten mean 6371 median 7050 best 7890, 35.5/40 live  sigma 0.0374  8.7 s
+  held-out @170: eaten 7533 +- 109, 20/20 live, ticks 20000, wall 0.1%, turning right 37% left 42%  (script 8750, random 69)
+iter 171 seed 300341..300342: eaten mean 7072 median 7425 best 8610, 38/40 live  sigma 0.0374  7.7 s
+iter 172 seed 300343..300344: eaten mean 7799 median 7785 best 8625, 39.5/40 live  sigma 0.0374  7.8 s
+iter 173 seed 300345..300346: eaten mean 6836 median 7305 best 8355, 36.5/40 live  sigma 0.0374  7.6 s
+iter 174 seed 300347..300348: eaten mean 7304 median 7380 best 8160, 39.5/40 live  sigma 0.0374  8.0 s
+iter 175 seed 300349..300350: eaten mean 7781 median 7905 best 8805, 39.5/40 live  sigma 0.0374  8.6 s
+iter 176 seed 300351..300352: eaten mean 6567 median 7365 best 8130, 34.5/40 live  sigma 0.0374  7.3 s
+iter 177 seed 300353..300354: eaten mean 7013 median 7230 best 8415, 37.5/40 live  sigma 0.0374  7.6 s
+iter 178 seed 300355..300356: eaten mean 7130 median 7305 best 8055, 39/40 live  sigma 0.0374  7.9 s
+iter 179 seed 300357..300358: eaten mean 6301 median 7110 best 7920, 34.5/40 live  sigma 0.0374  6.9 s
+iter 180 seed 300359..300360: eaten mean 7185 median 7425 best 8460, 38.5/40 live  sigma 0.0374  8.7 s
+  held-out @180: eaten 7770 +- 143, 20/20 live, ticks 20000, wall 0.2%, turning right 38% left 40%  (script 8750, random 69)
+iter 181 seed 300361..300362: eaten mean 6377 median 7275 best 8505, 34.5/40 live  sigma 0.0375  6.9 s
+iter 182 seed 300363..300364: eaten mean 7014 median 7500 best 8715, 37.5/40 live  sigma 0.0375  7.3 s
+iter 183 seed 300365..300366: eaten mean 7470 median 7455 best 8265, 40/40 live  sigma 0.0375  7.8 s
+iter 184 seed 300367..300368: eaten mean 7197 median 7500 best 8805, 38/40 live  sigma 0.0375  7.7 s
+iter 185 seed 300369..300370: eaten mean 7331 median 7305 best 8175, 40/40 live  sigma 0.0375  8.8 s
+iter 186 seed 300371..300372: eaten mean 7539 median 7710 best 8250, 39/40 live  sigma 0.0375  7.7 s
+iter 187 seed 300373..300374: eaten mean 7078 median 7500 best 8715, 38/40 live  sigma 0.0375  7.2 s
+iter 188 seed 300375..300376: eaten mean 7728 median 7965 best 8715, 38.5/40 live  sigma 0.0375  7.8 s
+iter 189 seed 300377..300378: eaten mean 7388 median 7530 best 8400, 39/40 live  sigma 0.0375  7.8 s
+iter 190 seed 300379..300380: eaten mean 7057 median 7560 best 8160, 37/40 live  sigma 0.0375  8.6 s
+  held-out @190: eaten 7683 +- 86, 20/20 live, ticks 20000, wall 0.1%, turning right 38% left 44%  (script 8750, random 69)
+iter 191 seed 300381..300382: eaten mean 7273 median 7575 best 8985, 38/40 live  sigma 0.0375  7.5 s
+iter 192 seed 300383..300384: eaten mean 7488 median 7545 best 8175, 40/40 live  sigma 0.0375  8.1 s
+iter 193 seed 300385..300386: eaten mean 7371 median 7530 best 8625, 39/40 live  sigma 0.0375  7.7 s
+iter 194 seed 300387..300388: eaten mean 7463 median 7500 best 8535, 40/40 live  sigma 0.0375  7.8 s
+iter 195 seed 300389..300390: eaten mean 6846 median 7665 best 9060, 35/40 live  sigma 0.0376  7.9 s
+iter 196 seed 300391..300392: eaten mean 7383 median 7665 best 8580, 38.5/40 live  sigma 0.0376  7.7 s
+iter 197 seed 300393..300394: eaten mean 7146 median 7380 best 8280, 38.5/40 live  sigma 0.0376  7.5 s
+iter 198 seed 300395..300396: eaten mean 7265 median 7845 best 8460, 36.5/40 live  sigma 0.0376  7.5 s
+iter 199 seed 300397..300398: eaten mean 6773 median 7095 best 7755, 38/40 live  sigma 0.0376  7.7 s
+iter 200 seed 300399..300400: eaten mean 7752 median 7935 best 8820, 39/40 live  sigma 0.0376  8.9 s
+  held-out @200: eaten 7802 +- 124, 20/20 live, ticks 20000, wall 0.1%, turning right 37% left 44%  (script 8750, random 69)
+iter 201 seed 300401..300402: eaten mean 7436 median 7455 best 8310, 39.5/40 live  sigma 0.0377  7.8 s
+iter 202 seed 300403..300404: eaten mean 7333 median 7380 best 8055, 39.5/40 live  sigma 0.0377  8.0 s
+iter 203 seed 300405..300406: eaten mean 7061 median 7185 best 7785, 39.5/40 live  sigma 0.0377  7.5 s
+iter 204 seed 300407..300408: eaten mean 7434 median 7560 best 8490, 39/40 live  sigma 0.0377  7.7 s
+iter 205 seed 300409..300410: eaten mean 7465 median 7515 best 8205, 40/40 live  sigma 0.0377  8.8 s
+iter 206 seed 300411..300412: eaten mean 6803 median 7035 best 7845, 39/40 live  sigma 0.0377  7.8 s
+iter 207 seed 300413..300414: eaten mean 7618 median 7890 best 9045, 38.5/40 live  sigma 0.0378  7.7 s
+iter 208 seed 300415..300416: eaten mean 7023 median 7350 best 8235, 38/40 live  sigma 0.0378  7.6 s
+iter 209 seed 300417..300418: eaten mean 7156 median 7410 best 8100, 39/40 live  sigma 0.0378  7.9 s
+iter 210 seed 300419..300420: eaten mean 7377 median 7665 best 8550, 38.5/40 live  sigma 0.0378  9.1 s
+  held-out @210: eaten 7833 +- 95, 20/20 live, ticks 20000, wall 0.1%, turning right 38% left 43%  (script 8750, random 69)
+iter 211 seed 300421..300422: eaten mean 6760 median 7590 best 8445, 35/40 live  sigma 0.0378  7.3 s
+iter 212 seed 300423..300424: eaten mean 6528 median 7260 best 8565, 36/40 live  sigma 0.0378  7.5 s
+iter 213 seed 300425..300426: eaten mean 7428 median 7785 best 8520, 38.5/40 live  sigma 0.0379  7.8 s
+iter 214 seed 300427..300428: eaten mean 6754 median 7140 best 7920, 38/40 live  sigma 0.0379  8.1 s
+iter 215 seed 300429..300430: eaten mean 7232 median 7575 best 8385, 39/40 live  sigma 0.0379  11.1 s
+iter 216 seed 300431..300432: eaten mean 6296 median 6495 best 7845, 35/40 live  sigma 0.0379  8.0 s
+iter 217 seed 300433..300434: eaten mean 6923 median 7305 best 8460, 37/40 live  sigma 0.0379  8.1 s
+iter 218 seed 300435..300436: eaten mean 6992 median 7230 best 8220, 38.5/40 live  sigma 0.0379  8.3 s
+iter 219 seed 300437..300438: eaten mean 7038 median 7425 best 8265, 36.5/40 live  sigma 0.0379  7.6 s
+iter 220 seed 300439..300440: eaten mean 6817 median 7440 best 8400, 36/40 live  sigma 0.0379  8.6 s
+  held-out @220: eaten 7799 +- 111, 20/20 live, ticks 20000, wall 0.0%, turning right 39% left 44%  (script 8750, random 69)
+iter 221 seed 300441..300442: eaten mean 6791 median 7155 best 8190, 36.5/40 live  sigma 0.0379  7.6 s
+iter 222 seed 300443..300444: eaten mean 7098 median 7320 best 8445, 38/40 live  sigma 0.0379  7.7 s
+iter 223 seed 300445..300446: eaten mean 7077 median 7260 best 8160, 39/40 live  sigma 0.0379  8.1 s
+iter 224 seed 300447..300448: eaten mean 6171 median 7380 best 8250, 33.5/40 live  sigma 0.0379  6.9 s
+iter 225 seed 300449..300450: eaten mean 5862 median 6945 best 7995, 32/40 live  sigma 0.0379  7.8 s
+iter 226 seed 300451..300452: eaten mean 7086 median 7395 best 8115, 38.5/40 live  sigma 0.0380  7.9 s
+iter 227 seed 300453..300454: eaten mean 6829 median 7395 best 8160, 36/40 live  sigma 0.0380  7.6 s
+iter 228 seed 300455..300456: eaten mean 6806 median 7365 best 8190, 35.5/40 live  sigma 0.0380  7.5 s
+iter 229 seed 300457..300458: eaten mean 7123 median 7635 best 8295, 36.5/40 live  sigma 0.0380  7.7 s
+iter 230 seed 300459..300460: eaten mean 6384 median 7170 best 8250, 34/40 live  sigma 0.0380  8.7 s
+  held-out @230: eaten 7944 +- 144, 20/20 live, ticks 20000, wall 0.0%, turning right 38% left 42%  (script 8750, random 69)
+iter 231 seed 300461..300462: eaten mean 7365 median 7770 best 8685, 37.5/40 live  sigma 0.0380  7.9 s
+iter 232 seed 300463..300464: eaten mean 6551 median 7140 best 8310, 34.5/40 live  sigma 0.0380  7.2 s
+iter 233 seed 300465..300466: eaten mean 6700 median 7575 best 8475, 34/40 live  sigma 0.0380  7.3 s
+iter 234 seed 300467..300468: eaten mean 6204 median 7110 best 7800, 33/40 live  sigma 0.0380  7.3 s
+iter 235 seed 300469..300470: eaten mean 6765 median 7440 best 8175, 35.5/40 live  sigma 0.0380  9.0 s
+iter 236 seed 300471..300472: eaten mean 7066 median 7545 best 8640, 35.5/40 live  sigma 0.0380  8.0 s
+iter 237 seed 300473..300474: eaten mean 7200 median 7425 best 8085, 39.5/40 live  sigma 0.0380  8.2 s
+iter 238 seed 300475..300476: eaten mean 7528 median 7830 best 8715, 39/40 live  sigma 0.0380  8.1 s
+iter 239 seed 300477..300478: eaten mean 6435 median 7245 best 8280, 35.5/40 live  sigma 0.0380  7.5 s
+iter 240 seed 300479..300480: eaten mean 7103 median 7395 best 8385, 37/40 live  sigma 0.0380  9.1 s
+  held-out @240: eaten 7815 +- 114, 20/20 live, ticks 20000, wall 0.1%, turning right 38% left 41%  (script 8750, random 69)
+iter 241 seed 300481..300482: eaten mean 7164 median 7695 best 8685, 36.5/40 live  sigma 0.0380  7.5 s
+iter 242 seed 300483..300484: eaten mean 6789 median 7380 best 8325, 35.5/40 live  sigma 0.0380  7.4 s
+iter 243 seed 300485..300486: eaten mean 7277 median 7785 best 8565, 36.5/40 live  sigma 0.0380  7.7 s
+iter 244 seed 300487..300488: eaten mean 7079 median 7350 best 8370, 37.5/40 live  sigma 0.0380  7.7 s
+iter 245 seed 300489..300490: eaten mean 7151 median 7395 best 8280, 38.5/40 live  sigma 0.0380  9.0 s
+iter 246 seed 300491..300492: eaten mean 6528 median 7365 best 8010, 35.5/40 live  sigma 0.0380  7.3 s
+iter 247 seed 300493..300494: eaten mean 6687 median 7530 best 8325, 35/40 live  sigma 0.0380  7.3 s
+iter 248 seed 300495..300496: eaten mean 6639 median 7500 best 8880, 33.5/40 live  sigma 0.0380  7.4 s
+iter 249 seed 300497..300498: eaten mean 5885 median 7335 best 8340, 30/40 live  sigma 0.0380  6.6 s
+iter 250 seed 300499..300500: eaten mean 7621 median 7695 best 8475, 40/40 live  sigma 0.0380  9.6 s
+  held-out @250: eaten 7664 +- 143, 20/20 live, ticks 20000, wall 0.3%, turning right 37% left 43%  (script 8750, random 69)
+iter 251 seed 300501..300502: eaten mean 7454 median 7620 best 8565, 39/40 live  sigma 0.0380  7.9 s
+iter 252 seed 300503..300504: eaten mean 7142 median 7200 best 7785, 39.5/40 live  sigma 0.0379  7.9 s
+iter 253 seed 300505..300506: eaten mean 7319 median 7395 best 8070, 40/40 live  sigma 0.0379  8.1 s
+iter 254 seed 300507..300508: eaten mean 7088 median 7275 best 8025, 38.5/40 live  sigma 0.0379  7.9 s
+iter 255 seed 300509..300510: eaten mean 6810 median 7350 best 8085, 37/40 live  sigma 0.0379  8.7 s
+iter 256 seed 300511..300512: eaten mean 7399 median 7665 best 8595, 38.5/40 live  sigma 0.0379  7.9 s
+iter 257 seed 300513..300514: eaten mean 7181 median 7500 best 8175, 38/40 live  sigma 0.0379  8.0 s
+iter 258 seed 300515..300516: eaten mean 7288 median 7560 best 8415, 37.5/40 live  sigma 0.0379  7.9 s
+iter 259 seed 300517..300518: eaten mean 6721 median 7485 best 8220, 35.5/40 live  sigma 0.0378  7.2 s
+iter 260 seed 300519..300520: eaten mean 7116 median 7365 best 8070, 38.5/40 live  sigma 0.0378  8.8 s
+  held-out @260: eaten 7832 +- 137, 20/20 live, ticks 20000, wall 0.4%, turning right 38% left 39%  (script 8750, random 69)
+iter 261 seed 300521..300522: eaten mean 7598 median 7725 best 8535, 39.5/40 live  sigma 0.0378  8.4 s
+iter 262 seed 300523..300524: eaten mean 7177 median 7515 best 8265, 38/40 live  sigma 0.0378  7.6 s
+iter 263 seed 300525..300526: eaten mean 7058 median 7245 best 8055, 38.5/40 live  sigma 0.0378  7.9 s
+iter 264 seed 300527..300528: eaten mean 7249 median 7395 best 8055, 39.5/40 live  sigma 0.0378  8.0 s
+iter 265 seed 300529..300530: eaten mean 7431 median 7710 best 8385, 39/40 live  sigma 0.0377  9.5 s
+iter 266 seed 300531..300532: eaten mean 6982 median 7230 best 8250, 38.5/40 live  sigma 0.0377  7.8 s
+iter 267 seed 300533..300534: eaten mean 7306 median 7590 best 8340, 38.5/40 live  sigma 0.0377  7.5 s
+iter 268 seed 300535..300536: eaten mean 7029 median 7260 best 8025, 38.5/40 live  sigma 0.0377  7.7 s
+iter 269 seed 300537..300538: eaten mean 6884 median 7530 best 8445, 35/40 live  sigma 0.0377  7.6 s
+iter 270 seed 300539..300540: eaten mean 7471 median 7920 best 8835, 38.5/40 live  sigma 0.0377  9.0 s
+  held-out @270: eaten 7842 +- 147, 20/20 live, ticks 20000, wall 0.1%, turning right 38% left 39%  (script 8750, random 69)
+iter 271 seed 300541..300542: eaten mean 7225 median 7305 best 8175, 39.5/40 live  sigma 0.0376  8.0 s
+iter 272 seed 300543..300544: eaten mean 6522 median 7530 best 8805, 34/40 live  sigma 0.0376  7.1 s
+iter 273 seed 300545..300546: eaten mean 6875 median 7590 best 8430, 35.5/40 live  sigma 0.0376  7.4 s
+iter 274 seed 300547..300548: eaten mean 7455 median 7770 best 8700, 38.5/40 live  sigma 0.0376  8.0 s
+iter 275 seed 300549..300550: eaten mean 6842 median 7230 best 7875, 38/40 live  sigma 0.0376  8.7 s
+iter 276 seed 300551..300552: eaten mean 7387 median 7680 best 8505, 38/40 live  sigma 0.0376  7.8 s
+iter 277 seed 300553..300554: eaten mean 7508 median 7725 best 8370, 39/40 live  sigma 0.0376  8.2 s
+iter 278 seed 300555..300556: eaten mean 7086 median 7425 best 8010, 38/40 live  sigma 0.0376  7.8 s
+iter 279 seed 300557..300558: eaten mean 5961 median 7155 best 8085, 33/40 live  sigma 0.0375  6.8 s
+iter 280 seed 300559..300560: eaten mean 5808 median 7215 best 7935, 31.5/40 live  sigma 0.0375  7.7 s
+  held-out @280: eaten 7694 +- 146, 20/20 live, ticks 20000, wall 0.3%, turning right 36% left 44%  (script 8750, random 69)
+iter 281 seed 300561..300562: eaten mean 4535 median 3945 best 7770, 24.5/40 live  sigma 0.0375  5.4 s
+iter 282 seed 300563..300564: eaten mean 6954 median 7185 best 8145, 38.5/40 live  sigma 0.0375  7.9 s
+iter 283 seed 300565..300566: eaten mean 6926 median 7455 best 8685, 37.5/40 live  sigma 0.0375  7.6 s
+iter 284 seed 300567..300568: eaten mean 5809 median 6615 best 8910, 29.5/40 live  sigma 0.0375  6.0 s
+iter 285 seed 300569..300570: eaten mean 6962 median 7245 best 8115, 38/40 live  sigma 0.0375  8.9 s
+iter 286 seed 300571..300572: eaten mean 7498 median 7620 best 8280, 39.5/40 live  sigma 0.0375  8.1 s
+iter 287 seed 300573..300574: eaten mean 7004 median 7500 best 8685, 36.5/40 live  sigma 0.0375  7.6 s
+iter 288 seed 300575..300576: eaten mean 7564 median 7725 best 8415, 40/40 live  sigma 0.0375  8.1 s
+iter 289 seed 300577..300578: eaten mean 6926 median 7620 best 8415, 36/40 live  sigma 0.0375  7.2 s
+iter 290 seed 300579..300580: eaten mean 7389 median 7620 best 8115, 39/40 live  sigma 0.0375  9.2 s
+  held-out @290: eaten 8016 +- 153, 20/20 live, ticks 20000, wall 0.4%, turning right 37% left 38%  (script 8750, random 69)
+iter 291 seed 300581..300582: eaten mean 7311 median 7785 best 8640, 37/40 live  sigma 0.0375  7.5 s
+iter 292 seed 300583..300584: eaten mean 7085 median 7500 best 8310, 38/40 live  sigma 0.0375  7.7 s
+iter 293 seed 300585..300586: eaten mean 7375 median 7605 best 8505, 39/40 live  sigma 0.0375  7.8 s
+iter 294 seed 300587..300588: eaten mean 7020 median 7695 best 8640, 36.5/40 live  sigma 0.0375  7.5 s
+iter 295 seed 300589..300590: eaten mean 5787 median 6990 best 8310, 31.5/40 live  sigma 0.0375  8.1 s
+iter 296 seed 300591..300592: eaten mean 7112 median 7425 best 8685, 37/40 live  sigma 0.0375  7.9 s
+iter 297 seed 300593..300594: eaten mean 6975 median 7410 best 8430, 37/40 live  sigma 0.0375  7.6 s
+iter 298 seed 300595..300596: eaten mean 6908 median 7065 best 7965, 38.5/40 live  sigma 0.0375  7.7 s
+iter 299 seed 300597..300598: eaten mean 7188 median 7500 best 8280, 37.5/40 live  sigma 0.0375  7.9 s
+iter 300 seed 300599..300600: eaten mean 7475 median 7785 best 8655, 38.5/40 live  sigma 0.0375  8.8 s
+  held-out @300: eaten 7922 +- 123, 20/20 live, ticks 20000, wall 0.3%, turning right 37% left 40%  (script 8750, random 69)
+iter 301 seed 300601..300602: eaten mean 7229 median 7485 best 8220, 38.5/40 live  sigma 0.0375  8.1 s
+iter 302 seed 300603..300604: eaten mean 5556 median 6480 best 8325, 28.5/40 live  sigma 0.0375  6.7 s
+iter 303 seed 300605..300606: eaten mean 7256 median 7665 best 8700, 37.5/40 live  sigma 0.0375  7.9 s
+iter 304 seed 300607..300608: eaten mean 6972 median 7710 best 8490, 36/40 live  sigma 0.0375  7.8 s
+iter 305 seed 300609..300610: eaten mean 7632 median 7830 best 8490, 39/40 live  sigma 0.0375  9.1 s
+iter 306 seed 300611..300612: eaten mean 7119 median 7590 best 8730, 36/40 live  sigma 0.0375  7.7 s
+iter 307 seed 300613..300614: eaten mean 7190 median 7605 best 8580, 37.5/40 live  sigma 0.0375  7.6 s
+iter 308 seed 300615..300616: eaten mean 6318 median 7230 best 8400, 33/40 live  sigma 0.0375  7.2 s
+iter 309 seed 300617..300618: eaten mean 7062 median 7215 best 7860, 39/40 live  sigma 0.0375  8.0 s
+iter 310 seed 300619..300620: eaten mean 6354 median 7320 best 8445, 34/40 live  sigma 0.0375  8.0 s
+  held-out @310: eaten 7959 +- 146, 20/20 live, ticks 20000, wall 0.2%, turning right 37% left 40%  (script 8750, random 69)
+iter 311 seed 300621..300622: eaten mean 7475 median 7680 best 8415, 38.5/40 live  sigma 0.0375  7.8 s
+iter 312 seed 300623..300624: eaten mean 7047 median 7395 best 8145, 37.5/40 live  sigma 0.0375  7.6 s
+iter 313 seed 300625..300626: eaten mean 7073 median 7545 best 8490, 37/40 live  sigma 0.0375  7.6 s
+iter 314 seed 300627..300628: eaten mean 7155 median 7455 best 8025, 37.5/40 live  sigma 0.0375  8.0 s
+iter 315 seed 300629..300630: eaten mean 7501 median 7860 best 8325, 38.5/40 live  sigma 0.0375  9.3 s
+iter 316 seed 300631..300632: eaten mean 6327 median 7095 best 8085, 34.5/40 live  sigma 0.0375  7.5 s
+iter 317 seed 300633..300634: eaten mean 6975 median 7605 best 8370, 37/40 live  sigma 0.0375  7.7 s
+iter 318 seed 300635..300636: eaten mean 7706 median 7860 best 8655, 39.5/40 live  sigma 0.0375  8.0 s
+iter 319 seed 300637..300638: eaten mean 6818 median 6975 best 8250, 37.5/40 live  sigma 0.0375  8.1 s
+iter 320 seed 300639..300640: eaten mean 7150 median 7455 best 8175, 39/40 live  sigma 0.0375  9.1 s
+  held-out @320: eaten 7695 +- 145, 20/20 live, ticks 20000, wall 0.3%, turning right 37% left 43%  (script 8750, random 69)
+iter 321 seed 300641..300642: eaten mean 7141 median 7110 best 8130, 39.5/40 live  sigma 0.0375  8.3 s
+iter 322 seed 300643..300644: eaten mean 7304 median 7335 best 8340, 40/40 live  sigma 0.0375  8.2 s
+iter 323 seed 300645..300646: eaten mean 7034 median 7350 best 8220, 38/40 live  sigma 0.0375  8.0 s
+iter 324 seed 300647..300648: eaten mean 7679 median 7980 best 8880, 38.5/40 live  sigma 0.0375  8.0 s
+iter 325 seed 300649..300650: eaten mean 6984 median 7305 best 8325, 37.5/40 live  sigma 0.0375  10.8 s
+iter 326 seed 300651..300652: eaten mean 6951 median 7245 best 8280, 38/40 live  sigma 0.0375  8.8 s
+iter 327 seed 300653..300654: eaten mean 7263 median 7470 best 8220, 38.5/40 live  sigma 0.0375  8.5 s
+iter 328 seed 300655..300656: eaten mean 6740 median 7425 best 8325, 35.5/40 live  sigma 0.0375  7.9 s
+iter 329 seed 300657..300658: eaten mean 7185 median 7560 best 8040, 38.5/40 live  sigma 0.0375  10.1 s
+iter 330 seed 300659..300660: eaten mean 7498 median 7620 best 8460, 39.5/40 live  sigma 0.0375  9.6 s
+  held-out @330: eaten 7823 +- 174, 20/20 live, ticks 20000, wall 0.2%, turning right 37% left 42%  (script 8750, random 69)
+iter 331 seed 300661..300662: eaten mean 7058 median 7215 best 8085, 39/40 live  sigma 0.0375  8.1 s
+iter 332 seed 300663..300664: eaten mean 6829 median 7590 best 8565, 35.5/40 live  sigma 0.0375  7.6 s
+iter 333 seed 300665..300666: eaten mean 7189 median 7515 best 8505, 38/40 live  sigma 0.0374  7.8 s
+iter 334 seed 300667..300668: eaten mean 6830 median 7350 best 8310, 35.5/40 live  sigma 0.0374  7.6 s
+iter 335 seed 300669..300670: eaten mean 7208 median 7485 best 8130, 38.5/40 live  sigma 0.0374  9.4 s
+iter 336 seed 300671..300672: eaten mean 6157 median 7305 best 7980, 33/40 live  sigma 0.0374  6.7 s
+iter 337 seed 300673..300674: eaten mean 6980 median 7770 best 8805, 35/40 live  sigma 0.0374  7.7 s
+iter 338 seed 300675..300676: eaten mean 7103 median 7695 best 8595, 35.5/40 live  sigma 0.0374  7.5 s
+iter 339 seed 300677..300678: eaten mean 7315 median 7485 best 8415, 38.5/40 live  sigma 0.0374  8.2 s
+iter 340 seed 300679..300680: eaten mean 7224 median 7620 best 8370, 38/40 live  sigma 0.0374  9.2 s
+  held-out @340: eaten 7835 +- 130, 20/20 live, ticks 20000, wall 0.2%, turning right 38% left 40%  (script 8750, random 69)
+iter 341 seed 300681..300682: eaten mean 7193 median 7485 best 8580, 38.5/40 live  sigma 0.0373  7.7 s
+iter 342 seed 300683..300684: eaten mean 6324 median 7365 best 8250, 34/40 live  sigma 0.0373  7.5 s
+iter 343 seed 300685..300686: eaten mean 7386 median 7635 best 8415, 39/40 live  sigma 0.0373  8.0 s
+iter 344 seed 300687..300688: eaten mean 7380 median 7470 best 8385, 39.5/40 live  sigma 0.0373  8.2 s
+iter 345 seed 300689..300690: eaten mean 6974 median 7590 best 8730, 36.5/40 live  sigma 0.0373  9.2 s
+iter 346 seed 300691..300692: eaten mean 7064 median 7470 best 8220, 37/40 live  sigma 0.0373  7.5 s
+iter 347 seed 300693..300694: eaten mean 7165 median 7500 best 8550, 37.5/40 live  sigma 0.0373  7.9 s
+iter 348 seed 300695..300696: eaten mean 7428 median 7635 best 8880, 38.5/40 live  sigma 0.0373  7.8 s
+iter 349 seed 300697..300698: eaten mean 7098 median 7545 best 8475, 37.5/40 live  sigma 0.0373  7.6 s
+iter 350 seed 300699..300700: eaten mean 7100 median 7500 best 8295, 37.5/40 live  sigma 0.0373  9.3 s
+  held-out @350: eaten 7799 +- 162, 20/20 live, ticks 20000, wall 0.2%, turning right 39% left 38%  (script 8750, random 69)
+iter 351 seed 300701..300702: eaten mean 6046 median 7335 best 8325, 31.5/40 live  sigma 0.0373  6.8 s
+iter 352 seed 300703..300704: eaten mean 6554 median 7275 best 8490, 34.5/40 live  sigma 0.0373  6.9 s
+iter 353 seed 300705..300706: eaten mean 6633 median 7320 best 8685, 35.5/40 live  sigma 0.0373  6.5 s
+iter 354 seed 300707..300708: eaten mean 6720 median 7965 best 8760, 33/40 live  sigma 0.0373  7.2 s
+iter 355 seed 300709..300710: eaten mean 6606 median 7125 best 8265, 36/40 live  sigma 0.0373  6.7 s
+iter 356 seed 300711..300712: eaten mean 6099 median 7125 best 8370, 32.5/40 live  sigma 0.0373  5.2 s
+iter 357 seed 300713..300714: eaten mean 6717 median 7155 best 7980, 37/40 live  sigma 0.0373  5.6 s
+iter 358 seed 300715..300716: eaten mean 6915 median 7395 best 8355, 36.5/40 live  sigma 0.0373  5.9 s
+iter 359 seed 300717..300718: eaten mean 7170 median 7605 best 8745, 37.5/40 live  sigma 0.0373  5.9 s
+iter 360 seed 300719..300720: eaten mean 6508 median 7155 best 8145, 35.5/40 live  sigma 0.0373  6.7 s
+  held-out @360: eaten 7935 +- 128, 20/20 live, ticks 20000, wall 0.1%, turning right 38% left 40%  (script 8750, random 69)
+iter 361 seed 300721..300722: eaten mean 7343 median 7380 best 8115, 40/40 live  sigma 0.0373  6.1 s
+iter 362 seed 300723..300724: eaten mean 7059 median 7500 best 8640, 37/40 live  sigma 0.0373  5.9 s
+iter 363 seed 300725..300726: eaten mean 6677 median 7485 best 8475, 34/40 live  sigma 0.0372  5.2 s
+iter 364 seed 300727..300728: eaten mean 6867 median 7290 best 7815, 37/40 live  sigma 0.0372  5.7 s
+iter 365 seed 300729..300730: eaten mean 7029 median 7440 best 8355, 37.5/40 live  sigma 0.0372  6.8 s
+iter 366 seed 300731..300732: eaten mean 7322 median 7815 best 8535, 37.5/40 live  sigma 0.0372  5.9 s
+iter 367 seed 300733..300734: eaten mean 7575 median 7845 best 8655, 38.5/40 live  sigma 0.0372  5.8 s
+iter 368 seed 300735..300736: eaten mean 6983 median 7365 best 8115, 38/40 live  sigma 0.0372  5.8 s
+iter 369 seed 300737..300738: eaten mean 7008 median 7350 best 8535, 37.5/40 live  sigma 0.0372  5.8 s
+iter 370 seed 300739..300740: eaten mean 7289 median 7470 best 8100, 39/40 live  sigma 0.0372  7.0 s
+  held-out @370: eaten 7845 +- 158, 20/20 live, ticks 20000, wall 0.2%, turning right 38% left 43%  (script 8750, random 69)
+iter 371 seed 300741..300742: eaten mean 7494 median 7635 best 8565, 39/40 live  sigma 0.0371  6.0 s
+iter 372 seed 300743..300744: eaten mean 7165 median 7680 best 8835, 37.5/40 live  sigma 0.0371  6.8 s
+iter 373 seed 300745..300746: eaten mean 7578 median 7875 best 8565, 38.5/40 live  sigma 0.0371  5.8 s
+iter 374 seed 300747..300748: eaten mean 7134 median 7545 best 8850, 36.5/40 live  sigma 0.0371  5.7 s
+iter 375 seed 300749..300750: eaten mean 6086 median 7530 best 8760, 31/40 live  sigma 0.0371  6.1 s
+iter 376 seed 300751..300752: eaten mean 7250 median 7545 best 8055, 39/40 live  sigma 0.0371  5.8 s
+iter 377 seed 300753..300754: eaten mean 7164 median 7545 best 8475, 38/40 live  sigma 0.0371  5.7 s
+iter 378 seed 300755..300756: eaten mean 7314 median 7575 best 8490, 39/40 live  sigma 0.0371  5.7 s
+iter 379 seed 300757..300758: eaten mean 6971 median 7515 best 8220, 36/40 live  sigma 0.0371  5.7 s
+iter 380 seed 300759..300760: eaten mean 7100 median 7530 best 8325, 37.5/40 live  sigma 0.0371  6.8 s
+  held-out @380: eaten 7827 +- 139, 20/20 live, ticks 20000, wall 0.3%, turning right 37% left 41%  (script 8750, random 69)
+iter 381 seed 300761..300762: eaten mean 7235 median 7875 best 8670, 36.5/40 live  sigma 0.0371  5.7 s
+iter 382 seed 300763..300764: eaten mean 6694 median 7275 best 8385, 36/40 live  sigma 0.0370  6.0 s
+iter 383 seed 300765..300766: eaten mean 7076 median 7410 best 8550, 37.5/40 live  sigma 0.0370  5.7 s
+iter 384 seed 300767..300768: eaten mean 7309 median 7530 best 8445, 39.5/40 live  sigma 0.0370  5.8 s
+iter 385 seed 300769..300770: eaten mean 7432 median 7575 best 8295, 39.5/40 live  sigma 0.0370  6.9 s
+iter 386 seed 300771..300772: eaten mean 7551 median 7710 best 8460, 38.5/40 live  sigma 0.0370  5.7 s
+iter 387 seed 300773..300774: eaten mean 7418 median 7560 best 8295, 39/40 live  sigma 0.0370  5.7 s
+iter 388 seed 300775..300776: eaten mean 7375 median 7590 best 8400, 39/40 live  sigma 0.0369  5.6 s
+iter 389 seed 300777..300778: eaten mean 7836 median 8130 best 8880, 39/40 live  sigma 0.0369  5.7 s
+iter 390 seed 300779..300780: eaten mean 7861 median 7950 best 8625, 39.5/40 live  sigma 0.0369  6.9 s
+  held-out @390: eaten 7952 +- 94, 20/20 live, ticks 20000, wall 0.1%, turning right 38% left 43%  (script 8750, random 69)
+iter 391 seed 300781..300782: eaten mean 7460 median 7800 best 8745, 38.5/40 live  sigma 0.0369  5.6 s
+iter 392 seed 300783..300784: eaten mean 7187 median 7530 best 8175, 37.5/40 live  sigma 0.0369  5.7 s
+iter 393 seed 300785..300786: eaten mean 7118 median 7680 best 8730, 35.5/40 live  sigma 0.0368  5.6 s
+iter 394 seed 300787..300788: eaten mean 7253 median 7560 best 8475, 38.5/40 live  sigma 0.0368  5.7 s
+iter 395 seed 300789..300790: eaten mean 7737 median 8010 best 9045, 39.5/40 live  sigma 0.0368  6.9 s
+iter 396 seed 300791..300792: eaten mean 7206 median 7710 best 8595, 37.5/40 live  sigma 0.0368  5.6 s
+iter 397 seed 300793..300794: eaten mean 7042 median 7440 best 8820, 37/40 live  sigma 0.0367  5.6 s
+iter 398 seed 300795..300796: eaten mean 6958 median 7290 best 8220, 37.5/40 live  sigma 0.0367  5.6 s
+iter 399 seed 300797..300798: eaten mean 7515 median 7860 best 8535, 38.5/40 live  sigma 0.0367  5.6 s
+iter 400 seed 300799..300800: eaten mean 3651 median 3480 best 7440, 20.5/40 live  sigma 0.0367  4.6 s
+  held-out @400: eaten 7760 +- 102, 20/20 live, ticks 20000, wall 0.1%, turning right 38% left 39%  (script 8750, random 69)
+iter 401 seed 300801..300802: eaten mean 7447 median 7785 best 8700, 39/40 live  sigma 0.0366  5.7 s
+iter 402 seed 300803..300804: eaten mean 7573 median 7770 best 8895, 39/40 live  sigma 0.0366  5.7 s
+iter 403 seed 300805..300806: eaten mean 7502 median 7740 best 8520, 38.5/40 live  sigma 0.0366  5.7 s
+iter 404 seed 300807..300808: eaten mean 7557 median 7830 best 8640, 39/40 live  sigma 0.0366  5.6 s
+iter 405 seed 300809..300810: eaten mean 7459 median 7725 best 8475, 38/40 live  sigma 0.0366  6.9 s
+iter 406 seed 300811..300812: eaten mean 7090 median 7920 best 8445, 36/40 live  sigma 0.0365  5.5 s
+iter 407 seed 300813..300814: eaten mean 7797 median 7845 best 8955, 40/40 live  sigma 0.0365  5.7 s
+iter 408 seed 300815..300816: eaten mean 6706 median 7200 best 8100, 36.5/40 live  sigma 0.0365  5.6 s
+iter 409 seed 300817..300818: eaten mean 7290 median 7365 best 8370, 39.5/40 live  sigma 0.0365  5.7 s
+iter 410 seed 300819..300820: eaten mean 7402 median 7455 best 8340, 40/40 live  sigma 0.0365  6.9 s
+  held-out @410: eaten 7784 +- 149, 20/20 live, ticks 20000, wall 0.1%, turning right 38% left 42%  (script 8750, random 69)
+iter 411 seed 300821..300822: eaten mean 7597 median 7695 best 8835, 39.5/40 live  sigma 0.0365  5.8 s
+iter 412 seed 300823..300824: eaten mean 6953 median 7650 best 8595, 35/40 live  sigma 0.0365  5.6 s
+iter 413 seed 300825..300826: eaten mean 7137 median 7680 best 8460, 37.5/40 live  sigma 0.0365  5.7 s
+iter 414 seed 300827..300828: eaten mean 6833 median 7650 best 8565, 36/40 live  sigma 0.0365  5.2 s
+iter 415 seed 300829..300830: eaten mean 6653 median 7380 best 8265, 36/40 live  sigma 0.0365  6.7 s
+iter 416 seed 300831..300832: eaten mean 7396 median 7650 best 8355, 39/40 live  sigma 0.0365  5.6 s
+iter 417 seed 300833..300834: eaten mean 6713 median 7395 best 8430, 35.5/40 live  sigma 0.0365  5.5 s
+iter 418 seed 300835..300836: eaten mean 6942 median 7440 best 8130, 37.5/40 live  sigma 0.0365  5.6 s
+iter 419 seed 300837..300838: eaten mean 7788 median 7860 best 8985, 40/40 live  sigma 0.0365  5.7 s
+iter 420 seed 300839..300840: eaten mean 7171 median 7320 best 8535, 39/40 live  sigma 0.0365  6.8 s
+  held-out @420: eaten 8016 +- 88, 20/20 live, ticks 20000, wall 0.1%, turning right 38% left 41%  (script 8750, random 69)
+iter 421 seed 300841..300842: eaten mean 7444 median 7800 best 8715, 38/40 live  sigma 0.0365  5.9 s
+iter 422 seed 300843..300844: eaten mean 7281 median 7740 best 8685, 37/40 live  sigma 0.0365  5.7 s
+iter 423 seed 300845..300846: eaten mean 6992 median 7305 best 8280, 38/40 live  sigma 0.0365  5.6 s
+iter 424 seed 300847..300848: eaten mean 7453 median 7785 best 8460, 38/40 live  sigma 0.0365  5.7 s
+iter 425 seed 300849..300850: eaten mean 7357 median 7455 best 8085, 40/40 live  sigma 0.0365  6.9 s
+iter 426 seed 300851..300852: eaten mean 7313 median 7665 best 8310, 38/40 live  sigma 0.0365  5.6 s
+iter 427 seed 300853..300854: eaten mean 7336 median 7605 best 8520, 38.5/40 live  sigma 0.0365  5.7 s
+iter 428 seed 300855..300856: eaten mean 7619 median 7755 best 8490, 40/40 live  sigma 0.0365  5.7 s
+iter 429 seed 300857..300858: eaten mean 7511 median 7665 best 8595, 39/40 live  sigma 0.0365  5.8 s
+iter 430 seed 300859..300860: eaten mean 6896 median 7200 best 8310, 37.5/40 live  sigma 0.0365  6.7 s
+  held-out @430: eaten 7802 +- 122, 20/20 live, ticks 20000, wall 0.1%, turning right 37% left 41%  (script 8750, random 69)
+iter 431 seed 300861..300862: eaten mean 5500 median 6870 best 8220, 29/40 live  sigma 0.0365  4.6 s
+iter 432 seed 300863..300864: eaten mean 4919 median 4170 best 8220, 26/40 live  sigma 0.0365  4.1 s
+iter 433 seed 300865..300866: eaten mean 6212 median 7545 best 8715, 31.5/40 live  sigma 0.0365  5.0 s
+iter 434 seed 300867..300868: eaten mean 7502 median 7830 best 8325, 38/40 live  sigma 0.0365  5.7 s
+iter 435 seed 300869..300870: eaten mean 7269 median 7590 best 8715, 37/40 live  sigma 0.0365  7.0 s
+iter 436 seed 300871..300872: eaten mean 6599 median 7425 best 8220, 34/40 live  sigma 0.0365  5.6 s
+iter 437 seed 300873..300874: eaten mean 7088 median 7575 best 8145, 37.5/40 live  sigma 0.0365  5.7 s
+iter 438 seed 300875..300876: eaten mean 7260 median 7845 best 9015, 35.5/40 live  sigma 0.0365  5.8 s
+iter 439 seed 300877..300878: eaten mean 7117 median 7395 best 8295, 39/40 live  sigma 0.0365  6.1 s
+iter 440 seed 300879..300880: eaten mean 7160 median 7275 best 8025, 39.5/40 live  sigma 0.0365  6.9 s
+  held-out @440: eaten 7770 +- 75, 20/20 live, ticks 20000, wall 0.1%, turning right 36% left 42%  (script 8750, random 69)
+iter 441 seed 300881..300882: eaten mean 7367 median 7620 best 8265, 39/40 live  sigma 0.0364  5.7 s
+iter 442 seed 300883..300884: eaten mean 7343 median 7575 best 8295, 38/40 live  sigma 0.0364  5.8 s
+iter 443 seed 300885..300886: eaten mean 7497 median 7440 best 8070, 40/40 live  sigma 0.0364  5.7 s
+iter 444 seed 300887..300888: eaten mean 7418 median 7560 best 8415, 40/40 live  sigma 0.0364  5.7 s
+iter 445 seed 300889..300890: eaten mean 4781 median 3870 best 7890, 26.5/40 live  sigma 0.0364  5.3 s
+iter 446 seed 300891..300892: eaten mean 7532 median 7665 best 8445, 40/40 live  sigma 0.0364  5.7 s
+iter 447 seed 300893..300894: eaten mean 7350 median 7365 best 8145, 40/40 live  sigma 0.0364  5.7 s
+iter 448 seed 300895..300896: eaten mean 7616 median 7710 best 8670, 40/40 live  sigma 0.0364  5.7 s
+iter 449 seed 300897..300898: eaten mean 7442 median 7605 best 8325, 39.5/40 live  sigma 0.0364  5.6 s
+iter 450 seed 300899..300900: eaten mean 7265 median 7530 best 8355, 39/40 live  sigma 0.0364  6.8 s
+  held-out @450: eaten 7748 +- 124, 20/20 live, ticks 20000, wall 0.1%, turning right 37% left 39%  (script 8750, random 69)
+iter 451 seed 300901..300902: eaten mean 7091 median 7380 best 8430, 37/40 live  sigma 0.0364  5.6 s
+iter 452 seed 300903..300904: eaten mean 7071 median 7200 best 7905, 39.5/40 live  sigma 0.0364  5.6 s
+iter 453 seed 300905..300906: eaten mean 6887 median 7695 best 8370, 36/40 live  sigma 0.0364  5.5 s
+iter 454 seed 300907..300908: eaten mean 7283 median 7530 best 8520, 39/40 live  sigma 0.0364  5.6 s
+iter 455 seed 300909..300910: eaten mean 7282 median 7530 best 8250, 38.5/40 live  sigma 0.0364  6.7 s
+iter 456 seed 300911..300912: eaten mean 7375 median 7575 best 8385, 39/40 live  sigma 0.0364  5.6 s
+iter 457 seed 300913..300914: eaten mean 7279 median 7350 best 8355, 39.5/40 live  sigma 0.0364  5.6 s
+iter 458 seed 300915..300916: eaten mean 7084 median 7590 best 8745, 37/40 live  sigma 0.0364  5.5 s
+iter 459 seed 300917..300918: eaten mean 7315 median 7530 best 8325, 38/40 live  sigma 0.0364  5.6 s
+iter 460 seed 300919..300920: eaten mean 6608 median 7200 best 8205, 35/40 live  sigma 0.0364  6.6 s
+  held-out @460: eaten 7850 +- 145, 20/20 live, ticks 20000, wall 0.1%, turning right 37% left 41%  (script 8750, random 69)
+iter 461 seed 300921..300922: eaten mean 7041 median 7800 best 8715, 35.5/40 live  sigma 0.0364  5.3 s
+iter 462 seed 300923..300924: eaten mean 7055 median 7350 best 8655, 37.5/40 live  sigma 0.0364  5.5 s
+iter 463 seed 300925..300926: eaten mean 7212 median 7665 best 8415, 38/40 live  sigma 0.0364  6.1 s
+iter 464 seed 300927..300928: eaten mean 7587 median 7845 best 8730, 39.5/40 live  sigma 0.0364  7.1 s
+iter 465 seed 300929..300930: eaten mean 7159 median 7590 best 8460, 38/40 live  sigma 0.0364  6.8 s
+iter 466 seed 300931..300932: eaten mean 7079 median 7710 best 8700, 36.5/40 live  sigma 0.0364  5.5 s
+iter 467 seed 300933..300934: eaten mean 7285 median 7575 best 8430, 39/40 live  sigma 0.0364  5.7 s
+iter 468 seed 300935..300936: eaten mean 4806 median 4035 best 8085, 24.5/40 live  sigma 0.0364  4.1 s
+iter 469 seed 300937..300938: eaten mean 7435 median 7590 best 8280, 39/40 live  sigma 0.0364  5.7 s
+iter 470 seed 300939..300940: eaten mean 7448 median 7590 best 8235, 39.5/40 live  sigma 0.0364  6.9 s
+  held-out @470: eaten 7928 +- 122, 20/20 live, ticks 20000, wall 0.1%, turning right 38% left 39%  (script 8750, random 69)
+iter 471 seed 300941..300942: eaten mean 7553 median 7845 best 8565, 38.5/40 live  sigma 0.0363  5.6 s
+iter 472 seed 300943..300944: eaten mean 7778 median 8010 best 8715, 39/40 live  sigma 0.0363  5.7 s
+iter 473 seed 300945..300946: eaten mean 6684 median 7245 best 7965, 36.5/40 live  sigma 0.0363  5.6 s
+iter 474 seed 300947..300948: eaten mean 6777 median 7410 best 8325, 36.5/40 live  sigma 0.0363  5.5 s
+iter 475 seed 300949..300950: eaten mean 7577 median 7860 best 8955, 37/40 live  sigma 0.0363  6.6 s
+iter 476 seed 300951..300952: eaten mean 6836 median 7350 best 8340, 36.5/40 live  sigma 0.0363  5.5 s
+iter 477 seed 300953..300954: eaten mean 7572 median 7650 best 8850, 39/40 live  sigma 0.0363  5.7 s
+iter 478 seed 300955..300956: eaten mean 7301 median 7830 best 8535, 37/40 live  sigma 0.0363  5.5 s
+iter 479 seed 300957..300958: eaten mean 7288 median 7665 best 8580, 36.5/40 live  sigma 0.0363  5.6 s
+iter 480 seed 300959..300960: eaten mean 4712 median 3855 best 7965, 25.5/40 live  sigma 0.0363  5.2 s
+  held-out @480: eaten 7899 +- 155, 20/20 live, ticks 20000, wall 0.1%, turning right 39% left 40%  (script 8750, random 69)
+iter 481 seed 300961..300962: eaten mean 7722 median 7815 best 9000, 39/40 live  sigma 0.0363  5.7 s
+iter 482 seed 300963..300964: eaten mean 5780 median 7230 best 8205, 31/40 live  sigma 0.0363  4.8 s
+iter 483 seed 300965..300966: eaten mean 7509 median 7530 best 8580, 39.5/40 live  sigma 0.0363  5.7 s
+iter 484 seed 300967..300968: eaten mean 7278 median 7500 best 8655, 39.5/40 live  sigma 0.0363  5.7 s
+iter 485 seed 300969..300970: eaten mean 7240 median 7695 best 8640, 37.5/40 live  sigma 0.0362  6.7 s
+iter 486 seed 300971..300972: eaten mean 7509 median 7560 best 8355, 40/40 live  sigma 0.0362  5.7 s
+iter 487 seed 300973..300974: eaten mean 7021 median 7485 best 8295, 37.5/40 live  sigma 0.0362  5.5 s
+iter 488 seed 300975..300976: eaten mean 7411 median 7620 best 8115, 39.5/40 live  sigma 0.0362  5.7 s
+iter 489 seed 300977..300978: eaten mean 7065 median 7470 best 8550, 37.5/40 live  sigma 0.0362  5.5 s
+iter 490 seed 300979..300980: eaten mean 7744 median 7710 best 8865, 40/40 live  sigma 0.0362  6.8 s
+  held-out @490: eaten 7946 +- 141, 20/20 live, ticks 20000, wall 0.1%, turning right 38% left 42%  (script 8750, random 69)
+iter 491 seed 300981..300982: eaten mean 6901 median 7215 best 8415, 38/40 live  sigma 0.0362  5.6 s
+iter 492 seed 300983..300984: eaten mean 7241 median 7305 best 8040, 39.5/40 live  sigma 0.0362  5.7 s
+iter 493 seed 300985..300986: eaten mean 7417 median 7545 best 8640, 38.5/40 live  sigma 0.0362  5.6 s
+iter 494 seed 300987..300988: eaten mean 7430 median 7665 best 8325, 38.5/40 live  sigma 0.0361  5.7 s
+iter 495 seed 300989..300990: eaten mean 6164 median 7335 best 8340, 31.5/40 live  sigma 0.0361  6.0 s
+iter 496 seed 300991..300992: eaten mean 7395 median 7530 best 8475, 39/40 live  sigma 0.0361  5.6 s
+iter 497 seed 300993..300994: eaten mean 5879 median 7110 best 8190, 30/40 live  sigma 0.0361  4.5 s
+iter 498 seed 300995..300996: eaten mean 7074 median 7380 best 8505, 38/40 live  sigma 0.0361  5.7 s
+iter 499 seed 300997..300998: eaten mean 6765 median 7350 best 8070, 36.5/40 live  sigma 0.0361  5.5 s
+iter 500 seed 300999..301000: eaten mean 6963 median 7320 best 8010, 37.5/40 live  sigma 0.0361  6.7 s
+  held-out @500: eaten 7740 +- 138, 20/20 live, ticks 20000, wall 0.1%, turning right 36% left 42%  (script 8750, random 69)
+iter 501 seed 301001..301002: eaten mean 6871 median 7065 best 8325, 38/40 live  sigma 0.0361  5.7 s
+iter 502 seed 301003..301004: eaten mean 7517 median 7680 best 8880, 39/40 live  sigma 0.0360  5.6 s
+iter 503 seed 301005..301006: eaten mean 7316 median 7545 best 8730, 38/40 live  sigma 0.0360  5.7 s
+iter 504 seed 301007..301008: eaten mean 7181 median 7470 best 8325, 38.5/40 live  sigma 0.0360  5.5 s
+iter 505 seed 301009..301010: eaten mean 7228 median 7545 best 8310, 38.5/40 live  sigma 0.0360  6.7 s
+iter 506 seed 301011..301012: eaten mean 6769 median 7320 best 8055, 36/40 live  sigma 0.0360  5.5 s
+iter 507 seed 301013..301014: eaten mean 6866 median 7215 best 7905, 37/40 live  sigma 0.0360  5.6 s
+iter 508 seed 301015..301016: eaten mean 7104 median 7485 best 8415, 37/40 live  sigma 0.0360  5.5 s
+iter 509 seed 301017..301018: eaten mean 6399 median 7530 best 8580, 32.5/40 live  sigma 0.0360  4.9 s
+iter 510 seed 301019..301020: eaten mean 7062 median 7605 best 8475, 36.5/40 live  sigma 0.0360  6.7 s
+  held-out @510: eaten 7818 +- 149, 20/20 live, ticks 20000, wall 0.1%, turning right 38% left 42%  (script 8750, random 69)
+iter 511 seed 301021..301022: eaten mean 7014 median 7635 best 8985, 35.5/40 live  sigma 0.0360  5.5 s
+iter 512 seed 301023..301024: eaten mean 7049 median 7305 best 8310, 38.5/40 live  sigma 0.0360  5.6 s
+iter 513 seed 301025..301026: eaten mean 6837 median 7125 best 7995, 37.5/40 live  sigma 0.0359  5.5 s
+iter 514 seed 301027..301028: eaten mean 7667 median 7935 best 8655, 39/40 live  sigma 0.0359  5.7 s
+iter 515 seed 301029..301030: eaten mean 7648 median 7755 best 8445, 40/40 live  sigma 0.0359  6.8 s
+iter 516 seed 301031..301032: eaten mean 7327 median 7605 best 8655, 37.5/40 live  sigma 0.0359  5.5 s
+iter 517 seed 301033..301034: eaten mean 5988 median 7095 best 8040, 32/40 live  sigma 0.0359  4.9 s
+iter 518 seed 301035..301036: eaten mean 7616 median 7875 best 8670, 39/40 live  sigma 0.0359  5.6 s
+iter 519 seed 301037..301038: eaten mean 5931 median 6975 best 7935, 32.5/40 live  sigma 0.0359  4.9 s
+iter 520 seed 301039..301040: eaten mean 7470 median 7620 best 8250, 39.5/40 live  sigma 0.0358  6.7 s
+  held-out @520: eaten 7835 +- 124, 20/20 live, ticks 20000, wall 0.1%, turning right 38% left 38%  (script 8750, random 69)
+iter 521 seed 301041..301042: eaten mean 7379 median 7545 best 8040, 39/40 live  sigma 0.0358  5.7 s
+iter 522 seed 301043..301044: eaten mean 7298 median 7365 best 8130, 39.5/40 live  sigma 0.0358  5.7 s
+iter 523 seed 301045..301046: eaten mean 7469 median 7515 best 8325, 40/40 live  sigma 0.0358  5.7 s
+iter 524 seed 301047..301048: eaten mean 7759 median 7845 best 8655, 40/40 live  sigma 0.0358  5.7 s
+  held-out @524: eaten 7872 +- 80, 20/20 live, ticks 20000, wall 0.1%, turning right 38% left 42%  (script 8750, random 69)
+training done: 524 iterations, 20960 episodes, 65.0 min
+final evaluation, 40 fresh seeds x 20000 ticks:
+versus: training/forage-d8-gain10-cont3/mean-brain.json (iteration 1155)
+controller   eaten mean +- se   median   survivors   ticks lived   wall %   touches/10k   right %   left %   brain - this (brain more)
+brain          7885 +- 93       7860       40/40         20000      0.1           1.6      38.2     41.6   
+versus         7700 +- 86       7770       40/40         20000      0.0           0.1      10.8     65.8   185 +- 107 (22/40)
+scripted       8390 +- 96       8400       40/40         20000      0.0           0.0      43.7     43.2   -505 +- 124 (8/40)
+none              2 +- 1           0        0/40          2417      0.0           0.0       0.0      0.0   7883 +- 93 (40/40)
+constant         29 +- 7           0        0/40          1614     53.2          19.7       5.7      4.3   7856 +- 93 (40/40)
+random           65 +- 12         60        0/40          2119      3.9          14.9      45.3     43.3   7820 +- 90 (40/40)

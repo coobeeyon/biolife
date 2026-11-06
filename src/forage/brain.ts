@@ -141,6 +141,24 @@ export function randomBrainWeights(random: Random, width = BRAIN_WIDTH, layerNor
   return weights;
 }
 
+/**
+ * The mirror image of a brain: the brain that, given the left-right mirror of
+ * what this one sees, does the mirror of what it does. Reflecting a scene
+ * left to right changes a creature's token rows (encodeTokens) only by
+ * negating each row's y and dirY and the global row's spin (and by swapping
+ * mirror-twin tokens, which the network cannot tell apart from their order:
+ * nothing in it depends on token order). So the mirror brain is this one
+ * with the embedding's weights on those three features negated. A mirror
+ * brain in a mirror world (world.ts) runs the mirror of this brain's run.
+ */
+export function mirrorBrainWeights(weights: Float64Array, layerNorm = false): Float64Array {
+  const shape = brainShape(widthForGenes(weights.length, layerNorm), layerNorm);
+  const mirrored = Float64Array.from(weights);
+  const { at, rows, cols } = shape.layers.embed;
+  for (let row = 0; row < rows; row++) for (const k of [ROW.y, ROW.dirY, ROW.spin]) mirrored[at + row * cols + k] *= -1;
+  return mirrored;
+}
+
 /** Where the head's bias sits: adding to it raises every fin's thrust. */
 export function headBiasIndex(width = BRAIN_WIDTH): number {
   const { at, rows, cols } = brainShape(width).layers.head;

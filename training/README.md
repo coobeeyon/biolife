@@ -150,8 +150,10 @@ place of its script.
   iterations: 5276, 5327, 5861, 5897; sigma 0.1 -> 0.058. This mean was the
   first bundled for the forage page; it was continued twice more, 90 min each
   with 2 world seeds per sample (`forage-d8-gain10-cont2/`, `-cont3/`), and
-  the cont3 mean (7,700 +- 86 on the 40 final seeds, 40/40 survive) is the
-  one now bundled (src/forage/trained-brain.json).
+  the cont3 mean (7,700 +- 86 on the 40 final seeds, 40/40 survive) was
+  the bundled brain until the continued layer-norm brain replaced it (see
+  below); it is still on the page as a Show option
+  (src/forage/trained-brain-gain10.json).
 
 Final evaluation, 40 fresh seeds x 20,000 ticks (final-evaluation.json):
 
@@ -248,9 +250,53 @@ than the script by 2,672 +- 362. It is about where the gain-10 lineage was
 after 84 min (forage-d8-gain10-cont, 5,681 +- 274). The bundled brain has
 had ~4.4 h of training (the last 3 h with 2 seeds per sample) to its 110 min,
 so this is not a like-for-like final comparison, but it is not as good as
-the bundled brain, which stays the page's default.
+the bundled brain, which stayed the page's default.
 
 Turning, over 10 of those seeds (710001..710010): it turns right on 37% of
 ticks and left on 60% (the bundled gain-10 brain: 10% and 67%; the 60-min
 gain-10 mean: 1% and 85%). It does turn both ways, though it still favours
 left; on one of the 10 seeds it circled left all the time and starved.
+
+### Layer norm continued (`forage-d8-ln-cont/`, `-cont2/`)
+
+The forage-d8-ln mean was continued in two sessions like the gain-10 brain's
+last two: 2 world seeds per sample, 12 workers, CMA-ES restarted each time
+from the previous mean (fresh paths; the training seeds 300001.. repeat).
+
+- `forage-d8-ln-cont/`: sigma0 0.08 (sampling seed 2), 100 min, 819
+  iterations, sigma 0.08 -> 0.055. Held-out mean per 100 iterations: 5,820,
+  5,783, 5,936, 6,992, 7,213, 7,335, 7,461, 7,583 (the last 19: 7,642), all
+  20 surviving from iteration ~600. It was flat for ~40 min and then rose by
+  ~1,700 within ~200 iterations. Turning on the held-out seeds went from 38%
+  right / 59% left to 38% / 40%.
+- `forage-d8-ln-cont2/`: from that mean, sigma0 0.05 (seed 3), 65 min, 524
+  iterations, sigma 0.05 -> 0.036. Held-out 7,401 at the start, ~7,750
+  after 10 iterations, then flat at 7,730-7,860 per 100 iterations.
+
+In all the layer-norm lineage has had 275 min (~4.6 h) of training, about
+what the gain-10 brain had (~4.4 h).
+
+Final evaluation, 40 fresh seeds x 20,000 ticks:
+
+| controller | eaten mean +- se | survivors | wall % | touches / 10k ticks | right % | left % |
+|---|---|---|---|---|---|---|
+| layer norm, 110 min (forage-d8-ln) | 5,718 +- 358 | 35/40 | 0.0 | 0.3 | 37.5 | 59.6 |
+| layer norm, +100 min (forage-d8-ln-cont) | 7,451 +- 101 | 40/40 | 0.5 | 5.0 | 37.5 | 36.0 |
+| layer norm, +165 min (forage-d8-ln-cont2) | 7,885 +- 93 | 40/40 | 0.1 | 1.6 | 38.2 | 41.6 |
+| gain 10 (forage-d8-gain10-cont3) | 7,700 +- 86 | 40/40 | 0.0 | 0.1 | 10.8 | 65.8 |
+| scripted forager (yardstick) | 8,390 +- 96 | 40/40 | 0.0 | 0.0 | 43.7 | 43.2 |
+
+Paired on the same seeds, the cont2 mean ate 185 +- 107 more than the
+gain-10 brain (more on 22/40 seeds) and 505 +- 124 less than the script
+(more on 8/40); the cont mean ate 249 +- 99 less than the gain-10 brain. So
+after about the same training time the layer-norm brain is at least as good
+as the gain-10 one (the gap is 1.7 standard errors, not decisive), and it is
+now the page's default trained brain (src/forage/trained-brain.json); the
+gain-10 brain stays a Show option.
+
+It turns right about as often as left (38% / 42% of ticks), but its search
+is still left-handed: 82% of the times food comes into view after none, it
+is on its left, and it reaches food first seen on its right more slowly
+(78% bitten within 200 ticks, median 158 ticks, against 88% and 81 ticks on
+its left). Why trained forage brains lean left at all is the subject of
+training/turn-bias-study.md.

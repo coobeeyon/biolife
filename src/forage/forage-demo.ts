@@ -18,10 +18,11 @@
 // (drawn from the world's seed) with constant thrust, random thrust or the
 // forager's script. Two choices show the trained transformer brain
 // (brain.ts, weights trained by tools/train-forage.cjs and bundled from
-// trained-brain.json) driving the forager's body: alone, or in the same
-// world as the scripted forager (they then compete for the same pellets);
-// a third shows the layer-norm brain trained from scratch at sense gain 1
-// (trained-brain-ln.json), alone. A brain-driven creature's hub is drawn
+// trained-brain.json: the layer-norm brain, ~4.6 h of training) driving the
+// forager's body: alone, or in the same world as the scripted forager (they
+// then compete for the same pellets); a third shows the earlier default, the
+// brain trained without layer norm at sense gain 10
+// (trained-brain-gain10.json), alone. A brain-driven creature's hub is drawn
 // gold, the others' white.
 // The seed comes from ?seed=N and the choice from ?show=, so a run can be
 // replayed exactly.
@@ -36,7 +37,7 @@ import { EYE, FIN, HIT_LETTERS, HIT_NOTHING, HIT_PART, HIT_PELLET, HIT_WALL, HUB
 import { rayEnd } from './senses';
 import { ForageWorld } from './world';
 import trainedBrain from './trained-brain.json';
-import layerNormBrain from './trained-brain-ln.json';
+import gain10Brain from './trained-brain-gain10.json';
 
 const STATS_EVERY_FRAMES = 6;
 const RATE_WINDOW = 1000;                    // Ticks, for "eaten in the last 1000 ticks"
@@ -70,7 +71,7 @@ const randomBodies = (kind: ControllerKind) => (world: ForageWorld) => {
 const SCENARIOS: Record<string, Scenario> = {
   forager: { label: 'Scripted forager alone', build: forager('scripted') },
   'forager-brain': { label: 'Trained brain (forager body)', build: trained },
-  'forager-brain-ln': { label: 'Layer-norm brain, trained from scratch (forager body)', build: brained(layerNormBrain) },
+  'forager-brain-gain10': { label: 'Gain-10 brain, the earlier default (forager body)', build: brained(gain10Brain) },
   'brain-and-script': {
     label: 'Trained brain and scripted forager, same world',
     build: (world) => { trained(world); forager('scripted')(world); },

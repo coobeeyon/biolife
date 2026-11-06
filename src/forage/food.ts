@@ -15,6 +15,9 @@
 //
 // Pellets are filed in a grid of foodCell-sized cells, so eyes and mouths
 // only test the pellets in the cells they reach.
+//
+// In a mirror world (settings.mirror, world.ts) every patch centre and pellet
+// spot is drawn as usual and then reflected top to bottom (y -> height - y).
 
 import { Random } from '../biots/random';
 import { ForageSettings } from './rules';
@@ -25,6 +28,7 @@ export interface Patch { x: number; y: number }
 
 export class Food {
   readonly patches: Patch[] = [];
+  private readonly centres: Patch[] = [];      // The patch centres as drawn (before any mirroring)
   readonly x: Float64Array;
   readonly y: Float64Array;
   readonly patchOf: Int32Array;
@@ -47,9 +51,10 @@ export class Food {
           y: patchMargin + random.real() * (height - 2 * patchMargin),
         };
         best = candidate;
-        if (this.patches.every((q) => Math.hypot(q.x - candidate.x, q.y - candidate.y) >= patchSeparation)) break;
+        if (this.centres.every((q) => Math.hypot(q.x - candidate.x, q.y - candidate.y) >= patchSeparation)) break;
       }
-      this.patches.push(best);
+      this.centres.push(best);
+      this.patches.push(settings.mirror ? { x: best.x, y: height - best.y } : best);
     }
     const count = patches * pelletsPerPatch;
     this.x = new Float64Array(count);
@@ -77,9 +82,10 @@ export class Food {
   /** Puts pellet i at a fresh spot in its patch and files it. */
   private place(i: number): void {
     const { width, height, patchSpread, foodCell } = this.settings;
-    const patch = this.patches[this.patchOf[i]];
+    const patch = this.centres[this.patchOf[i]];
     const x = Math.min(width - 1, Math.max(1, patch.x + this.random.normal() * patchSpread));
-    const y = Math.min(height - 1, Math.max(1, patch.y + this.random.normal() * patchSpread));
+    const drawn = Math.min(height - 1, Math.max(1, patch.y + this.random.normal() * patchSpread));
+    const y = this.settings.mirror ? height - drawn : drawn;
     this.x[i] = x;
     this.y[i] = y;
     this.regrowAt[i] = -1;

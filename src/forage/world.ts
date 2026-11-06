@@ -17,6 +17,13 @@
 // one stream seeded by the world's seed; controllers that need randomness get
 // their own stream (see controllerRandom), so swapping a controller does not
 // move the food.
+//
+// Mirror worlds (settings.mirror, for studies of handedness): the same seed's
+// world reflected top to bottom. Every patch centre and pellet spot is drawn
+// as usual and then put at height - y, and a randomly placed creature at
+// height - y with its heading negated, so what was on a creature's left is
+// on its right. Top-to-bottom keeps the reflection exact in floating point
+// (cos and sin of a negated heading are exactly the same and negated).
 
 import { Random } from '../biots/random';
 import type { Controller } from './controller';
@@ -65,6 +72,7 @@ export class ForageWorld {
       y: margin + this.random.real() * Math.max(0, height - 2 * margin),
       heading: (this.random.real() * 2 - 1) * Math.PI,
     };
+    if (!placement && this.settings.mirror) { spot.y = height - spot.y; spot.heading = -spot.heading; }
     creature.x = spot.x;
     creature.y = spot.y;
     creature.heading = spot.heading;

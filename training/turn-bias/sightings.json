@@ -1,0 +1,91 @@
+{
+ "options": {
+  "part": "sightings",
+  "workers": 2,
+  "seeds": 40,
+  "brains": 40,
+  "worldSeeds": 20000,
+  "brainsFiles": "",
+  "mirror": 0
+ },
+ "report": {
+  "training/forage-d8-gain10-cont3/mean-brain.json": {
+   "left": {
+    "count": 1183,
+    "biteShare": 0.5612848689771767,
+    "biteShareSe": 0.014427484010482876,
+    "medianTicksToBite": 152,
+    "meanSpin": -0.009776592381041262,
+    "meanBearing": -50.08434383194545
+   },
+   "ahead": {
+    "count": 140,
+    "biteShare": 0.9357142857142857,
+    "biteShareSe": 0.020728355531302284,
+    "medianTicksToBite": 140,
+    "meanSpin": 0.002990775104849026,
+    "meanBearing": 0.2053260647693487
+   },
+   "right": {
+    "count": 617,
+    "biteShare": 0.6353322528363047,
+    "biteShareSe": 0.019377892688008123,
+    "medianTicksToBite": 157,
+    "meanSpin": 0.004786983053584737,
+    "meanBearing": 36.5033428129971
+   }
+  },
+  "training/forage-d8-ln/mean-brain.json": {
+   "left": {
+    "count": 3666,
+    "biteShare": 0.9749045280960175,
+    "biteShareSe": 0.0025833455217088687,
+    "medianTicksToBite": 85,
+    "meanSpin": -0.04599028931261284,
+    "meanBearing": -68.54917113897564
+   },
+   "ahead": {
+    "count": 35,
+    "biteShare": 0.9714285714285714,
+    "biteShareSe": 0.02816030744597607,
+    "medianTicksToBite": 96,
+    "meanSpin": -0.00809455027513846,
+    "meanBearing": -0.026111524751194548
+   },
+   "right": {
+    "count": 228,
+    "biteShare": 0.8245614035087719,
+    "biteShareSe": 0.0251887519585607,
+    "medianTicksToBite": 85,
+    "meanSpin": -0.0096060306633535,
+    "meanBearing": 43.80477934728939
+   }
+  },
+  "scripted forager": {
+   "left": {
+    "count": 1179,
+    "biteShare": 0.9211195928753181,
+    "biteShareSe": 0.007850289617004272,
+    "medianTicksToBite": 123,
+    "meanSpin": -0.02854901345530059,
+    "meanBearing": -57.73350172728923
+   },
+   "ahead": {
+    "count": 86,
+    "biteShare": 0.9418604651162791,
+    "biteShareSe": 0.025233636043800634,
+    "medianTicksToBite": 147,
+    "meanSpin": -0.0000957856417981451,
+    "meanBearing": 0.41027708955774483
+   },
+   "right": {
+    "count": 1236,
+    "biteShare": 0.9142394822006472,
+    "biteShareSe": 0.00796460878077871,
+    "medianTicksToBite": 120,
+    "meanSpin": 0.028743710162451173,
+    "meanBearing": 58.32651617727823
+   }
+  }
+ }
+}

@@ -16,7 +16,12 @@
 // seed, so samples differ only by their brain; each iteration has a new seed
 // (TRAINING_SEED + iteration). With --seeds-per-sample K > 1 every sample runs
 // the same K world seeds (TRAINING_SEED + K * (iteration - 1) + 1 .. + K) and
-// its fitness is the mean eaten over them. Samples are scored in parallel on worker
+// its fitness is the mean eaten over them. With --mirror 1 (an experiment on
+// handedness, training/turn-bias-study.md) every one of those seeds is also
+// run as its mirror world (settings.mirror, world.ts: left and right swapped)
+// and the fitness is the mean over both; with --mirror 2 the samples are
+// scored on the mirror worlds only. Held-out and final scoring stay on the
+// plain worlds. Samples are scored in parallel on worker
 // threads (forage-worker.cjs). The starting mean is a random brain (seed
 // --seed), or a saved mean-brain.json given by --start; sigma0 is --sigma.
 // --sense-gain multiplies what the rays saw in the brain's input (brain.ts);
@@ -67,6 +72,7 @@ const DEFAULTS = {
   senseGain: 1,             // Multiplies what rays saw in the brain's input rows (brain.ts)
   layerNorm: 0,             // 1: pre-LN brain with a final norm (brain.ts)
   seedsPerSample: 1,        // World seeds each sample is scored on per iteration (all samples share them)
+  mirror: 0,                // 1: also score each sample on the mirror world of each of its seeds; 2: only on those
   minutes: 120,             // Wall-time budget for training
   iterations: Infinity,
   evalEvery: 10,
@@ -173,7 +179,7 @@ async function train(options) {
     const shape = brainShape(options.width, layerNorm);
     log(`forage brain, width ${options.width}${layerNorm ? ', layer norm' : ''}: ${shape.genes} weights; lambda ${options.lambda}, sigma0 ${options.sigma}, ${options.ticks} ticks`
       + (options.warmIterations > 0 ? ` (${options.warmTicks} for the first ${options.warmIterations} iterations)` : '')
-      + `, sense gain ${options.senseGain}, ${options.seedsPerSample} seed(s) per sample, ${options.workers} workers`);
+      + `, sense gain ${options.senseGain}, ${options.seedsPerSample} seed(s) per sample${['', ' (each also mirrored)', ' (mirror worlds)'][options.mirror]}, ${options.workers} workers`);
     const heldoutSeeds = seedsFrom(HELDOUT_SEED, options.heldout);
     const baselines = {};
     for (const kind of BASELINES) baselines[kind] = await score(pool, kind, heldoutSeeds, options.ticks);
@@ -187,7 +193,7 @@ async function train(options) {
     if (start.length !== shape.genes) throw new Error(`starting brain has ${start.length} weights, not ${shape.genes}`);
     const es = new CMAES({ mean: start, sigma: options.sigma, lambda: options.lambda, seed: options.seed });
     const curve = [];
-    const header = 'iteration,evaluations,seconds,sigma,train_ticks,train_mean,train_median,train_best,train_survivors,heldout_mean,heldout_stderr,heldout_median,heldout_survivors,heldout_ticks,heldout_wall_percent,heldout_touches_per_10k';
+    const header = 'iteration,evaluations,seconds,sigma,train_ticks,train_mean,train_median,train_best,train_survivors,heldout_mean,heldout_stderr,heldout_median,heldout_survivors,heldout_ticks,heldout_wall_percent,heldout_touches_per_10k,heldout_right_percent,heldout_left_percent';
     let last = { ticks: NaN, mean: NaN, median: NaN, best: NaN, survivors: NaN };
     const checkpoint = async () => {
       const heldout = await score(pool, 'brain', heldoutSeeds, options.ticks, es.mean);
@@ -198,11 +204,11 @@ async function train(options) {
       save('curve.csv', [header, ...curve.map((r) => [
         r.iteration, r.evaluations, r.seconds, r.sigma.toFixed(5), r.train.ticks, r.train.mean, r.train.median, r.train.best, r.train.survivors,
         r.heldout.mean.toFixed(1), r.heldout.stderr.toFixed(1), r.heldout.median, r.heldout.survivors, r.heldout.ticks.toFixed(0),
-        r.heldout.wallPercent.toFixed(2), r.heldout.touchesPer10k.toFixed(2),
+        r.heldout.wallPercent.toFixed(2), r.heldout.touchesPer10k.toFixed(2), r.heldout.rightPercent.toFixed(2), r.heldout.leftPercent.toFixed(2),
       ].join(','))].join('\n') + '\n');
       save('mean-brain.json', { width: options.width, genes: shape.genes, iteration: es.iteration, thinkEvery: options.thinkEvery, senseGain: options.senseGain, layerNorm, weights: Array.from(es.mean) });
       log(`  held-out @${es.iteration}: eaten ${heldout.mean.toFixed(0)} +- ${heldout.stderr.toFixed(0)}, ${heldout.survivors}/${heldoutSeeds.length} live, `
-        + `ticks ${heldout.ticks.toFixed(0)}, wall ${heldout.wallPercent.toFixed(1)}%  (script ${baselines.scripted.mean.toFixed(0)}, random ${baselines.random.mean.toFixed(0)})`);
+        + `ticks ${heldout.ticks.toFixed(0)}, wall ${heldout.wallPercent.toFixed(1)}%, turning right ${heldout.rightPercent.toFixed(0)}% left ${heldout.leftPercent.toFixed(0)}%  (script ${baselines.scripted.mean.toFixed(0)}, random ${baselines.random.mean.toFixed(0)})`);
     };
     await checkpoint();
 
@@ -217,11 +223,14 @@ async function train(options) {
       const seed = TRAINING_SEED + k * es.iteration + 1;
       const ticks = es.iteration < options.warmIterations ? options.warmTicks : options.ticks;
       const xs = es.ask();
-      const results = await pool.run(xs.flatMap((weights) => Array.from({ length: k }, (_, j) => ({ seed: seed + j, ticks, kind: 'brain', weights }))));
-      const eaten = xs.map((_, i) => mean(results.slice(i * k, (i + 1) * k).map((r) => r.energyEaten)));
+      const worlds = [[false], [false, true], [true]][options.mirror];
+      const per = k * worlds.length;
+      const results = await pool.run(xs.flatMap((weights) => worlds.flatMap((mirror) => Array.from({ length: k }, (_, j) => (
+        { seed: seed + j, ticks, kind: 'brain', weights, settings: mirror ? { mirror } : {} })))));
+      const eaten = xs.map((_, i) => mean(results.slice(i * per, (i + 1) * per).map((r) => r.energyEaten)));
       es.tell(xs, eaten.map((e) => -e));
       const sorted = [...eaten].sort((a, b) => a - b);
-      last = { ticks, mean: mean(eaten), median: sorted[Math.floor(sorted.length / 2)], best: sorted[sorted.length - 1], survivors: results.filter((r) => r.survived).length / k };
+      last = { ticks, mean: mean(eaten), median: sorted[Math.floor(sorted.length / 2)], best: sorted[sorted.length - 1], survivors: results.filter((r) => r.survived).length / per };
       log(`iter ${es.iteration} seed ${seed}${k > 1 ? `..${seed + k - 1}` : ''}: eaten mean ${last.mean.toFixed(0)} median ${last.median} best ${last.best}, ${last.survivors}/${xs.length} live  sigma ${es.sigma.toFixed(4)}  ${((Date.now() - iterationStart) / 1000).toFixed(1)} s`);
       if (es.iteration % options.evalEvery === 0) await checkpoint();
     }

@@ -1,0 +1,2417 @@
+{
+ "options": {
+  "part": "init",
+  "workers": 2,
+  "seeds": 40,
+  "brains": 200,
+  "worldSeeds": 20000,
+  "brainsFiles": "",
+  "mirror": 1
+ },
+ "report": {
+  "g10": [
+   {
+    "seed": 1,
+    "eaten": 27,
+    "rightPercent": 0.9550506052788251,
+    "leftPercent": 1.0592379440365152
+   },
+   {
+    "seed": 2,
+    "eaten": 36,
+    "rightPercent": 6.8946366232941925,
+    "leftPercent": 3.8188934729715434
+   },
+   {
+    "seed": 3,
+    "eaten": 33,
+    "rightPercent": 7.486883773691923,
+    "leftPercent": 2.5712530131871247
+   },
+   {
+    "seed": 4,
+    "eaten": 37.5,
+    "rightPercent": 1.2567993840192742,
+    "leftPercent": 3.1022577680633865
+   },
+   {
+    "seed": 5,
+    "eaten": 34.5,
+    "rightPercent": 0.33234391252505263,
+    "leftPercent": 3.3132912195245705
+   },
+   {
+    "seed": 6,
+    "eaten": 31.5,
+    "rightPercent": 0.08584078792807445,
+    "leftPercent": 0.9555435077256709
+   },
+   {
+    "seed": 7,
+    "eaten": 16.5,
+    "rightPercent": 13.386746333514393,
+    "leftPercent": 2.286800651819663
+   },
+   {
+    "seed": 8,
+    "eaten": 34.5,
+    "rightPercent": 0.9323541943407103,
+    "leftPercent": 2.5589613774781323
+   },
+   {
+    "seed": 9,
+    "eaten": 24,
+    "rightPercent": 3.031557640997332,
+    "leftPercent": 0.8625448523323213
+   },
+   {
+    "seed": 10,
+    "eaten": 30,
+    "rightPercent": 1.8012319876801233,
+    "leftPercent": 2.708722912770872
+   },
+   {
+    "seed": 11,
+    "eaten": 24,
+    "rightPercent": 0.6824230568003458,
+    "leftPercent": 0.7688633106617229
+   },
+   {
+    "seed": 12,
+    "eaten": 25.5,
+    "rightPercent": 1.184887100380058,
+    "leftPercent": 3.256576496013116
+   },
+   {
+    "seed": 13,
+    "eaten": 24,
+    "rightPercent": 0.542562679615499,
+    "leftPercent": 1.1173322762857991
+   },
+   {
+    "seed": 14,
+    "eaten": 3,
+    "rightPercent": 0,
+    "leftPercent": 0
+   },
+   {
+    "seed": 15,
+    "eaten": 37.5,
+    "rightPercent": 0.9745793225953575,
+    "leftPercent": 2.6092801075397873
+   },
+   {
+    "seed": 16,
+    "eaten": 33,
+    "rightPercent": 0.698117199069177,
+    "leftPercent": 2.8488823073126013
+   },
+   {
+    "seed": 17,
+    "eaten": 24,
+    "rightPercent": 0.055252434560397815,
+    "leftPercent": 1.3237562446761977
+   },
+   {
+    "seed": 18,
+    "eaten": 19.5,
+    "rightPercent": 0.3534002503251773,
+    "leftPercent": 2.390360026505019
+   },
+   {
+    "seed": 19,
+    "eaten": 30,
+    "rightPercent": 0.8720561766420767,
+    "leftPercent": 1.5970796258270592
+   },
+   {
+    "seed": 20,
+    "eaten": 37.5,
+    "rightPercent": 0.767208413001912,
+    "leftPercent": 4.553059273422562
+   },
+   {
+    "seed": 21,
+    "eaten": 40.5,
+    "rightPercent": 1.5652984616894428,
+    "leftPercent": 1.2488039451409505
+   },
+   {
+    "seed": 22,
+    "eaten": 22.5,
+    "rightPercent": 1.1457016434892542,
+    "leftPercent": 2.130741677201854
+   },
+   {
+    "seed": 23,
+    "eaten": 24,
+    "rightPercent": 0.3803022915650902,
+    "leftPercent": 1.182350073135056
+   },
+   {
+    "seed": 24,
+    "eaten": 43.5,
+    "rightPercent": 1.2387626530756708,
+    "leftPercent": 3.4142658266676107
+   },
+   {
+    "seed": 25,
+    "eaten": 19.5,
+    "rightPercent": 0.23731625270724852,
+    "leftPercent": 1.1796691396709829
+   },
+   {
+    "seed": 26,
+    "eaten": 28.5,
+    "rightPercent": 4.765708200212993,
+    "leftPercent": 3.836824044491776
+   },
+   {
+    "seed": 27,
+    "eaten": 33,
+    "rightPercent": 1.3750420799129917,
+    "leftPercent": 2.1700287438174897
+   },
+   {
+    "seed": 28,
+    "eaten": 37.5,
+    "rightPercent": 0.8216077929745154,
+    "leftPercent": 3.894027354127718
+   },
+   {
+    "seed": 29,
+    "eaten": 13.5,
+    "rightPercent": 1.4944875459371172,
+    "leftPercent": 1.938206070504968
+   },
+   {
+    "seed": 30,
+    "eaten": 15,
+    "rightPercent": 0.4767225325884544,
+    "leftPercent": 2.383612662942272
+   },
+   {
+    "seed": 31,
+    "eaten": 27,
+    "rightPercent": 0.7494297816878462,
+    "leftPercent": 1.4267094912256202
+   },
+   {
+    "seed": 32,
+    "eaten": 37.5,
+    "rightPercent": 0.44739393035567815,
+    "leftPercent": 1.8194019834464246
+   },
+   {
+    "seed": 33,
+    "eaten": 25.5,
+    "rightPercent": 0.780645784996133,
+    "leftPercent": 2.4313611755607116
+   },
+   {
+    "seed": 34,
+    "eaten": 43.5,
+    "rightPercent": 0.16842824712573534,
+    "leftPercent": 1.603729831327654
+   },
+   {
+    "seed": 35,
+    "eaten": 13.5,
+    "rightPercent": 26.90223792697291,
+    "leftPercent": 3.970684465384112
+   },
+   {
+    "seed": 36,
+    "eaten": 42,
+    "rightPercent": 1.0738010738010737,
+    "leftPercent": 1.092001092001092
+   },
+   {
+    "seed": 37,
+    "eaten": 27,
+    "rightPercent": 2.0498209873430486,
+    "leftPercent": 1.7195300287428774
+   },
+   {
+    "seed": 38,
+    "eaten": 27,
+    "rightPercent": 15.728947693829603,
+    "leftPercent": 3.892667243724496
+   },
+   {
+    "seed": 39,
+    "eaten": 33,
+    "rightPercent": 5.28934532709135,
+    "leftPercent": 0.911787053604255
+   },
+   {
+    "seed": 40,
+    "eaten": 33,
+    "rightPercent": 1.1016847891026407,
+    "leftPercent": 2.774525032859362
+   },
+   {
+    "seed": 41,
+    "eaten": 10.5,
+    "rightPercent": 0.5120024699616641,
+    "leftPercent": 1.1860961741322973
+   },
+   {
+    "seed": 42,
+    "eaten": 12,
+    "rightPercent": 1.1147944180078062,
+    "leftPercent": 2.9941720579586164
+   },
+   {
+    "seed": 43,
+    "eaten": 34.5,
+    "rightPercent": 0.7642357642357642,
+    "leftPercent": 2.0454545454545454
+   },
+   {
+    "seed": 44,
+    "eaten": 39,
+    "rightPercent": 0.5352300299728817,
+    "leftPercent": 5.878015129168848
+   },
+   {
+    "seed": 45,
+    "eaten": 37.5,
+    "rightPercent": 0.9008782304537105,
+    "leftPercent": 3.6211278592818137
+   },
+   {
+    "seed": 46,
+    "eaten": 28.5,
+    "rightPercent": 0.7530707740300253,
+    "leftPercent": 2.3591343341782025
+   },
+   {
+    "seed": 47,
+    "eaten": 37.5,
+    "rightPercent": 0.9038639575110852,
+    "leftPercent": 1.639623836671052
+   },
+   {
+    "seed": 48,
+    "eaten": 31.5,
+    "rightPercent": 6.724276067299988,
+    "leftPercent": 12.527183243676319
+   },
+   {
+    "seed": 49,
+    "eaten": 25.5,
+    "rightPercent": 1.0972605807270284,
+    "leftPercent": 2.306486526834366
+   },
+   {
+    "seed": 50,
+    "eaten": 31.5,
+    "rightPercent": 0.7703639305464995,
+    "leftPercent": 1.7918809920548673
+   },
+   {
+    "seed": 51,
+    "eaten": 33,
+    "rightPercent": 1.3989611916895335,
+    "leftPercent": 1.9771658173265385
+   },
+   {
+    "seed": 52,
+    "eaten": 40.5,
+    "rightPercent": 0.045737285034760336,
+    "leftPercent": 0.0022868642517380167
+   },
+   {
+    "seed": 53,
+    "eaten": 30,
+    "rightPercent": 0.7245831766328193,
+    "leftPercent": 2.1511846558856713
+   },
+   {
+    "seed": 54,
+    "eaten": 21,
+    "rightPercent": 0.5831662804925672,
+    "leftPercent": 1.707844107156804
+   },
+   {
+    "seed": 55,
+    "eaten": 15,
+    "rightPercent": 0.14461315979754158,
+    "leftPercent": 0.8770088400625102
+   },
+   {
+    "seed": 56,
+    "eaten": 22.5,
+    "rightPercent": 0.4221066064592127,
+    "leftPercent": 1.0405418670855011
+   },
+   {
+    "seed": 57,
+    "eaten": 30,
+    "rightPercent": 0.8587962962962963,
+    "leftPercent": 0.9537037037037037
+   },
+   {
+    "seed": 58,
+    "eaten": 36,
+    "rightPercent": 1.4162058187064197,
+    "leftPercent": 0.9786006251502765
+   },
+   {
+    "seed": 59,
+    "eaten": 12,
+    "rightPercent": 0.5098821213115582,
+    "leftPercent": 2.1884544513718858
+   },
+   {
+    "seed": 60,
+    "eaten": 30,
+    "rightPercent": 0.915272642655842,
+    "leftPercent": 2.332135377614603
+   },
+   {
+    "seed": 61,
+    "eaten": 34.5,
+    "rightPercent": 0.7202362374858954,
+    "leftPercent": 0.7682519866516218
+   },
+   {
+    "seed": 62,
+    "eaten": 30,
+    "rightPercent": 2.4679416316604024,
+    "leftPercent": 5.977780234357727
+   },
+   {
+    "seed": 63,
+    "eaten": 19.5,
+    "rightPercent": 1.8600454095592944,
+    "leftPercent": 4.418699423647901
+   },
+   {
+    "seed": 64,
+    "eaten": 34.5,
+    "rightPercent": 2.395252225519288,
+    "leftPercent": 3.9335311572700298
+   },
+   {
+    "seed": 65,
+    "eaten": 16.5,
+    "rightPercent": 1.3378532243039023,
+    "leftPercent": 2.6161888003312286
+   },
+   {
+    "seed": 66,
+    "eaten": 16.5,
+    "rightPercent": 1.5749296906388108,
+    "leftPercent": 3.243605196196598
+   },
+   {
+    "seed": 67,
+    "eaten": 39,
+    "rightPercent": 1.0224948875255624,
+    "leftPercent": 9.462287982677733
+   },
+   {
+    "seed": 68,
+    "eaten": 39,
+    "rightPercent": 0.5530639276834057,
+    "leftPercent": 3.4554876490135475
+   },
+   {
+    "seed": 69,
+    "eaten": 27,
+    "rightPercent": 0.3156404483951076,
+    "leftPercent": 1.7986863787221203
+   },
+   {
+    "seed": 70,
+    "eaten": 31.5,
+    "rightPercent": 2.2006028377484257,
+    "leftPercent": 1.1468620579802484
+   },
+   {
+    "seed": 71,
+    "eaten": 25.5,
+    "rightPercent": 0.19606470135144596,
+    "leftPercent": 2.3761174520925237
+   },
+   {
+    "seed": 72,
+    "eaten": 37.5,
+    "rightPercent": 2.3281443725030995,
+    "leftPercent": 3.0252100840336134
+   },
+   {
+    "seed": 73,
+    "eaten": 31.5,
+    "rightPercent": 1.6549270028516416,
+    "leftPercent": 1.3648882497745498
+   },
+   {
+    "seed": 74,
+    "eaten": 34.5,
+    "rightPercent": 4.134766944381896,
+    "leftPercent": 4.7680702544471965
+   },
+   {
+    "seed": 75,
+    "eaten": 22.5,
+    "rightPercent": 3.4091214130405607,
+    "leftPercent": 2.896411027299815
+   },
+   {
+    "seed": 76,
+    "eaten": 31.5,
+    "rightPercent": 1.4437411727781555,
+    "leftPercent": 14.748653031333369
+   },
+   {
+    "seed": 77,
+    "eaten": 21,
+    "rightPercent": 0.639995854277867,
+    "leftPercent": 3.5808674923563246
+   },
+   {
+    "seed": 78,
+    "eaten": 28.5,
+    "rightPercent": 2.11830201809325,
+    "leftPercent": 3.9220598469032706
+   },
+   {
+    "seed": 79,
+    "eaten": 30,
+    "rightPercent": 2.341962518316666,
+    "leftPercent": 3.9204092650196665
+   },
+   {
+    "seed": 80,
+    "eaten": 39,
+    "rightPercent": 1.6293794850147743,
+    "leftPercent": 10.271563247502462
+   },
+   {
+    "seed": 81,
+    "eaten": 27,
+    "rightPercent": 0.715379462149488,
+    "leftPercent": 0.9043927648578811
+   },
+   {
+    "seed": 82,
+    "eaten": 27,
+    "rightPercent": 2.418447694038245,
+    "leftPercent": 2.980877390326209
+   },
+   {
+    "seed": 83,
+    "eaten": 49.5,
+    "rightPercent": 1.2384581562362598,
+    "leftPercent": 2.3596658361424594
+   },
+   {
+    "seed": 84,
+    "eaten": 39,
+    "rightPercent": 0.2498727499884318,
+    "leftPercent": 2.2997547545231596
+   },
+   {
+    "seed": 85,
+    "eaten": 21,
+    "rightPercent": 0.5911011568034358,
+    "leftPercent": 1.9649495485926713
+   },
+   {
+    "seed": 86,
+    "eaten": 33,
+    "rightPercent": 0.7297464440321583,
+    "leftPercent": 1.155225726654298
+   },
+   {
+    "seed": 87,
+    "eaten": 39,
+    "rightPercent": 2.2515363424454335,
+    "leftPercent": 4.341491841491841
+   },
+   {
+    "seed": 88,
+    "eaten": 30,
+    "rightPercent": 1.432267356573227,
+    "leftPercent": 3.027231749926653
+   },
+   {
+    "seed": 89,
+    "eaten": 33,
+    "rightPercent": 0.9186066188024271,
+    "leftPercent": 1.008049894843716
+   },
+   {
+    "seed": 90,
+    "eaten": 34.5,
+    "rightPercent": 0.6523442902586326,
+    "leftPercent": 0.9543128486469042
+   },
+   {
+    "seed": 91,
+    "eaten": 16.5,
+    "rightPercent": 0.19760089269109168,
+    "leftPercent": 0.8392226148409894
+   },
+   {
+    "seed": 92,
+    "eaten": 27,
+    "rightPercent": 0.9251366394223537,
+    "leftPercent": 0.5992077420648849
+   },
+   {
+    "seed": 93,
+    "eaten": 31.5,
+    "rightPercent": 0.4506492601454157,
+    "leftPercent": 0.383284164556668
+   },
+   {
+    "seed": 94,
+    "eaten": 13.5,
+    "rightPercent": 0.02098440159481452,
+    "leftPercent": 0.9722772738930728
+   },
+   {
+    "seed": 95,
+    "eaten": 36,
+    "rightPercent": 1.2202501008471158,
+    "leftPercent": 2.627067365873336
+   },
+   {
+    "seed": 96,
+    "eaten": 31.5,
+    "rightPercent": 0.7418467956010618,
+    "leftPercent": 2.2255403868031856
+   },
+   {
+    "seed": 97,
+    "eaten": 34.5,
+    "rightPercent": 1.382511479337193,
+    "leftPercent": 2.141145937312837
+   },
+   {
+    "seed": 98,
+    "eaten": 34.5,
+    "rightPercent": 1.404382470119522,
+    "leftPercent": 2.5697211155378485
+   },
+   {
+    "seed": 99,
+    "eaten": 30,
+    "rightPercent": 2.431514960132628,
+    "leftPercent": 4.181468908712929
+   },
+   {
+    "seed": 100,
+    "eaten": 16.5,
+    "rightPercent": 3.8279095421952567,
+    "leftPercent": 3.5907335907335907
+   },
+   {
+    "seed": 101,
+    "eaten": 33,
+    "rightPercent": 1.6275681920932334,
+    "leftPercent": 1.72050032651831
+   },
+   {
+    "seed": 102,
+    "eaten": 33,
+    "rightPercent": 0.41629636559240374,
+    "leftPercent": 1.0688058375040927
+   },
+   {
+    "seed": 103,
+    "eaten": 24,
+    "rightPercent": 0.9096567242782592,
+    "leftPercent": 0.9814717288265429
+   },
+   {
+    "seed": 104,
+    "eaten": 42,
+    "rightPercent": 3.1731268977213665,
+    "leftPercent": 10.192302431818803
+   },
+   {
+    "seed": 105,
+    "eaten": 25.5,
+    "rightPercent": 0.11018664268045873,
+    "leftPercent": 0.04947155385653249
+   },
+   {
+    "seed": 106,
+    "eaten": 34.5,
+    "rightPercent": 0.2421252715423606,
+    "leftPercent": 1.1812092686459088
+   },
+   {
+    "seed": 107,
+    "eaten": 37.5,
+    "rightPercent": 0.3316554546737545,
+    "leftPercent": 1.4959777955497013
+   },
+   {
+    "seed": 108,
+    "eaten": 31.5,
+    "rightPercent": 0.7502571951923318,
+    "leftPercent": 2.1278197375354426
+   },
+   {
+    "seed": 109,
+    "eaten": 37.5,
+    "rightPercent": 1.0690186762364478,
+    "leftPercent": 3.717556673153226
+   },
+   {
+    "seed": 110,
+    "eaten": 39,
+    "rightPercent": 3.984535041403387,
+    "leftPercent": 5.848408782711561
+   },
+   {
+    "seed": 111,
+    "eaten": 18,
+    "rightPercent": 0.42625957225347577,
+    "leftPercent": 1.6257341825481402
+   },
+   {
+    "seed": 112,
+    "eaten": 24,
+    "rightPercent": 0.2604105016453209,
+    "leftPercent": 1.5671977462654767
+   },
+   {
+    "seed": 113,
+    "eaten": 19.5,
+    "rightPercent": 1.5682200455130109,
+    "leftPercent": 1.9219352923716235
+   },
+   {
+    "seed": 114,
+    "eaten": 21,
+    "rightPercent": 0.7619270894385184,
+    "leftPercent": 1.6457625131871996
+   },
+   {
+    "seed": 115,
+    "eaten": 28.5,
+    "rightPercent": 1.443074508215398,
+    "leftPercent": 2.197523987949062
+   },
+   {
+    "seed": 116,
+    "eaten": 18,
+    "rightPercent": 1.3996970804825821,
+    "leftPercent": 1.8436308560087742
+   },
+   {
+    "seed": 117,
+    "eaten": 24,
+    "rightPercent": 0.8592104944695887,
+    "leftPercent": 2.4203112520270107
+   },
+   {
+    "seed": 118,
+    "eaten": 43.5,
+    "rightPercent": 1.0390699624909723,
+    "leftPercent": 1.5329776576660532
+   },
+   {
+    "seed": 119,
+    "eaten": 25.5,
+    "rightPercent": 0.14213294167811627,
+    "leftPercent": 1.0967925332827972
+   },
+   {
+    "seed": 120,
+    "eaten": 21,
+    "rightPercent": 0.755319402416069,
+    "leftPercent": 4.486644904572422
+   },
+   {
+    "seed": 121,
+    "eaten": 7.5,
+    "rightPercent": 0.13119786122731886,
+    "leftPercent": 1.2203876525484565
+   },
+   {
+    "seed": 122,
+    "eaten": 34.5,
+    "rightPercent": 1.0908199534256648,
+    "leftPercent": 3.6254442946439513
+   },
+   {
+    "seed": 123,
+    "eaten": 24,
+    "rightPercent": 0.6486267355832573,
+    "leftPercent": 2.125772777946691
+   },
+   {
+    "seed": 124,
+    "eaten": 27,
+    "rightPercent": 3.4443436568614745,
+    "leftPercent": 1.3165737981080732
+   },
+   {
+    "seed": 125,
+    "eaten": 39,
+    "rightPercent": 1.2088272501522748,
+    "leftPercent": 1.7499882865576535
+   },
+   {
+    "seed": 126,
+    "eaten": 15,
+    "rightPercent": 0.43747308293854975,
+    "leftPercent": 0.863612666319106
+   },
+   {
+    "seed": 127,
+    "eaten": 43.5,
+    "rightPercent": 0.4642258913615698,
+    "leftPercent": 1.3089255802823643
+   },
+   {
+    "seed": 128,
+    "eaten": 22.5,
+    "rightPercent": 1.2795675779101194,
+    "leftPercent": 2.3749730932051376
+   },
+   {
+    "seed": 129,
+    "eaten": 30,
+    "rightPercent": 2.407768086487707,
+    "leftPercent": 3.810652891862139
+   },
+   {
+    "seed": 130,
+    "eaten": 31.5,
+    "rightPercent": 3.078289955053831,
+    "leftPercent": 4.02947632486673
+   },
+   {
+    "seed": 131,
+    "eaten": 24,
+    "rightPercent": 2.4959125281013694,
+    "leftPercent": 2.5929899856938485
+   },
+   {
+    "seed": 132,
+    "eaten": 27,
+    "rightPercent": 0.5204018227009114,
+    "leftPercent": 1.8278790389395194
+   },
+   {
+    "seed": 133,
+    "eaten": 27,
+    "rightPercent": 0.05099326002128415,
+    "leftPercent": 1.1440227030862007
+   },
+   {
+    "seed": 134,
+    "eaten": 28.5,
+    "rightPercent": 2.2625653181059096,
+    "leftPercent": 3.8679092819048644
+   },
+   {
+    "seed": 135,
+    "eaten": 40.5,
+    "rightPercent": 3.6490683229813663,
+    "leftPercent": 3.7577639751552794
+   },
+   {
+    "seed": 136,
+    "eaten": 31.5,
+    "rightPercent": 1.4965473948524797,
+    "leftPercent": 2.2649089767733837
+   },
+   {
+    "seed": 137,
+    "eaten": 22.5,
+    "rightPercent": 0.7859511236644972,
+    "leftPercent": 1.1273486430062631
+   },
+   {
+    "seed": 138,
+    "eaten": 24,
+    "rightPercent": 1.5271195365982095,
+    "leftPercent": 2.4960505529225907
+   },
+   {
+    "seed": 139,
+    "eaten": 49.5,
+    "rightPercent": 0.5570676366596291,
+    "leftPercent": 3.6501920484318164
+   },
+   {
+    "seed": 140,
+    "eaten": 31.5,
+    "rightPercent": 2.549924844320378,
+    "leftPercent": 3.1968005153532317
+   },
+   {
+    "seed": 141,
+    "eaten": 30,
+    "rightPercent": 0.8146902883744989,
+    "leftPercent": 1.8155954998060262
+   },
+   {
+    "seed": 142,
+    "eaten": 13.5,
+    "rightPercent": 0.045653761869978084,
+    "leftPercent": 1.5111395178962745
+   },
+   {
+    "seed": 143,
+    "eaten": 31.5,
+    "rightPercent": 1.8693313646909935,
+    "leftPercent": 4.168424383041552
+   },
+   {
+    "seed": 144,
+    "eaten": 40.5,
+    "rightPercent": 1.859575094450714,
+    "leftPercent": 2.362494480153084
+   },
+   {
+    "seed": 145,
+    "eaten": 16.5,
+    "rightPercent": 0.6876524567313277,
+    "leftPercent": 1.5146939249622489
+   },
+   {
+    "seed": 146,
+    "eaten": 18,
+    "rightPercent": 0.6162945571934894,
+    "leftPercent": 1.460595525656365
+   },
+   {
+    "seed": 147,
+    "eaten": 33,
+    "rightPercent": 0.7326747681968622,
+    "leftPercent": 1.7761046966979106
+   },
+   {
+    "seed": 148,
+    "eaten": 30,
+    "rightPercent": 1.0864223078713884,
+    "leftPercent": 2.390129077317054
+   },
+   {
+    "seed": 149,
+    "eaten": 36,
+    "rightPercent": 1.2503312534631044,
+    "leftPercent": 1.1660121901274423
+   },
+   {
+    "seed": 150,
+    "eaten": 31.5,
+    "rightPercent": 1.2067395264116576,
+    "leftPercent": 1.5432098765432098
+   },
+   {
+    "seed": 151,
+    "eaten": 42,
+    "rightPercent": 5.392277254741438,
+    "leftPercent": 4.819211352162641
+   },
+   {
+    "seed": 152,
+    "eaten": 25.5,
+    "rightPercent": 2.963465671304151,
+    "leftPercent": 3.743920370998756
+   },
+   {
+    "seed": 153,
+    "eaten": 28.5,
+    "rightPercent": 1.1883291745929787,
+    "leftPercent": 1.8356103466165972
+   },
+   {
+    "seed": 154,
+    "eaten": 18,
+    "rightPercent": 0.830289813184792,
+    "leftPercent": 2.2832969862581782
+   },
+   {
+    "seed": 155,
+    "eaten": 31.5,
+    "rightPercent": 0.8140982664495738,
+    "leftPercent": 2.11904989943492
+   },
+   {
+    "seed": 156,
+    "eaten": 37.5,
+    "rightPercent": 1.9270804028582682,
+    "leftPercent": 4.588420638046475
+   },
+   {
+    "seed": 157,
+    "eaten": 25.5,
+    "rightPercent": 2.6045865184155663,
+    "leftPercent": 3.930507296733843
+   },
+   {
+    "seed": 158,
+    "eaten": 24,
+    "rightPercent": 0.2799444896396612,
+    "leftPercent": 1.7825525195004068
+   },
+   {
+    "seed": 159,
+    "eaten": 28.5,
+    "rightPercent": 0.9351270845032595,
+    "leftPercent": 0.7886319798813389
+   },
+   {
+    "seed": 160,
+    "eaten": 25.5,
+    "rightPercent": 2.1522461360681784,
+    "leftPercent": 2.2605806731185902
+   },
+   {
+    "seed": 161,
+    "eaten": 31.5,
+    "rightPercent": 1.1587905124026796,
+    "leftPercent": 3.2254726985851376
+   },
+   {
+    "seed": 162,
+    "eaten": 22.5,
+    "rightPercent": 0.6132135984605517,
+    "leftPercent": 1.7703656189865298
+   },
+   {
+    "seed": 163,
+    "eaten": 34.5,
+    "rightPercent": 1.0021721958925751,
+    "leftPercent": 1.9920023696682465
+   },
+   {
+    "seed": 164,
+    "eaten": 33,
+    "rightPercent": 2.1311336955603726,
+    "leftPercent": 6.002083274682582
+   },
+   {
+    "seed": 165,
+    "eaten": 30,
+    "rightPercent": 0.8686074745300257,
+    "leftPercent": 13.41961000275351
+   },
+   {
+    "seed": 166,
+    "eaten": 22.5,
+    "rightPercent": 0.04878167760189273,
+    "leftPercent": 1.7610185614283276
+   },
+   {
+    "seed": 167,
+    "eaten": 18,
+    "rightPercent": 3.298855330299269,
+    "leftPercent": 2.035581299131154
+   },
+   {
+    "seed": 168,
+    "eaten": 33,
+    "rightPercent": 0.6281541930634597,
+    "leftPercent": 2.1555889616664876
+   },
+   {
+    "seed": 169,
+    "eaten": 34.5,
+    "rightPercent": 0.6309523809523809,
+    "leftPercent": 1.3833333333333333
+   },
+   {
+    "seed": 170,
+    "eaten": 22.5,
+    "rightPercent": 1.078465821553099,
+    "leftPercent": 3.6462415871557154
+   },
+   {
+    "seed": 171,
+    "eaten": 12,
+    "rightPercent": 0,
+    "leftPercent": 1.231213177828544
+   },
+   {
+    "seed": 172,
+    "eaten": 28.5,
+    "rightPercent": 0.6011324237360006,
+    "leftPercent": 2.2124666383976455
+   },
+   {
+    "seed": 173,
+    "eaten": 22.5,
+    "rightPercent": 2.8515324852727737,
+    "leftPercent": 2.6580153106235236
+   },
+   {
+    "seed": 174,
+    "eaten": 30,
+    "rightPercent": 1.607510632037874,
+    "leftPercent": 1.834862385321101
+   },
+   {
+    "seed": 175,
+    "eaten": 22.5,
+    "rightPercent": 0.8647011407215613,
+    "leftPercent": 1.856420528102787
+   },
+   {
+    "seed": 176,
+    "eaten": 36,
+    "rightPercent": 0.009574187989181167,
+    "leftPercent": 1.598889394193255
+   },
+   {
+    "seed": 177,
+    "eaten": 34.5,
+    "rightPercent": 1.9386883144627216,
+    "leftPercent": 3.434095278786584
+   },
+   {
+    "seed": 178,
+    "eaten": 33,
+    "rightPercent": 0.8008926357550211,
+    "leftPercent": 1.7009670220679396
+   },
+   {
+    "seed": 179,
+    "eaten": 31.5,
+    "rightPercent": 0.4738172980138954,
+    "leftPercent": 1.7307833942994624
+   },
+   {
+    "seed": 180,
+    "eaten": 34.5,
+    "rightPercent": 4.926379523875052,
+    "leftPercent": 2.775102059538553
+   },
+   {
+    "seed": 181,
+    "eaten": 13.5,
+    "rightPercent": 0,
+    "leftPercent": 0.015633375022333394
+   },
+   {
+    "seed": 182,
+    "eaten": 36,
+    "rightPercent": 3.7439268362389253,
+    "leftPercent": 4.0154329808516716
+   },
+   {
+    "seed": 183,
+    "eaten": 37.5,
+    "rightPercent": 0.980142566191446,
+    "leftPercent": 4.417006109979633
+   },
+   {
+    "seed": 184,
+    "eaten": 30,
+    "rightPercent": 1.3257376877034548,
+    "leftPercent": 2.092302845741888
+   },
+   {
+    "seed": 185,
+    "eaten": 24,
+    "rightPercent": 0.6979326389256068,
+    "leftPercent": 2.508856342198488
+   },
+   {
+    "seed": 186,
+    "eaten": 27,
+    "rightPercent": 0.7132633009049225,
+    "leftPercent": 2.5352386035566123
+   },
+   {
+    "seed": 187,
+    "eaten": 31.5,
+    "rightPercent": 1.1878995318870489,
+    "leftPercent": 1.7038304726430764
+   },
+   {
+    "seed": 188,
+    "eaten": 37.5,
+    "rightPercent": 1.0352131321154356,
+    "leftPercent": 3.730473921101403
+   },
+   {
+    "seed": 189,
+    "eaten": 30,
+    "rightPercent": 2.0315155260312063,
+    "leftPercent": 1.3646428755342705
+   },
+   {
+    "seed": 190,
+    "eaten": 30,
+    "rightPercent": 0.5597487462641204,
+    "leftPercent": 1.167620687908414
+   },
+   {
+    "seed": 191,
+    "eaten": 9,
+    "rightPercent": 0,
+    "leftPercent": 0.006806734128964923
+   },
+   {
+    "seed": 192,
+    "eaten": 42,
+    "rightPercent": 0.6947143412359114,
+    "leftPercent": 0.8768946754760979
+   },
+   {
+    "seed": 193,
+    "eaten": 34.5,
+    "rightPercent": 4.353683003725996,
+    "leftPercent": 4.178847807394669
+   },
+   {
+    "seed": 194,
+    "eaten": 36,
+    "rightPercent": 1.2555201807538257,
+    "leftPercent": 3.150354318578618
+   },
+   {
+    "seed": 195,
+    "eaten": 24,
+    "rightPercent": 3.3866815298457946,
+    "leftPercent": 4.310321947076465
+   },
+   {
+    "seed": 196,
+    "eaten": 40.5,
+    "rightPercent": 1.0711516091508337,
+    "leftPercent": 3.085013571151609
+   },
+   {
+    "seed": 197,
+    "eaten": 31.5,
+    "rightPercent": 1.489906639861199,
+    "leftPercent": 4.051113987496902
+   },
+   {
+    "seed": 198,
+    "eaten": 31.5,
+    "rightPercent": 0.6773278560250391,
+    "leftPercent": 2.1249021909233177
+   },
+   {
+    "seed": 199,
+    "eaten": 22.5,
+    "rightPercent": 0.6276200742603905,
+    "leftPercent": 2.6134866451071983
+   },
+   {
+    "seed": 200,
+    "eaten": 30,
+    "rightPercent": 1.0234753446776799,
+    "leftPercent": 2.029561545149671
+   }
+  ],
+  "ln": [
+   {
+    "seed": 1,
+    "eaten": 40.5,
+    "rightPercent": 0.15486618593621448,
+    "leftPercent": 12.355417896723612
+   },
+   {
+    "seed": 2,
+    "eaten": 36,
+    "rightPercent": 1.0163274663134567,
+    "leftPercent": 4.567105631829644
+   },
+   {
+    "seed": 3,
+    "eaten": 27,
+    "rightPercent": 0.7380348889220217,
+    "leftPercent": 1.533223994831271
+   },
+   {
+    "seed": 4,
+    "eaten": 36,
+    "rightPercent": 1.051047284585476,
+    "leftPercent": 3.7451398469835695
+   },
+   {
+    "seed": 5,
+    "eaten": 15,
+    "rightPercent": 1.0382255781028786,
+    "leftPercent": 0.7550731477111845
+   },
+   {
+    "seed": 6,
+    "eaten": 16.5,
+    "rightPercent": 0.009462976105985333,
+    "leftPercent": 1.2112609415661226
+   },
+   {
+    "seed": 7,
+    "eaten": 28.5,
+    "rightPercent": 0.4723792740534058,
+    "leftPercent": 1.6569988006951073
+   },
+   {
+    "seed": 8,
+    "eaten": 25.5,
+    "rightPercent": 1.012280972200812,
+    "leftPercent": 2.7670726067519653
+   },
+   {
+    "seed": 9,
+    "eaten": 34.5,
+    "rightPercent": 0.21181132848976245,
+    "leftPercent": 2.6465028355387523
+   },
+   {
+    "seed": 10,
+    "eaten": 34.5,
+    "rightPercent": 1.2304250559284116,
+    "leftPercent": 1.6827156891352981
+   },
+   {
+    "seed": 11,
+    "eaten": 33,
+    "rightPercent": 0.41843922170304765,
+    "leftPercent": 1.5156798475021502
+   },
+   {
+    "seed": 12,
+    "eaten": 31.5,
+    "rightPercent": 1.0125239874760126,
+    "leftPercent": 2.295222704777295
+   },
+   {
+    "seed": 13,
+    "eaten": 28.5,
+    "rightPercent": 0.7029798285087425,
+    "leftPercent": 0.9313363333109455
+   },
+   {
+    "seed": 14,
+    "eaten": 19.5,
+    "rightPercent": 0.18605063235066113,
+    "leftPercent": 0.6445325477862189
+   },
+   {
+    "seed": 15,
+    "eaten": 28.5,
+    "rightPercent": 0.9091128312715523,
+    "leftPercent": 2.630880898984784
+   },
+   {
+    "seed": 16,
+    "eaten": 33,
+    "rightPercent": 0.6844088329279344,
+    "leftPercent": 3.0929555968903517
+   },
+   {
+    "seed": 17,
+    "eaten": 27,
+    "rightPercent": 0.605944022314129,
+    "leftPercent": 1.8779455612195826
+   },
+   {
+    "seed": 18,
+    "eaten": 22.5,
+    "rightPercent": 0.655106974809577,
+    "leftPercent": 2.030311695739205
+   },
+   {
+    "seed": 19,
+    "eaten": 30,
+    "rightPercent": 1.647111353657629,
+    "leftPercent": 1.0815369731848288
+   },
+   {
+    "seed": 20,
+    "eaten": 36,
+    "rightPercent": 2.6222078342505664,
+    "leftPercent": 3.947007993625022
+   },
+   {
+    "seed": 21,
+    "eaten": 33,
+    "rightPercent": 0.7478069124203058,
+    "leftPercent": 1.5099947270025407
+   },
+   {
+    "seed": 22,
+    "eaten": 34.5,
+    "rightPercent": 1.3822588259980066,
+    "leftPercent": 3.4385983318470337
+   },
+   {
+    "seed": 23,
+    "eaten": 39,
+    "rightPercent": 0.685604588980049,
+    "leftPercent": 1.515186141645908
+   },
+   {
+    "seed": 24,
+    "eaten": 39,
+    "rightPercent": 1.1135857461024499,
+    "leftPercent": 2.702454480747595
+   },
+   {
+    "seed": 25,
+    "eaten": 39,
+    "rightPercent": 0.028313906847246474,
+    "leftPercent": 12.002737010995235
+   },
+   {
+    "seed": 26,
+    "eaten": 34.5,
+    "rightPercent": 1.9520341674423698,
+    "leftPercent": 3.8328861632809508
+   },
+   {
+    "seed": 27,
+    "eaten": 49.5,
+    "rightPercent": 1.0575585072738773,
+    "leftPercent": 2.846299810246679
+   },
+   {
+    "seed": 28,
+    "eaten": 37.5,
+    "rightPercent": 2.2167367289080064,
+    "leftPercent": 3.9642193762831166
+   },
+   {
+    "seed": 29,
+    "eaten": 34.5,
+    "rightPercent": 1.911447652100752,
+    "leftPercent": 4.141031708471368
+   },
+   {
+    "seed": 30,
+    "eaten": 16.5,
+    "rightPercent": 0.24650201896891727,
+    "leftPercent": 1.4015400507089868
+   },
+   {
+    "seed": 31,
+    "eaten": 34.5,
+    "rightPercent": 0.8533533533533534,
+    "leftPercent": 3.601101101101101
+   },
+   {
+    "seed": 32,
+    "eaten": 25.5,
+    "rightPercent": 1.1019138503716983,
+    "leftPercent": 1.9507565772130542
+   },
+   {
+    "seed": 33,
+    "eaten": 28.5,
+    "rightPercent": 0.7662377962905498,
+    "leftPercent": 1.3701573055164347
+   },
+   {
+    "seed": 34,
+    "eaten": 28.5,
+    "rightPercent": 0.7494145199063232,
+    "leftPercent": 1.0181190681622088
+   },
+   {
+    "seed": 35,
+    "eaten": 33,
+    "rightPercent": 1.2371236874267328,
+    "leftPercent": 2.7785398947447186
+   },
+   {
+    "seed": 36,
+    "eaten": 28.5,
+    "rightPercent": 0.5343121312084746,
+    "leftPercent": 0.9524694512846722
+   },
+   {
+    "seed": 37,
+    "eaten": 30,
+    "rightPercent": 0.6077582972763425,
+    "leftPercent": 1.9858439836930695
+   },
+   {
+    "seed": 38,
+    "eaten": 34.5,
+    "rightPercent": 0.5364236734900433,
+    "leftPercent": 2.3405278206523112
+   },
+   {
+    "seed": 39,
+    "eaten": 28.5,
+    "rightPercent": 0.7528911966013689,
+    "leftPercent": 2.371961293367949
+   },
+   {
+    "seed": 40,
+    "eaten": 34.5,
+    "rightPercent": 0.7763574527969977,
+    "leftPercent": 1.9139204878620852
+   },
+   {
+    "seed": 41,
+    "eaten": 25.5,
+    "rightPercent": 0.08310249307479224,
+    "leftPercent": 0.2669352807856963
+   },
+   {
+    "seed": 42,
+    "eaten": 21,
+    "rightPercent": 1.0220409848758583,
+    "leftPercent": 1.6517834099003768
+   },
+   {
+    "seed": 43,
+    "eaten": 33,
+    "rightPercent": 0.6214703198599225,
+    "leftPercent": 1.5832696244050408
+   },
+   {
+    "seed": 44,
+    "eaten": 24,
+    "rightPercent": 4.264751633309136,
+    "leftPercent": 5.729544747485223
+   },
+   {
+    "seed": 45,
+    "eaten": 34.5,
+    "rightPercent": 0.9645969639763118,
+    "leftPercent": 1.5568026067392484
+   },
+   {
+    "seed": 46,
+    "eaten": 33,
+    "rightPercent": 0.8067739034868618,
+    "leftPercent": 3.144669797182536
+   },
+   {
+    "seed": 47,
+    "eaten": 43.5,
+    "rightPercent": 1.0004810004810005,
+    "leftPercent": 1.1712361712361712
+   },
+   {
+    "seed": 48,
+    "eaten": 24,
+    "rightPercent": 0.9485269479598938,
+    "leftPercent": 4.582828569219269
+   },
+   {
+    "seed": 49,
+    "eaten": 28.5,
+    "rightPercent": 0.3530845164979984,
+    "leftPercent": 2.2304000795683416
+   },
+   {
+    "seed": 50,
+    "eaten": 30,
+    "rightPercent": 0.5573517347874343,
+    "leftPercent": 1.085750132702794
+   },
+   {
+    "seed": 51,
+    "eaten": 28.5,
+    "rightPercent": 0.5388721633313938,
+    "leftPercent": 1.8139499582563816
+   },
+   {
+    "seed": 52,
+    "eaten": 12,
+    "rightPercent": 0.05915199697141776,
+    "leftPercent": 1.1333522619723642
+   },
+   {
+    "seed": 53,
+    "eaten": 42,
+    "rightPercent": 1.8900257043495792,
+    "leftPercent": 6.675570787762713
+   },
+   {
+    "seed": 54,
+    "eaten": 28.5,
+    "rightPercent": 0.8512614146416964,
+    "leftPercent": 1.653510808440386
+   },
+   {
+    "seed": 55,
+    "eaten": 22.5,
+    "rightPercent": 1.3058545429509099,
+    "leftPercent": 1.9186193284832351
+   },
+   {
+    "seed": 56,
+    "eaten": 30,
+    "rightPercent": 0.7286443934211143,
+    "leftPercent": 1.0871093200880932
+   },
+   {
+    "seed": 57,
+    "eaten": 28.5,
+    "rightPercent": 0.4912886140868023,
+    "leftPercent": 1.2461955089031083
+   },
+   {
+    "seed": 58,
+    "eaten": 37.5,
+    "rightPercent": 14.79701696339478,
+    "leftPercent": 1.354970852371199
+   },
+   {
+    "seed": 59,
+    "eaten": 21,
+    "rightPercent": 0.09949258780220874,
+    "leftPercent": 1.547109740324346
+   },
+   {
+    "seed": 60,
+    "eaten": 33,
+    "rightPercent": 0.7382861041397627,
+    "leftPercent": 2.7582173923637336
+   },
+   {
+    "seed": 61,
+    "eaten": 34.5,
+    "rightPercent": 1.0803544757542567,
+    "leftPercent": 1.513491984466793
+   },
+   {
+    "seed": 62,
+    "eaten": 28.5,
+    "rightPercent": 0.6871403056161937,
+    "leftPercent": 2.0837467751538004
+   },
+   {
+    "seed": 63,
+    "eaten": 27,
+    "rightPercent": 1.9987543174225695,
+    "leftPercent": 3.819149538531227
+   },
+   {
+    "seed": 64,
+    "eaten": 30,
+    "rightPercent": 0.6496172329686783,
+    "leftPercent": 4.030524765147673
+   },
+   {
+    "seed": 65,
+    "eaten": 33,
+    "rightPercent": 1.0410756136672012,
+    "leftPercent": 4.9907487356605404
+   },
+   {
+    "seed": 66,
+    "eaten": 28.5,
+    "rightPercent": 1.583857058309613,
+    "leftPercent": 3.1282586027111576
+   },
+   {
+    "seed": 67,
+    "eaten": 30,
+    "rightPercent": 4.906361686919228,
+    "leftPercent": 5.441029306647605
+   },
+   {
+    "seed": 68,
+    "eaten": 37.5,
+    "rightPercent": 0.2472432378974435,
+    "leftPercent": 2.902635612915987
+   },
+   {
+    "seed": 69,
+    "eaten": 34.5,
+    "rightPercent": 1.4049526406778836,
+    "leftPercent": 3.6158659816406535
+   },
+   {
+    "seed": 70,
+    "eaten": 28.5,
+    "rightPercent": 0.06074240719910011,
+    "leftPercent": 1.09111361079865
+   },
+   {
+    "seed": 71,
+    "eaten": 25.5,
+    "rightPercent": 0.8638756836885958,
+    "leftPercent": 2.6120738128098964
+   },
+   {
+    "seed": 72,
+    "eaten": 28.5,
+    "rightPercent": 0.8710261049366761,
+    "leftPercent": 3.6469371930731453
+   },
+   {
+    "seed": 73,
+    "eaten": 24,
+    "rightPercent": 1.4735483870967743,
+    "leftPercent": 3.935483870967742
+   },
+   {
+    "seed": 74,
+    "eaten": 39,
+    "rightPercent": 1.7184673573425424,
+    "leftPercent": 5.574740996546621
+   },
+   {
+    "seed": 75,
+    "eaten": 30,
+    "rightPercent": 0.8383946647612243,
+    "leftPercent": 2.1031320709777304
+   },
+   {
+    "seed": 76,
+    "eaten": 19.5,
+    "rightPercent": 2.395867958781866,
+    "leftPercent": 4.311028152087755
+   },
+   {
+    "seed": 77,
+    "eaten": 27,
+    "rightPercent": 0.2579155510795608,
+    "leftPercent": 1.2036059050379504
+   },
+   {
+    "seed": 78,
+    "eaten": 31.5,
+    "rightPercent": 1.5479706815446888,
+    "leftPercent": 2.1770047040805163
+   },
+   {
+    "seed": 79,
+    "eaten": 33,
+    "rightPercent": 1.8255359309693946,
+    "leftPercent": 3.567480113253337
+   },
+   {
+    "seed": 80,
+    "eaten": 21,
+    "rightPercent": 0.9857274874217066,
+    "leftPercent": 0.9369545127836534
+   },
+   {
+    "seed": 81,
+    "eaten": 33,
+    "rightPercent": 0.7175866793618355,
+    "leftPercent": 2.70314205429507
+   },
+   {
+    "seed": 82,
+    "eaten": 31.5,
+    "rightPercent": 0.6373145220141085,
+    "leftPercent": 1.7051812211140842
+   },
+   {
+    "seed": 83,
+    "eaten": 40.5,
+    "rightPercent": 1.0336702895796914,
+    "leftPercent": 3.2048845988193864
+   },
+   {
+    "seed": 84,
+    "eaten": 22.5,
+    "rightPercent": 56.31198844487241,
+    "leftPercent": 1.5719788155994223
+   },
+   {
+    "seed": 85,
+    "eaten": 30,
+    "rightPercent": 1.8676627534685166,
+    "leftPercent": 2.833257102200539
+   },
+   {
+    "seed": 86,
+    "eaten": 30,
+    "rightPercent": 0.5950462400515707,
+    "leftPercent": 1.5917486921379516
+   },
+   {
+    "seed": 87,
+    "eaten": 27,
+    "rightPercent": 1.6859740741722558,
+    "leftPercent": 3.9127322853431594
+   },
+   {
+    "seed": 88,
+    "eaten": 34.5,
+    "rightPercent": 0.5664446709169767,
+    "leftPercent": 2.422202735050838
+   },
+   {
+    "seed": 89,
+    "eaten": 18,
+    "rightPercent": 0.25201487137260775,
+    "leftPercent": 2.1408788082940338
+   },
+   {
+    "seed": 90,
+    "eaten": 28.5,
+    "rightPercent": 0.4343028851797075,
+    "leftPercent": 1.9508416085639835
+   },
+   {
+    "seed": 91,
+    "eaten": 54,
+    "rightPercent": 5.41765543426673,
+    "leftPercent": 1.6421452301850974
+   },
+   {
+    "seed": 92,
+    "eaten": 30,
+    "rightPercent": 0.910643141718839,
+    "leftPercent": 0.7176263888545198
+   },
+   {
+    "seed": 93,
+    "eaten": 33,
+    "rightPercent": 0.38748676086900363,
+    "leftPercent": 2.3042546046343415
+   },
+   {
+    "seed": 94,
+    "eaten": 18,
+    "rightPercent": 0.0024093482712926155,
+    "leftPercent": 7.201541982893628
+   },
+   {
+    "seed": 95,
+    "eaten": 21,
+    "rightPercent": 0.27238760997951067,
+    "leftPercent": 2.4828251175123537
+   },
+   {
+    "seed": 96,
+    "eaten": 39,
+    "rightPercent": 1.3100850489208975,
+    "leftPercent": 4.216910284049182
+   },
+   {
+    "seed": 97,
+    "eaten": 34.5,
+    "rightPercent": 1.047107579881802,
+    "leftPercent": 1.0054194560925966
+   },
+   {
+    "seed": 98,
+    "eaten": 37.5,
+    "rightPercent": 0.6919875130072841,
+    "leftPercent": 2.9604578563995836
+   },
+   {
+    "seed": 99,
+    "eaten": 30,
+    "rightPercent": 1.5689603241970373,
+    "leftPercent": 3.625311464636784
+   },
+   {
+    "seed": 100,
+    "eaten": 30,
+    "rightPercent": 4.666884745393087,
+    "leftPercent": 5.656416966524915
+   },
+   {
+    "seed": 101,
+    "eaten": 30,
+    "rightPercent": 1.0420851747689834,
+    "leftPercent": 2.6014463640016072
+   },
+   {
+    "seed": 102,
+    "eaten": 30,
+    "rightPercent": 0.49934177674883107,
+    "leftPercent": 0.9374006990784874
+   },
+   {
+    "seed": 103,
+    "eaten": 24,
+    "rightPercent": 0.7059678114997844,
+    "leftPercent": 2.2495630263546182
+   },
+   {
+    "seed": 104,
+    "eaten": 27,
+    "rightPercent": 1.0879542141353058,
+    "leftPercent": 4.119647967172399
+   },
+   {
+    "seed": 105,
+    "eaten": 25.5,
+    "rightPercent": 0.7384259259259259,
+    "leftPercent": 1.4953703703703705
+   },
+   {
+    "seed": 106,
+    "eaten": 33,
+    "rightPercent": 11.069918846214707,
+    "leftPercent": 0.547053371611999
+   },
+   {
+    "seed": 107,
+    "eaten": 37.5,
+    "rightPercent": 3.596275566249935,
+    "leftPercent": 4.137678506041743
+   },
+   {
+    "seed": 108,
+    "eaten": 34.5,
+    "rightPercent": 4.279273198520478,
+    "leftPercent": 5.310618537217527
+   },
+   {
+    "seed": 109,
+    "eaten": 40.5,
+    "rightPercent": 1.0447903279546862,
+    "leftPercent": 2.9058974725117808
+   },
+   {
+    "seed": 110,
+    "eaten": 33,
+    "rightPercent": 4.071980620602146,
+    "leftPercent": 4.735263582881532
+   },
+   {
+    "seed": 111,
+    "eaten": 13.5,
+    "rightPercent": 0.6022194701439985,
+    "leftPercent": 1.7119545421432214
+   },
+   {
+    "seed": 112,
+    "eaten": 27,
+    "rightPercent": 0.1471850852446952,
+    "leftPercent": 2.05077885440942
+   },
+   {
+    "seed": 113,
+    "eaten": 24,
+    "rightPercent": 2.688460600146377,
+    "leftPercent": 2.2688460600146376
+   },
+   {
+    "seed": 114,
+    "eaten": 33,
+    "rightPercent": 1.0189579167971479,
+    "leftPercent": 2.743718835063715
+   },
+   {
+    "seed": 115,
+    "eaten": 31.5,
+    "rightPercent": 0.9220159416306439,
+    "leftPercent": 2.5211763823992404
+   },
+   {
+    "seed": 116,
+    "eaten": 13.5,
+    "rightPercent": 0.17583705765990182,
+    "leftPercent": 2.732800937797641
+   },
+   {
+    "seed": 117,
+    "eaten": 33,
+    "rightPercent": 2.535082531318888,
+    "leftPercent": 3.427603634604011
+   },
+   {
+    "seed": 118,
+    "eaten": 27,
+    "rightPercent": 1.273532668881506,
+    "leftPercent": 3.191382261149703
+   },
+   {
+    "seed": 119,
+    "eaten": 22.5,
+    "rightPercent": 0.715507480305476,
+    "leftPercent": 1.6960177310944615
+   },
+   {
+    "seed": 120,
+    "eaten": 30,
+    "rightPercent": 1.0813402226602036,
+    "leftPercent": 1.7711607095296436
+   },
+   {
+    "seed": 121,
+    "eaten": 24,
+    "rightPercent": 0.17277125086385625,
+    "leftPercent": 1.6511995261131405
+   },
+   {
+    "seed": 122,
+    "eaten": 22.5,
+    "rightPercent": 3.1749320212352714,
+    "leftPercent": 4.420561957788424
+   },
+   {
+    "seed": 123,
+    "eaten": 24,
+    "rightPercent": 1.4065981263253966,
+    "leftPercent": 3.7527179019139396
+   },
+   {
+    "seed": 124,
+    "eaten": 27,
+    "rightPercent": 0.8734451054624122,
+    "leftPercent": 1.6711736073553272
+   },
+   {
+    "seed": 125,
+    "eaten": 25.5,
+    "rightPercent": 0.4110586521974021,
+    "leftPercent": 1.0217743640335424
+   },
+   {
+    "seed": 126,
+    "eaten": 27,
+    "rightPercent": 0.7871768650859712,
+    "leftPercent": 1.0630454945420817
+   },
+   {
+    "seed": 127,
+    "eaten": 24,
+    "rightPercent": 1.25537928751496,
+    "leftPercent": 1.3546892108680706
+   },
+   {
+    "seed": 128,
+    "eaten": 25.5,
+    "rightPercent": 1.9085458002242481,
+    "leftPercent": 3.317408472675864
+   },
+   {
+    "seed": 129,
+    "eaten": 36,
+    "rightPercent": 1.5766439231250169,
+    "leftPercent": 3.4196863022263297
+   },
+   {
+    "seed": 130,
+    "eaten": 34.5,
+    "rightPercent": 0.791965423339246,
+    "leftPercent": 1.48649661478502
+   },
+   {
+    "seed": 131,
+    "eaten": 18,
+    "rightPercent": 2.754111863272503,
+    "leftPercent": 3.837739054335796
+   },
+   {
+    "seed": 132,
+    "eaten": 25.5,
+    "rightPercent": 0.5543563579277865,
+    "leftPercent": 1.1577708006279435
+   },
+   {
+    "seed": 133,
+    "eaten": 15,
+    "rightPercent": 3.8847644394639773,
+    "leftPercent": 1.2373348274735023
+   },
+   {
+    "seed": 134,
+    "eaten": 22.5,
+    "rightPercent": 4.344145192867347,
+    "leftPercent": 4.561087888248055
+   },
+   {
+    "seed": 135,
+    "eaten": 33,
+    "rightPercent": 0.7724209434940383,
+    "leftPercent": 1.7288750648004148
+   },
+   {
+    "seed": 136,
+    "eaten": 33,
+    "rightPercent": 0.6367326230339929,
+    "leftPercent": 1.8061897513952307
+   },
+   {
+    "seed": 137,
+    "eaten": 22.5,
+    "rightPercent": 1.159302384705344,
+    "leftPercent": 2.2957238012915036
+   },
+   {
+    "seed": 138,
+    "eaten": 33,
+    "rightPercent": 6.698857975013413,
+    "leftPercent": 2.09498990828032
+   },
+   {
+    "seed": 139,
+    "eaten": 39,
+    "rightPercent": 0.716596168201045,
+    "leftPercent": 2.5976611097287883
+   },
+   {
+    "seed": 140,
+    "eaten": 12,
+    "rightPercent": 1.2952676643946928,
+    "leftPercent": 1.4965920391976133
+   },
+   {
+    "seed": 141,
+    "eaten": 15,
+    "rightPercent": 0.397989107666527,
+    "leftPercent": 1.9166317553414327
+   },
+   {
+    "seed": 142,
+    "eaten": 22.5,
+    "rightPercent": 0.013859373556315254,
+    "leftPercent": 3.1737965443961933
+   },
+   {
+    "seed": 143,
+    "eaten": 27,
+    "rightPercent": 1.236446642571809,
+    "leftPercent": 2.9729068724693604
+   },
+   {
+    "seed": 144,
+    "eaten": 27,
+    "rightPercent": 0.7793906106970053,
+    "leftPercent": 2.7069438995684583
+   },
+   {
+    "seed": 145,
+    "eaten": 18,
+    "rightPercent": 0.12729347730664559,
+    "leftPercent": 1.2751294881924327
+   },
+   {
+    "seed": 146,
+    "eaten": 40.5,
+    "rightPercent": 0.2300390843104411,
+    "leftPercent": 66.31155778894473
+   },
+   {
+    "seed": 147,
+    "eaten": 36,
+    "rightPercent": 0.9739572305737878,
+    "leftPercent": 1.4703460606488343
+   },
+   {
+    "seed": 148,
+    "eaten": 33,
+    "rightPercent": 4.332774093898964,
+    "leftPercent": 5.065111448430135
+   },
+   {
+    "seed": 149,
+    "eaten": 30,
+    "rightPercent": 1.6608961814441265,
+    "leftPercent": 1.2996136283807516
+   },
+   {
+    "seed": 150,
+    "eaten": 36,
+    "rightPercent": 2.119374756633476,
+    "leftPercent": 3.4266006563942817
+   },
+   {
+    "seed": 151,
+    "eaten": 36,
+    "rightPercent": 0.8677642617449665,
+    "leftPercent": 2.1156669463087248
+   },
+   {
+    "seed": 152,
+    "eaten": 33,
+    "rightPercent": 3.2296582703132994,
+    "leftPercent": 3.6930687439586056
+   },
+   {
+    "seed": 153,
+    "eaten": 27,
+    "rightPercent": 1.186951004056038,
+    "leftPercent": 1.4009505561499989
+   },
+   {
+    "seed": 154,
+    "eaten": 30,
+    "rightPercent": 0.5406508211771907,
+    "leftPercent": 3.5524839334897482
+   },
+   {
+    "seed": 155,
+    "eaten": 28.5,
+    "rightPercent": 0.6876070816676185,
+    "leftPercent": 1.797829811536265
+   },
+   {
+    "seed": 156,
+    "eaten": 27,
+    "rightPercent": 4.0891427225624115,
+    "leftPercent": 3.6917098445595853
+   },
+   {
+    "seed": 157,
+    "eaten": 28.5,
+    "rightPercent": 4.987871859926952,
+    "leftPercent": 5.411659742939192
+   },
+   {
+    "seed": 158,
+    "eaten": 16.5,
+    "rightPercent": 0.2287062448842024,
+    "leftPercent": 2.0078000866676295
+   },
+   {
+    "seed": 159,
+    "eaten": 27,
+    "rightPercent": 0.6133779426382525,
+    "leftPercent": 1.0667442480665261
+   },
+   {
+    "seed": 160,
+    "eaten": 19.5,
+    "rightPercent": 1.1133343594479503,
+    "leftPercent": 2.1753629880457646
+   },
+   {
+    "seed": 161,
+    "eaten": 34.5,
+    "rightPercent": 4.137609137334578,
+    "leftPercent": 5.982647850200428
+   },
+   {
+    "seed": 162,
+    "eaten": 19.5,
+    "rightPercent": 0.5574307047151478,
+    "leftPercent": 2.77692543725069
+   },
+   {
+    "seed": 163,
+    "eaten": 28.5,
+    "rightPercent": 0.8042414773454909,
+    "leftPercent": 2.008042414773455
+   },
+   {
+    "seed": 164,
+    "eaten": 24,
+    "rightPercent": 4.402260541950442,
+    "leftPercent": 4.52688016229532
+   },
+   {
+    "seed": 165,
+    "eaten": 34.5,
+    "rightPercent": 0.9122300675153326,
+    "leftPercent": 2.0228830593207237
+   },
+   {
+    "seed": 166,
+    "eaten": 25.5,
+    "rightPercent": 0.5841093529313193,
+    "leftPercent": 1.0820386373973618
+   },
+   {
+    "seed": 167,
+    "eaten": 34.5,
+    "rightPercent": 5.4858434520532064,
+    "leftPercent": 5.813313240791723
+   },
+   {
+    "seed": 168,
+    "eaten": 37.5,
+    "rightPercent": 2.5707347972972974,
+    "leftPercent": 4.281038851351352
+   },
+   {
+    "seed": 169,
+    "eaten": 33,
+    "rightPercent": 0.464194187901939,
+    "leftPercent": 3.0486920361684637
+   },
+   {
+    "seed": 170,
+    "eaten": 30,
+    "rightPercent": 2.5833921061567797,
+    "leftPercent": 3.3670297521092913
+   },
+   {
+    "seed": 171,
+    "eaten": 19.5,
+    "rightPercent": 0.33211316089306925,
+    "leftPercent": 1.6629899881215
+   },
+   {
+    "seed": 172,
+    "eaten": 22.5,
+    "rightPercent": 0.5832913540313387,
+    "leftPercent": 2.5346660656998172
+   },
+   {
+    "seed": 173,
+    "eaten": 24,
+    "rightPercent": 2.9896150215042483,
+    "leftPercent": 3.786845693905381
+   },
+   {
+    "seed": 174,
+    "eaten": 25.5,
+    "rightPercent": 0.9483640081799591,
+    "leftPercent": 2.2443762781186094
+   },
+   {
+    "seed": 175,
+    "eaten": 27,
+    "rightPercent": 1.224859403298065,
+    "leftPercent": 2.0946525593365743
+   },
+   {
+    "seed": 176,
+    "eaten": 42,
+    "rightPercent": 0.9364800401707256,
+    "leftPercent": 4.014561888024103
+   },
+   {
+    "seed": 177,
+    "eaten": 27,
+    "rightPercent": 1.020609894726437,
+    "leftPercent": 1.193594622646172
+   },
+   {
+    "seed": 178,
+    "eaten": 31.5,
+    "rightPercent": 1.3590116279069768,
+    "leftPercent": 1.3323643410852712
+   },
+   {
+    "seed": 179,
+    "eaten": 22.5,
+    "rightPercent": 0.751973618467073,
+    "leftPercent": 2.1110222844009194
+   },
+   {
+    "seed": 180,
+    "eaten": 33,
+    "rightPercent": 1.8547473985011054,
+    "leftPercent": 4.469725562085513
+   },
+   {
+    "seed": 181,
+    "eaten": 28.5,
+    "rightPercent": 0.3884478973146428,
+    "leftPercent": 1.3294086423625353
+   },
+   {
+    "seed": 182,
+    "eaten": 37.5,
+    "rightPercent": 1.6639344262295082,
+    "leftPercent": 4.994535519125683
+   },
+   {
+    "seed": 183,
+    "eaten": 36,
+    "rightPercent": 0.9296507064364207,
+    "leftPercent": 46.99764521193092
+   },
+   {
+    "seed": 184,
+    "eaten": 36,
+    "rightPercent": 0.652039171935044,
+    "leftPercent": 1.507375728275691
+   },
+   {
+    "seed": 185,
+    "eaten": 27,
+    "rightPercent": 2.1131022867819267,
+    "leftPercent": 4.897239546327728
+   },
+   {
+    "seed": 186,
+    "eaten": 36,
+    "rightPercent": 2.2828236139999487,
+    "leftPercent": 4.057211822407107
+   },
+   {
+    "seed": 187,
+    "eaten": 15,
+    "rightPercent": 0.08377240360662243,
+    "leftPercent": 0.3813848901038337
+   },
+   {
+    "seed": 188,
+    "eaten": 34.5,
+    "rightPercent": 0.8265550554107768,
+    "leftPercent": 1.6978599068151308
+   },
+   {
+    "seed": 189,
+    "eaten": 27,
+    "rightPercent": 4.56398202969266,
+    "leftPercent": 4.546130731010681
+   },
+   {
+    "seed": 190,
+    "eaten": 33,
+    "rightPercent": 0.6329279455995815,
+    "leftPercent": 1.370472080554466
+   },
+   {
+    "seed": 191,
+    "eaten": 31.5,
+    "rightPercent": 0.07146974063400577,
+    "leftPercent": 1.1273775216138329
+   },
+   {
+    "seed": 192,
+    "eaten": 36,
+    "rightPercent": 0.9527484985166068,
+    "leftPercent": 2.3034805470464796
+   },
+   {
+    "seed": 193,
+    "eaten": 33,
+    "rightPercent": 1.5581602044217309,
+    "leftPercent": 3.3301855349405622
+   },
+   {
+    "seed": 194,
+    "eaten": 39,
+    "rightPercent": 2.5669614575678485,
+    "leftPercent": 4.652459265641234
+   },
+   {
+    "seed": 195,
+    "eaten": 22.5,
+    "rightPercent": 0.8267243451093487,
+    "leftPercent": 1.02619562605143
+   },
+   {
+    "seed": 196,
+    "eaten": 34.5,
+    "rightPercent": 0.7584222914338699,
+    "leftPercent": 2.070801930529469
+   },
+   {
+    "seed": 197,
+    "eaten": 54,
+    "rightPercent": 5.413597875645072,
+    "leftPercent": 1.5957713312290196
+   },
+   {
+    "seed": 198,
+    "eaten": 34.5,
+    "rightPercent": 0.5057693285213236,
+    "leftPercent": 2.508514207289178
+   },
+   {
+    "seed": 199,
+    "eaten": 36,
+    "rightPercent": 1.9302644651558878,
+    "leftPercent": 2.403368500733311
+   },
+   {
+    "seed": 200,
+    "eaten": 27,
+    "rightPercent": 0.6972647648872143,
+    "leftPercent": 1.2648627489357538
+   }
+  ]
+ }
+}

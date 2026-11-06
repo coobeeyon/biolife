@@ -1,0 +1,174 @@
+{
+ "options": {
+  "part": "world",
+  "workers": 2,
+  "seeds": 40,
+  "brains": 40,
+  "worldSeeds": 20000,
+  "brainsFiles": "",
+  "mirror": 0
+ },
+ "report": {
+  "1..20000": {
+   "seeds": 20000,
+   "pelletsOnRight": {
+    "share": 0.4960237499999981,
+    "se": 0.0022556930655002376
+   },
+   "nearestPelletOnRight": {
+    "share": 0.49315,
+    "se": 0.003535202098183356
+   },
+   "nearestPatchOnRight": {
+    "share": 0.4935,
+    "se": 0.0035352351406943215
+   },
+   "nearerSideWallOnRight": {
+    "share": 0.49955,
+    "se": 0.003535532474041216
+   },
+   "meanPatchOffset": {
+    "x": -0.19543522509019823,
+    "y": 0.1374305632442236
+   }
+  },
+  "training 300001..303930 (gain-10 run, 1 seed per iteration)": {
+   "seeds": 3930,
+   "pelletsOnRight": {
+    "share": 0.5033778625954188,
+    "se": 0.00510872484953841
+   },
+   "nearestPelletOnRight": {
+    "share": 0.5055979643765903,
+    "se": 0.007975290446661506
+   },
+   "nearestPatchOnRight": {
+    "share": 0.5005089058524173,
+    "se": 0.007975786209059855
+   },
+   "nearerSideWallOnRight": {
+    "share": 0.4870229007633588,
+    "se": 0.007973103560126978
+   },
+   "meanPatchOffset": {
+    "x": -0.08303958756645369,
+    "y": -0.3227137295609819
+   }
+  },
+  "training 300001..300100 (the first 100 iterations)": {
+   "seeds": 100,
+   "pelletsOnRight": {
+    "share": 0.45708333333333334,
+    "se": 0.03273781483547764
+   },
+   "nearestPelletOnRight": {
+    "share": 0.39,
+    "se": 0.048774993593028795
+   },
+   "nearestPatchOnRight": {
+    "share": 0.44,
+    "se": 0.04963869458396343
+   },
+   "nearerSideWallOnRight": {
+    "share": 0.55,
+    "se": 0.049749371855330994
+   },
+   "meanPatchOffset": {
+    "x": -0.402423716140911,
+    "y": -1.9407278841361404
+   }
+  },
+  "training 300001..300300 (the first 300 iterations)": {
+   "seeds": 300,
+   "pelletsOnRight": {
+    "share": 0.510638888888889,
+    "se": 0.019079930670394256
+   },
+   "nearestPelletOnRight": {
+    "share": 0.48333333333333334,
+    "se": 0.028851471494663966
+   },
+   "nearestPatchOnRight": {
+    "share": 0.49333333333333335,
+    "se": 0.028864947344230254
+   },
+   "nearerSideWallOnRight": {
+    "share": 0.4766666666666667,
+    "se": 0.02883606281236255
+   },
+   "meanPatchOffset": {
+    "x": 0.4755888552653293,
+    "y": 0.7056372739064197
+   }
+  },
+  "training 300301..301000": {
+   "seeds": 700,
+   "pelletsOnRight": {
+    "share": 0.5153571428571431,
+    "se": 0.011918888511958058
+   },
+   "nearestPelletOnRight": {
+    "share": 0.5171428571428571,
+    "se": 0.01888711285691836
+   },
+   "nearestPatchOnRight": {
+    "share": 0.5371428571428571,
+    "se": 0.018846007844151174
+   },
+   "nearerSideWallOnRight": {
+    "share": 0.49,
+    "se": 0.018894443627691184
+   },
+   "meanPatchOffset": {
+    "x": -0.9535954497754574,
+    "y": -1.3811786485237203
+   }
+  },
+  "held-out 700001..700020": {
+   "seeds": 20,
+   "pelletsOnRight": {
+    "share": 0.5366666666666667,
+    "se": 0.06738212579900535
+   },
+   "nearestPelletOnRight": {
+    "share": 0.5,
+    "se": 0.11180339887498948
+   },
+   "nearestPatchOnRight": {
+    "share": 0.5,
+    "se": 0.11180339887498948
+   },
+   "nearerSideWallOnRight": {
+    "share": 0.5,
+    "se": 0.11180339887498948
+   },
+   "meanPatchOffset": {
+    "x": -22.94530227300711,
+    "y": 8.021711420686916
+   }
+  },
+  "final 710001..710040": {
+   "seeds": 40,
+   "pelletsOnRight": {
+    "share": 0.5002083333333334,
+    "se": 0.04920258674479337
+   },
+   "nearestPelletOnRight": {
+    "share": 0.575,
+    "se": 0.07816249100431741
+   },
+   "nearestPatchOnRight": {
+    "share": 0.425,
+    "se": 0.07816249100431741
+   },
+   "nearerSideWallOnRight": {
+    "share": 0.425,
+    "se": 0.07816249100431741
+   },
+   "meanPatchOffset": {
+    "x": -8.918990592774936,
+    "y": -4.032422754587605
+   }
+  }
+ }
+}

@@ -105,11 +105,10 @@ function fingerprint(brain, seed, ticks) {
 
 test('brains without layer norm run exactly as before it was added (golden runs)', () => {
   // Numbers recorded with brain.ts as it was before layer norm.
-  const saved = JSON.parse(fs.readFileSync(path.join(__dirname, '../src/forage/trained-brain.json'), 'utf8'));
-  if (saved.run === 'd8-gain10-cont3') {
-    const bundled = new BrainController(Float64Array.from(saved.weights), { thinkEvery: saved.thinkEvery, senseGain: saved.senseGain, layerNorm: saved.layerNorm });
-    assert.deepEqual(fingerprint(bundled, 5, 2000), { check: 205603.36693666424, x: 225.39122064057997, y: 558.5881595566166, eaten: 930 });
-  }
+  const saved = JSON.parse(fs.readFileSync(path.join(__dirname, '../src/forage/trained-brain-gain10.json'), 'utf8'));
+  assert.equal(saved.run, 'd8-gain10-cont3');
+  const bundled = new BrainController(Float64Array.from(saved.weights), { thinkEvery: saved.thinkEvery, senseGain: saved.senseGain, layerNorm: saved.layerNorm });
+  assert.deepEqual(fingerprint(bundled, 5, 2000), { check: 205603.36693666424, x: 225.39122064057997, y: 558.5881595566166, eaten: 930 });
   const old = JSON.parse(fs.readFileSync(path.join(__dirname, '../training/forage-d8-gain10-cont3/mean-brain.json'), 'utf8'));
   assert.equal(old.layerNorm, undefined);
   const gain10 = new BrainController(Float64Array.from(old.weights), { thinkEvery: old.thinkEvery, senseGain: old.senseGain, layerNorm: old.layerNorm });
@@ -245,7 +244,7 @@ test('the CMA-ES forage trainer runs end to end on tiny episodes', async () => {
     }
     assert.equal(saved.layerNorm, false);
     const normed = await train({ ...DEFAULTS, run: 'smoke-ln', out: dir, ticks: 200, iterations: 2, evalEvery: 2, lambda: 6, workers: 2, heldout: 2, final: 2, quiet: 1,
-      layerNorm: 1, versus: path.join(dir, 'forage-smoke', 'mean-brain.json') });
+      layerNorm: 1, mirror: 1, versus: path.join(dir, 'forage-smoke', 'mean-brain.json') });
     assert.deepEqual(Object.keys(normed.final.controllers), ['brain', 'versus', 'scripted', 'none', 'constant', 'random']);
     const savedNormed = JSON.parse(fs.readFileSync(path.join(dir, 'forage-smoke-ln', 'mean-brain.json'), 'utf8'));
     assert.equal(savedNormed.layerNorm, true);

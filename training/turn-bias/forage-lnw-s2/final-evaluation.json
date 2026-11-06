@@ -1,0 +1,126 @@
+{
+ "iteration": 490,
+ "seeds": [
+  710001,
+  710002,
+  710003,
+  710004
+ ],
+ "ticks": 20000,
+ "controllers": {
+  "brain": {
+   "mean": 4275,
+   "stderr": 600.1874707122766,
+   "median": 5010,
+   "survivors": 2,
+   "ticks": 17139.75,
+   "rightPercent": 68.12380577312972,
+   "leftPercent": 21.747691769133155,
+   "wallPercent": 0.0014585977041672135,
+   "touchesPer10k": 0.14585977041672135,
+   "distance": 11807.21273477434,
+   "eaten": [
+    2850,
+    5010,
+    5490,
+    3750
+   ]
+  },
+  "scripted": {
+   "mean": 8190,
+   "stderr": 136.93063937629154,
+   "median": 8400,
+   "survivors": 4,
+   "ticks": 20000,
+   "rightPercent": 43.27625,
+   "leftPercent": 43.4275,
+   "wallPercent": 0,
+   "touchesPer10k": 0,
+   "distance": 15679.067701148297,
+   "eaten": [
+    8070,
+    8400,
+    8430,
+    7860
+   ],
+   "brainMinusThis": {
+    "mean": -3915,
+    "stderr": 497.2675336275233,
+    "brainMore": 0,
+    "same": 0
+   }
+  },
+  "none": {
+   "mean": 7.5,
+   "stderr": 7.5,
+   "median": 0,
+   "survivors": 0,
+   "ticks": 2446.25,
+   "rightPercent": 0,
+   "leftPercent": 0,
+   "wallPercent": 0,
+   "touchesPer10k": 0,
+   "distance": 0,
+   "eaten": [
+    0,
+    30,
+    0,
+    0
+   ],
+   "brainMinusThis": {
+    "mean": 4267.5,
+    "stderr": 597.1651781542524,
+    "brainMore": 4,
+    "same": 0
+   }
+  },
+  "constant": {
+   "mean": 37.5,
+   "stderr": 28.394541729001368,
+   "median": 30,
+   "survivors": 0,
+   "ticks": 1641.75,
+   "rightPercent": 6.669712197350388,
+   "leftPercent": 2.9541647632099894,
+   "wallPercent": 44.4190650220801,
+   "touchesPer10k": 21.31871478605147,
+   "distance": 809.1315806630801,
+   "eaten": [
+    0,
+    30,
+    0,
+    120
+   ],
+   "brainMinusThis": {
+    "mean": 4237.5,
+    "stderr": 606.5115415225006,
+    "brainMore": 4,
+    "same": 0
+   }
+  },
+  "random": {
+   "mean": 22.5,
+   "stderr": 22.5,
+   "median": 0,
+   "survivors": 0,
+   "ticks": 1965.75,
+   "rightPercent": 45.03370214930688,
+   "leftPercent": 42.184916698461144,
+   "wallPercent": 0,
+   "touchesPer10k": 0,
+   "distance": 748.6400861953892,
+   "eaten": [
+    0,
+    90,
+    0,
+    0
+   ],
+   "brainMinusThis": {
+    "mean": 4252.5,
+    "stderr": 591.3596621346437,
+    "brainMore": 4,
+    "same": 0
+   }
+  }
+ }
+}

@@ -1,0 +1,65 @@
+{
+ "options": {
+  "part": "sightings",
+  "workers": 12,
+  "seeds": 40,
+  "brains": 40,
+  "worldSeeds": 20000,
+  "brainsFiles": "training/forage-d8-ln-cont2/mean-brain.json",
+  "mirror": 0
+ },
+ "report": {
+  "training/forage-d8-ln-cont2/mean-brain.json": {
+   "left": {
+    "count": 3113,
+    "biteShare": 0.8763250883392226,
+    "biteShareSe": 0.005900432775169981,
+    "medianTicksToBite": 81,
+    "meanSpin": -0.03527764880040638,
+    "meanBearing": -64.04905191612062
+   },
+   "ahead": {
+    "count": 131,
+    "biteShare": 0.9618320610687023,
+    "biteShareSe": 0.01674030364646457,
+    "medianTicksToBite": 142,
+    "meanSpin": -0.003817907505908863,
+    "meanBearing": -0.12626054238819537
+   },
+   "right": {
+    "count": 539,
+    "biteShare": 0.7829313543599258,
+    "biteShareSe": 0.017756853374998167,
+    "medianTicksToBite": 158,
+    "meanSpin": 0.0011813374417593576,
+    "meanBearing": 35.335119817065525
+   }
+  },
+  "scripted forager": {
+   "left": {
+    "count": 1179,
+    "biteShare": 0.9211195928753181,
+    "biteShareSe": 0.007850289617004272,
+    "medianTicksToBite": 123,
+    "meanSpin": -0.02854901345530059,
+    "meanBearing": -57.73350172728923
+   },
+   "ahead": {
+    "count": 86,
+    "biteShare": 0.9418604651162791,
+    "biteShareSe": 0.025233636043800634,
+    "medianTicksToBite": 147,
+    "meanSpin": -0.0000957856417981451,
+    "meanBearing": 0.41027708955774483
+   },
+   "right": {
+    "count": 1236,
+    "biteShare": 0.9142394822006472,
+    "biteShareSe": 0.00796460878077871,
+    "medianTicksToBite": 120,
+    "meanSpin": 0.028743710162451173,
+    "meanBearing": 58.32651617727823
+   }
+  }
+ }
+}

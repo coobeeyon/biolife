@@ -96,6 +96,7 @@ export interface ForageSettings {
   upkeepPerLength: number;      // Per tick per unit length (times the type's factor)
   thrustCostPerLength: number;  // Per tick per unit fin length at full thrust
   immortal: boolean;            // For measurements only: creatures live on below zero energy
+  mirror: boolean;              // For studies only: the world reflected top to bottom (see world.ts)
 }
 
 export const DEFAULT_SETTINGS: ForageSettings = {
@@ -129,4 +130,5 @@ export const DEFAULT_SETTINGS: ForageSettings = {
   upkeepPerLength: 0.0015,
   thrustCostPerLength: 0.003,
   immortal: false,
+  mirror: false,
 };
