@@ -32,13 +32,46 @@
 // children of parents that did well with larger (or smaller) steps take
 // steps like theirs. Generation 0 starts everyone at sigma0.
 //
+// Breeding from a champions list (the alternative to nextGeneration; the
+// tool's --breeding archive). The list keeps the `size` best individuals
+// ever seen, ranked by a running average: every generation all its members
+// are scored again, on that generation's worlds, beside the new babies, and
+// each one's average is over every scoring it has had, so a lucky score
+// washes out. A baby enters if its one score beats the worst average on the
+// list, and the list is cut back to `size` by dropping the worst
+// (updateArchive). Every generation's babies come from the list
+// (babiesFrom), each made like this (makeBaby):
+//
+//   - with chance `crossover`, two different parents drawn from the list by
+//     rank (pickByRank: weight `size` for the best down to 1 for the
+//     worst). The body is their genomes' crossover (whole arms); the brain
+//     comes whole, with its sigma, from the parent that gave more of the
+//     body's grown parts (the one chosen for symmetry on a tie), except
+//     that with chance `brainMix` the brains are crossed over too (sigma
+//     then the geometric mean of the parents'). Otherwise one parent drawn
+//     by rank and the baby starts as its copy;
+//   - then, decided separately: with chance `bodyMutation`, exactly one
+//     change to the body (genome.ts mutateOnce: a small nudge, or now and
+//     then one structural change), and with chance `brainMutation`, sigma
+//     is changed (times exp(tau * N(0,1)), within sigmaMin..sigmaMax) and
+//     every weight gets N(0, sigma^2) noise.
+//
+// So about a quarter of the babies are exact copies of a parent (which only
+// add one more scoring of that body and brain, under a new id). Every baby
+// records how it was made (`origin`), and every individual its `founder`:
+// the generation-0 individual at the head of its line through first parents
+// (for a crossed baby, the parent that gave it its brain).
+//
 // Scoring in groups (tanks): an individual can be scored alone in its world
 // or in a tank shared with a few others. Then every generation the
 // population is shuffled and dealt into groups of `size` (the last one
 // smaller if the population does not divide), each group shares one world
 // per seed, and each individual's fitness is its own energy eaten
 // (groupJobs). The shuffle is drawn from the breeding stream just before
-// scoring; groups of one need no draws, so solo runs replay as before.
+// scoring; groups of one need no draws, so solo runs replay as before. With
+// `fill`, a last group that came out short is topped up with fillers:
+// individuals drawn from the other groups who play once more there (placed
+// last) so that every tank is full, but whose results there do not count.
 // For held-out and final scores in a tank, a focal creature gets companions
 // drawn at random, without replacement, from a population (drawCompanions).
 //
@@ -48,7 +81,9 @@
 import { Random } from '../biots/random';
 import { growBody } from './body';
 import { BRAIN_LAYER_NAMES, BRAIN_NORM_NAMES, brainShape, randomBrainWeights } from './brain';
-import { BodyGenome, SYMMETRIES, Symmetry, copyGenome, crossover, mutate, randomGenome } from './genome';
+import {
+  BodyChange, BodyGenome, DEFAULT_SINGLE_MUTATION, SYMMETRIES, SingleMutation, Symmetry, copyGenome, crossover, crossoverTraced, mutate, mutateOnce, randomGenome,
+} from './genome';
 import { DEFAULT_SETTINGS, EYE, PART_NAMES, PART_TYPES, RETINA } from './rules';
 
 /** The brain every individual carries (the options it must run with). */
@@ -61,9 +96,19 @@ export interface Individual {
   id: number;
   born: number;                 // Generation it was made in
   parents: number[];            // Ids of its parents ([] for generation 0)
+  founder: number;              // Id of the generation-0 individual at the head of its line through first parents
   genome: BodyGenome;
   weights: Float64Array;
   sigma: number;                // Its brain mutation step, passed on to its children
+  origin?: Origin;              // How a champions-list baby was made
+}
+
+/** How a baby was made from the champions list (makeBaby). */
+export interface Origin {
+  crossover: boolean;           // Two parents, body crossed over
+  brainMix: boolean;            // ...and brains crossed over too
+  body: BodyChange | null;      // The one body change, or null
+  brain: boolean;               // Brain mutated
 }
 
 export interface BreedingOptions {
@@ -88,7 +133,7 @@ export const DEFAULT_BREEDING: BreedingOptions = {
 export function randomIndividual(random: Random, id: number, sigma0 = DEFAULT_BREEDING.sigma0): Individual {
   const genome = randomGenome(random);
   const weights = randomBrainWeights(random, COEVO_BRAIN.width, COEVO_BRAIN.layerNorm);
-  return { id, born: 0, parents: [], genome, weights, sigma: sigma0 };
+  return { id, born: 0, parents: [], founder: id, genome, weights, sigma: sigma0 };
 }
 
 /** Generation 0: `size` random individuals, ids 1..size. */
@@ -137,7 +182,7 @@ export function breed(a: Individual, b: Individual, random: Random, id: number, 
   const genome = mutate(crossover(a.genome, b.genome, random), random);
   const sigma = clamp(Math.sqrt(a.sigma * b.sigma) * Math.exp(options.tau * random.normal()), options.sigmaMin, options.sigmaMax);
   const weights = mutateBrain(crossoverBrain(a.weights, b.weights, random), sigma, random);
-  return { id, born: generation, parents: [a.id, b.id], genome, weights, sigma };
+  return { id, born: generation, parents: [a.id, b.id], founder: a.founder, genome, weights, sigma };
 }
 
 /**
@@ -159,7 +204,162 @@ export function nextGeneration(ranked: readonly Individual[], random: Random, ne
   return next;
 }
 
+// Champions list -------------------------------------------------------------
+
+export interface ArchiveOptions {
+  size: number;                 // Members kept
+  babies: number;               // Babies per generation
+  crossover: number;            // Chance a baby has two parents (body crossed over)
+  brainMix: number;             // Chance, given crossover, that the brains are crossed over too
+  bodyMutation: number;         // Chance of exactly one body change
+  brainMutation: number;        // Chance of a brain mutation
+  mutation: SingleMutation;     // The body change's sizes (genome.ts)
+  tau: number;                  // Spread of the log-normal change of sigma
+  sigmaMin: number;
+  sigmaMax: number;
+}
+
+export const DEFAULT_ARCHIVE: ArchiveOptions = {
+  size: 50,
+  babies: 200,
+  crossover: 0.5,
+  brainMix: 0.2,
+  bodyMutation: 0.5,
+  brainMutation: 0.5,
+  mutation: DEFAULT_SINGLE_MUTATION,
+  tau: DEFAULT_BREEDING.tau,
+  sigmaMin: DEFAULT_BREEDING.sigmaMin,
+  sigmaMax: DEFAULT_BREEDING.sigmaMax,
+};
+
+/** A member of the champions list: an individual, every score it has had (one per generation), their mean, and when it entered. */
+export interface Champion {
+  individual: Individual;
+  scores: number[];
+  average: number;
+  entered: number;
+}
+
+/**
+ * The index (0 = best) of a member of a ranked list of `count`, drawn with
+ * weight count for the best down to 1 for the worst; `exclude` (an index)
+ * is never drawn.
+ */
+export function pickByRank(count: number, random: Random, exclude = -1): number {
+  const weight = (i: number) => count - i;
+  const total = (count * (count + 1)) / 2 - (exclude >= 0 && exclude < count ? weight(exclude) : 0);
+  if (total <= 0) throw new Error(`nothing to pick from ${count}${exclude >= 0 ? ` without ${exclude}` : ''}`);
+  let roll = random.below(total);
+  for (let i = 0; i < count; i++) {
+    if (i === exclude) continue;
+    roll -= weight(i);
+    if (roll < 0) return i;
+  }
+  throw new Error('unreachable');
+}
+
+/** One baby of the champions list, ranked best first (see "Breeding from a champions list" in the header). */
+export function makeBaby(ranked: readonly Individual[], random: Random, id: number, generation: number, options: ArchiveOptions = DEFAULT_ARCHIVE): Individual {
+  const crossed = ranked.length > 1 && random.real() < options.crossover;
+  let genome: BodyGenome, weights: Float64Array, sigma: number, parents: Individual[], brainMix = false;
+  if (crossed) {
+    const i = pickByRank(ranked.length, random);
+    const j = pickByRank(ranked.length, random, i);
+    const [a, b] = [ranked[i], ranked[j]];
+    const cross = crossoverTraced(a.genome, b.genome, random);
+    const brainFromA = cross.fromA > cross.fromB || (cross.fromA === cross.fromB && cross.leadIsA);
+    const [major, minor] = brainFromA ? [a, b] : [b, a];
+    genome = cross.genome;
+    parents = [major, minor];
+    brainMix = random.real() < options.brainMix;
+    if (brainMix) {
+      weights = crossoverBrain(major.weights, minor.weights, random);
+      sigma = Math.sqrt(major.sigma * minor.sigma);
+    } else {
+      weights = Float64Array.from(major.weights);
+      sigma = major.sigma;
+    }
+  } else {
+    const parent = ranked[pickByRank(ranked.length, random)];
+    genome = copyGenome(parent.genome);
+    weights = Float64Array.from(parent.weights);
+    sigma = parent.sigma;
+    parents = [parent];
+  }
+  let body: BodyChange | null = null;
+  if (random.real() < options.bodyMutation) ({ genome, change: body } = mutateOnce(genome, random, options.mutation));
+  const brain = random.real() < options.brainMutation;
+  if (brain) {
+    sigma = clamp(sigma * Math.exp(options.tau * random.normal()), options.sigmaMin, options.sigmaMax);
+    weights = mutateBrain(weights, sigma, random);
+  }
+  return {
+    id, born: generation, parents: parents.map((p) => p.id), founder: parents[0].founder, genome, weights, sigma,
+    origin: { crossover: crossed, brainMix, body, brain },
+  };
+}
+
+/** A generation's babies from the champions list ranked best first; ids from nextId. */
+export function babiesFrom(ranked: readonly Individual[], random: Random, nextId: number, generation: number, options: ArchiveOptions = DEFAULT_ARCHIVE): Individual[] {
+  return Array.from({ length: options.babies }, (_, k) => makeBaby(ranked, random, nextId + k, generation, options));
+}
+
+/** A first champions list: the best `size` of a scored population (fitness by index), one scoring each. */
+export function startArchive(population: readonly Individual[], fitness: readonly number[], size: number, generation: number): Champion[] {
+  return population.map((individual, i) => ({ individual, scores: [fitness[i]], average: fitness[i], entered: generation }))
+    .map((member, i) => ({ member, i }))
+    .sort((x, y) => y.member.average - x.member.average || x.i - y.i)
+    .slice(0, size)
+    .map(({ member }) => member);
+}
+
+/**
+ * The champions list after a generation: every member's new score (by
+ * list position) joins its running average, then babies whose score beats
+ * the worst average enter and the worst are dropped down to `size`. Ranked
+ * by average, best first; on a tie a member stays above a baby (a baby must
+ * beat a member to replace it). Also returns the babies that entered and
+ * the members that left. The old list is not changed.
+ */
+export function updateArchive(
+  list: readonly Champion[], listScores: readonly number[], babies: readonly Individual[], babyScores: readonly number[], size: number, generation: number,
+): { list: Champion[]; entered: Champion[]; left: Champion[] } {
+  if (listScores.length !== list.length || babyScores.length !== babies.length) throw new Error('one score per member and per baby');
+  const members = list.map((member, i) => {
+    const scores = [...member.scores, listScores[i]];
+    return { ...member, scores, average: scores.reduce((sum, x) => sum + x, 0) / scores.length };
+  });
+  const newcomers = babies.map((individual, i): Champion => ({ individual, scores: [babyScores[i]], average: babyScores[i], entered: generation }));
+  const all = [...members, ...newcomers].map((member, order) => ({ member, order }))
+    .sort((x, y) => y.member.average - x.member.average || x.order - y.order);
+  const kept = all.slice(0, size).map(({ member }) => member);
+  const keptSet = new Set(kept);
+  return {
+    list: kept,
+    entered: kept.filter((member) => newcomers.includes(member)),
+    left: members.filter((member) => !keptSet.has(member)),
+  };
+}
+
 // Groups ---------------------------------------------------------------------
+
+/**
+ * The indices 0..count-1 shuffled (Fisher-Yates) and dealt in order into
+ * groups of `size`; no draws when size is 1. With `fill`, a short last group
+ * gets fillers (see the header): returned separately, by group (empty for
+ * full groups).
+ */
+export function groupsWithFillers(count: number, size: number, random: Random, fill = false): { groups: number[][]; fillers: number[][] } {
+  const groups = groupsOf(count, size, random);
+  const fillers = groups.map(() => [] as number[]);
+  const last = groups.length - 1;
+  if (fill && last > 0 && groups[last].length < size) {
+    const inLast = new Set(groups[last]);
+    const others = Array.from({ length: count }, (_, i) => i).filter((i) => !inLast.has(i));
+    fillers[last] = drawCompanions(others, size - groups[last].length, [0], random)[0];
+  }
+  return { groups, fillers };
+}
 
 /** The indices 0..count-1 shuffled (Fisher-Yates) and dealt in order into groups of `size`; no draws when size is 1. */
 export function groupsOf(count: number, size: number, random: Random): number[][] {
@@ -176,12 +376,16 @@ export function groupsOf(count: number, size: number, random: Random): number[][
   return groups;
 }
 
-export interface GroupJob { seed: number; members: number[] }
+export interface GroupJob { seed: number; members: number[]; fillers: number[] }
 
-/** One generation's episodes: every group (groupsOf) on every seed, so each index plays once per seed. */
-export function groupJobs(count: number, size: number, seeds: readonly number[], random: Random): GroupJob[] {
-  const groups = groupsOf(count, size, random);
-  return groups.flatMap((members) => seeds.map((seed) => ({ seed, members })));
+/**
+ * One generation's episodes: every group (groupsOf) on every seed, so each
+ * index plays once per seed as a member; with `fill`, a short last group is
+ * topped up with fillers (groupsWithFillers), placed after its members.
+ */
+export function groupJobs(count: number, size: number, seeds: readonly number[], random: Random, fill = false): GroupJob[] {
+  const { groups, fillers } = groupsWithFillers(count, size, random, fill);
+  return groups.flatMap((members, g) => seeds.map((seed) => ({ seed, members, fillers: fillers[g] })));
 }
 
 /** For every seed, `n` different members of `candidates` drawn without replacement (all of them if there are no more). */

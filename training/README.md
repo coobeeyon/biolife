@@ -324,3 +324,18 @@ on 30/40 seeds against each), but it survived on only 30/40 (the references
 40/40): it eats ~1.8x as much per tick as they do and spends ~2.2x as much.
 It and the rest of the top 6 are on the forage page ("Evolved champion",
 "Evolved top 6").
+
+`coevo-archive-solo/` and `coevo-archive-group4/` (November 2026): the same
+start bred from a champions list instead (`--breeding archive`: the best 50
+ever seen, re-scored every generation with running averages; babies from
+parents picked by rank, crossover half the time, exactly one body change
+half the time, brain noise half the time). Before the runs, from
+coevo-p200's last population, babies kept 76% of their parents' score on the
+parents' own seeds (old breeding 60%) and 94% on fresh seeds (old 84%).
+Both runs fell short: the list was replaced mostly according to how easy
+each generation's seeds were, so members stayed a median of 2-3 scorings.
+Alone: plateau after 925 generations, champion 771 +- 264 eaten on the 40
+final seeds (2/40 survived; coevo-p200's champion 11,249). Tanks of 4: cap
+after 425 generations, still rising, champion 2,363 +- 403 in a tank (12/40)
+and 3,269 +- 438 alone (19/40), against coevo-p200-group4's 385 and 406. See
+their READMEs.

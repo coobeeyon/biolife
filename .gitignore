@@ -7,3 +7,5 @@ dist/
 *.mp4
 training/*/population.json
 training/coevo-p200-group4/curve.json
+training/coevo-archive-*/curve.json
+training/coevo-archive-*/tenure.json

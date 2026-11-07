@@ -27,6 +27,17 @@
 // skipped. Most children therefore have their parent's parts, slightly
 // reshaped.
 //
+// mutateOnce is the sparing alternative (the champions-list breeding in
+// coevolve.ts): it makes exactly one change. Usually that is a small nudge
+// to one length or angle picked at random from the whole body (an arm's
+// angle, a part's length, a part's angle); now and then (`structural` of
+// the time) it is one structural change instead, picked with the
+// structural rates above as relative weights, among the ones that can
+// change this body (the radial copy count only for radial bodies, the
+// midline flag only for bilateral ones). A structural change that would
+// break the part cap or change nothing is drawn again; after 20 failures
+// the change is a nudge.
+//
 // Crossover takes symmetry (and copy count) from one parent and then, arm by
 // arm, takes each arm whole from either parent with chance one half; arms
 // past the shorter parent's list come from the parent chosen for symmetry.
@@ -219,7 +230,10 @@ function removePartAt(arm: ArmGene, j: number): void {
 
 type Structural = (genome: BodyGenome, random: Random) => void;
 
-const STRUCTURAL: { rate: keyof MutationRates; change: Structural }[] = [
+/** The structural changes, by the name of their rate. */
+export type StructuralChange = 'addPart' | 'removePart' | 'changeType' | 'switchSymmetry' | 'duplicateArm' | 'changeCopies' | 'flipMidline';
+
+const STRUCTURAL: { rate: StructuralChange; change: Structural }[] = [
   {
     rate: 'addPart',
     change: (genome, random) => {
@@ -302,14 +316,99 @@ export function mutate(parent: BodyGenome, random: Random, rates: MutationRates 
 
 /** A child genome that takes whole arms from either parent (see the header). */
 export function crossover(a: BodyGenome, b: BodyGenome, random: Random): BodyGenome {
-  const [lead, other] = random.coin() ? [a, b] : [b, a];
+  return crossoverTraced(a, b, random).genome;
+}
+
+export interface Crossover {
+  genome: BodyGenome;
+  fromA: number;                // Grown parts of the child that came from parent a
+  fromB: number;                // ...and from parent b
+  leadIsA: boolean;             // Whether a was the parent chosen for symmetry
+}
+
+/** crossover, also saying how much of the child's grown body came from each parent (the same draws as crossover). */
+export function crossoverTraced(a: BodyGenome, b: BodyGenome, random: Random): Crossover {
+  const leadIsA = random.coin();
+  const [lead, other] = leadIsA ? [a, b] : [b, a];
   const arms: ArmGene[] = [];
+  const fromLead: boolean[] = [];
   for (let i = 0; i < lead.arms.length; i++) {
-    const from = i < other.arms.length && random.coin() ? other : lead;
-    arms.push(copyArm(from.arms[i]));
+    const fromOther = i < other.arms.length && random.coin();
+    arms.push(copyArm((fromOther ? other : lead).arms[i]));
+    fromLead.push(!fromOther);
   }
-  const child: BodyGenome = { symmetry: lead.symmetry, copies: lead.copies, arms };
-  while (grownPartCount(child) > MAX_PARTS && child.arms.length > 1) child.arms.pop();
+  let child: BodyGenome = { symmetry: lead.symmetry, copies: lead.copies, arms };
+  while (grownPartCount(child) > MAX_PARTS && child.arms.length > 1) { child.arms.pop(); fromLead.pop(); }
   // A single arm grown too many times: fall back to the lead parent's whole genome.
-  return genomeProblem(child) === null ? child : copyGenome(lead);
+  if (genomeProblem(child) !== null) {
+    child = copyGenome(lead);
+    fromLead.length = 0;
+    for (let i = 0; i < child.arms.length; i++) fromLead.push(true);
+  }
+  let leadParts = 0, otherParts = 0;
+  child.arms.forEach((arm, i) => {
+    if (fromLead[i]) leadParts += copiesOf(child, arm) * arm.parts.length;
+    else otherParts += copiesOf(child, arm) * arm.parts.length;
+  });
+  return { genome: child, fromA: leadIsA ? leadParts : otherParts, fromB: leadIsA ? otherParts : leadParts, leadIsA };
+}
+
+// Exactly one change ---------------------------------------------------------
+
+export interface SingleMutation {
+  structural: number;           // Share of changes that are structural (the rest are nudges)
+  lengthStep: number;           // Standard deviation of a length nudge, units
+  angleStep: number;            // Standard deviation of an angle nudge, degrees
+}
+
+export const DEFAULT_SINGLE_MUTATION: SingleMutation = { structural: 0.2, lengthStep: 0.6, angleStep: 5 };
+
+/** What mutateOnce changed: a nudge ('arm angle', 'length', 'angle') or the name of a structural change. */
+export type BodyChange = 'arm angle' | 'length' | 'angle' | StructuralChange;
+
+/** Whether a structural change can alter this body at all. */
+function structuralApplies(genome: BodyGenome, rate: StructuralChange): boolean {
+  if (rate === 'changeCopies') return genome.symmetry === 'radial';
+  if (rate === 'flipMidline') return genome.symmetry === 'bilateral';
+  return true;
+}
+
+/** A copy of a parent genome with exactly one change (see the header): mostly a small nudge, sometimes one structural change. */
+export function mutateOnce(
+  parent: BodyGenome, random: Random, options: SingleMutation = DEFAULT_SINGLE_MUTATION, rates: MutationRates = DEFAULT_MUTATION,
+): { genome: BodyGenome; change: BodyChange } {
+  if (random.real() < options.structural) {
+    const choices = STRUCTURAL.filter(({ rate }) => structuralApplies(parent, rate));
+    const total = choices.reduce((sum, { rate }) => sum + rates[rate], 0);
+    const before = JSON.stringify(parent);
+    for (let attempt = 0; attempt < 20 && total > 0; attempt++) {
+      let roll = random.real() * total;
+      const choice = choices.find(({ rate }) => (roll -= rates[rate]) < 0) ?? choices[choices.length - 1];
+      const child = copyGenome(parent);
+      choice.change(child, random);
+      if (genomeProblem(child) === null && JSON.stringify(child) !== before) return { genome: child, change: choice.rate };
+    }
+  }
+  return nudgeOnce(parent, random, options);
+}
+
+/** A copy with one length or angle, picked uniformly from all of them, nudged by a small normal step. */
+function nudgeOnce(parent: BodyGenome, random: Random, options: SingleMutation): { genome: BodyGenome; change: BodyChange } {
+  const child = copyGenome(parent);
+  const slots: { arm: ArmGene; part?: PartGene; what: BodyChange }[] = [];
+  for (const arm of child.arms) {
+    if (!(child.symmetry === 'bilateral' && arm.midline)) slots.push({ arm, what: 'arm angle' });
+    for (const part of arm.parts) slots.push({ arm, part, what: 'length' }, { arm, part, what: 'angle' });
+  }
+  const { arm, part, what } = slots[random.below(slots.length)];
+  if (what === 'arm angle') arm.angle = wrapDegrees(arm.angle + random.normal() * options.angleStep);
+  else if (what === 'angle') part!.angle = wrapDegrees(part!.angle + random.normal() * options.angleStep);
+  else {
+    // At a limit, a step that would be clamped away goes the other way, so the length always changes.
+    const step = random.normal() * options.lengthStep;
+    const old = part!.length;
+    part!.length = clamp(old + step, MIN_LENGTH, MAX_LENGTH);
+    if (part!.length === old) part!.length = clamp(old - step, MIN_LENGTH, MAX_LENGTH);
+  }
+  return { genome: child, change: what };
 }

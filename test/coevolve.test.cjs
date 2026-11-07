@@ -3,7 +3,10 @@
 // brain mutation, children that stay valid with a fixed brain size, the
 // next generation's elite and parents, body statistics, groups sharing a
 // world (tanks) and companions, and tiny generation loops (alone and in
-// tanks) that replay exactly from their seeds.
+// tanks) that replay exactly from their seeds. Then the champions-list
+// breeding: rank-weighted picking, the list's running averages, entries and
+// exits, how often babies are crossed over and mutated, exactly one body
+// change per mutated body, filled tanks, and tiny champions-list runs.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -14,12 +17,12 @@ const out = '../node_modules/.cache/biolife-tests/';
 const { Random } = require(out + 'biots/random.js');
 const { BrainController } = require(out + 'forage/brain.js');
 const {
-  COEVO_BRAIN, COEVO_BRAIN_GENES, DEFAULT_BREEDING, bodyStats, brainUnits, breed, crossoverBrain, describeBody,
-  drawCompanions, groupJobs, groupsOf, mutateBrain, nextGeneration, randomPopulation, tokenCount,
+  COEVO_BRAIN, COEVO_BRAIN_GENES, DEFAULT_ARCHIVE, DEFAULT_BREEDING, babiesFrom, bodyStats, brainUnits, breed, crossoverBrain, describeBody,
+  drawCompanions, groupJobs, groupsOf, makeBaby, mutateBrain, nextGeneration, pickByRank, randomPopulation, startArchive, tokenCount, updateArchive,
 } = require(out + 'forage/coevolve.js');
 const { runEpisode, runGroupEpisode, makeController } = require(out + 'forage/episode.js');
 const { foragerGenome } = require(out + 'forage/forager.js');
-const { genomeProblem } = require(out + 'forage/genome.js');
+const { DEFAULT_SINGLE_MUTATION, copiesOf, crossover, crossoverTraced, genomeProblem, mutateOnce } = require(out + 'forage/genome.js');
 const { FIN } = require(out + 'forage/rules.js');
 const { ForageWorld } = require(out + 'forage/world.js');
 
@@ -249,6 +252,213 @@ test('a tiny co-evolution in tanks of 4 runs end to end and replays exactly from
     }
     assert.equal(a.final.top4Together.length, 4);
     assert.deepEqual(a.final.top4Together.map((r) => r.id), a.top.slice(0, 4).map((r) => r.id));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// Champions list ---------------------------------------------------------------
+
+test('picking by rank weighs the best count down to the worst 1, and never draws the excluded one', () => {
+  const random = new Random(30);
+  const n = 5, draws = 150000;
+  const counts = new Array(n).fill(0);
+  for (let k = 0; k < draws; k++) counts[pickByRank(n, random)]++;
+  counts.forEach((c, i) => {
+    const expected = (draws * (n - i)) / 15;
+    assert.ok(Math.abs(c - expected) < 4 * Math.sqrt(expected), `rank ${i}: ${c} against ${expected}`);
+  });
+  const without = new Array(n).fill(0);
+  for (let k = 0; k < draws; k++) without[pickByRank(n, random, 0)]++;
+  assert.equal(without[0], 0);
+  without.slice(1).forEach((c, k) => {
+    const expected = (draws * (n - 1 - k)) / 10;
+    assert.ok(Math.abs(c - expected) < 4 * Math.sqrt(expected), `rank ${k + 1} without the best: ${c} against ${expected}`);
+  });
+  assert.equal(pickByRank(2, random, 1), 0);
+  assert.throws(() => pickByRank(1, random, 0));
+});
+
+test('the champions list keeps running averages, lets in babies that beat its worst, and stays at its size', () => {
+  const people = randomPopulation(new Random(31), 9);
+  // Generation 0: the best 3 of 6 start the list, one scoring each.
+  let list = startArchive(people.slice(0, 6), [5, 9, 1, 7, 3, 7], 3, 0);
+  assert.deepEqual(list.map((m) => m.individual.id), [2, 4, 6]);
+  assert.deepEqual(list.map((m) => m.scores), [[9], [7], [7]]);
+  // Generation 1: re-scored, averages over both scorings; baby 7 (8) beats the worst average (5) and enters, baby 8 (5) ties it and does not.
+  const step = updateArchive(list, [3, 9, 3], people.slice(6, 8), [8, 5], 3, 1);
+  assert.deepEqual(step.list.map((m) => m.individual.id), [4, 7, 2]);
+  assert.deepEqual(step.list.map((m) => m.average), [8, 8, 6]);
+  assert.deepEqual(step.list.map((m) => m.scores.length), [2, 1, 2]);
+  assert.deepEqual(step.entered.map((m) => m.individual.id), [7]);
+  assert.deepEqual(step.left.map((m) => m.individual.id), [6]);
+  assert.equal(step.left[0].average, 5);
+  assert.equal(step.list[1].entered, 1);
+  assert.deepEqual(list.map((m) => m.scores), [[9], [7], [7]], 'the old list is not changed');
+  // Generation 2: a lucky score washes out; nobody enters; the list never grows.
+  list = step.list;
+  const next = updateArchive(list, [8, 0, 6], people.slice(8, 9), [1], 3, 2);
+  assert.deepEqual(next.list.map((m) => [m.individual.id, m.average]), [[4, 8], [2, 6], [7, 4]]);
+  assert.deepEqual(next.entered, []);
+  assert.deepEqual(next.left, []);
+  assert.equal(next.list.length, 3);
+  assert.throws(() => updateArchive(list, [1], [], [], 3, 2));
+});
+
+test('a crossover reports which parent gave how many of the grown parts, with the same draws as before', () => {
+  const people = randomPopulation(new Random(32), 40);
+  for (let k = 0; k + 1 < people.length; k += 2) {
+    const [a, b] = [people[k].genome, people[k + 1].genome];
+    const traced = crossoverTraced(a, b, new Random(k));
+    assert.deepEqual(traced.genome, crossover(a, b, new Random(k)));
+    assert.equal(traced.fromA + traced.fromB, bodyStats([traced.genome]).meanParts);
+  }
+});
+
+test('mutateOnce makes exactly one change: one small nudge, or now and then one structural change', () => {
+  const random = new Random(33);
+  const people = randomPopulation(random, 60);
+  const numbers = (genome) => genome.arms.flatMap((arm) => [arm.angle, ...arm.parts.flatMap((p) => [p.length, p.angle])]);
+  const shape = (genome) => JSON.stringify({ ...genome, arms: genome.arms.map((arm) => ({ midline: arm.midline, parts: arm.parts.map((p) => [p.type, p.parent]) })) });
+  let nudges = 0, structural = 0;
+  for (let k = 0; k < 3000; k++) {
+    const parent = people[k % people.length].genome;
+    const before = JSON.stringify(parent);
+    const { genome, change } = mutateOnce(parent, random);
+    assert.equal(JSON.stringify(parent), before, 'the parent is not changed');
+    assert.equal(genomeProblem(genome), null);
+    assert.notEqual(JSON.stringify(genome), before, 'something changed');
+    if (['length', 'angle', 'arm angle'].includes(change)) {
+      nudges++;
+      assert.equal(shape(genome), shape(parent));
+      const [x, y] = [numbers(parent), numbers(genome)];
+      const changed = x.map((_, i) => i).filter((i) => x[i] !== y[i]);
+      assert.equal(changed.length, 1, `one number changed (${change})`);
+      const i = changed[0];
+      const step = Math.abs(((y[i] - x[i] + 540) % 360) - 180);
+      const delta = change === 'length' ? Math.abs(y[i] - x[i]) : step;
+      assert.ok(delta < (change === 'length' ? 6 * DEFAULT_SINGLE_MUTATION.lengthStep : 6 * DEFAULT_SINGLE_MUTATION.angleStep), `${change} step ${delta}`);
+    } else {
+      structural++;
+    }
+  }
+  const share = structural / 3000;
+  assert.ok(Math.abs(share - DEFAULT_SINGLE_MUTATION.structural) < 0.03, `structural share ${share}`);
+  assert.ok(nudges > 0);
+});
+
+test('babies are crossed over, brain-mixed and mutated at the set rates, a quarter of them exact copies', () => {
+  const ranked = randomPopulation(new Random(34), 50);
+  const byId = new Map(ranked.map((p) => [p.id, p]));
+  const n = 4000;
+  const babies = babiesFrom(ranked, new Random(35), 1001, 1, { ...DEFAULT_ARCHIVE, babies: n });
+  assert.deepEqual(babies.map((b) => b.id), Array.from({ length: n }, (_, i) => 1001 + i));
+  const near = (count, total, p, what) => {
+    const sd = Math.sqrt(total * p * (1 - p));
+    assert.ok(Math.abs(count - total * p) < 4 * sd, `${what}: ${count} of ${total}, expected ${total * p}`);
+  };
+  const crossed = babies.filter((b) => b.origin.crossover);
+  near(crossed.length, n, 0.5, 'crossover');
+  near(crossed.filter((b) => b.origin.brainMix).length, crossed.length, 0.2, 'brains mixed');
+  assert.ok(babies.filter((b) => !b.origin.crossover).every((b) => !b.origin.brainMix));
+  near(babies.filter((b) => b.origin.body).length, n, 0.5, 'body changed');
+  near(babies.filter((b) => b.origin.brain).length, n, 0.5, 'brain mutated');
+  // Neither mutated: a quarter; of those, the ones without crossover are exact copies of their parent (an eighth).
+  near(babies.filter((b) => !b.origin.body && !b.origin.brain).length, n, 0.25, 'not mutated');
+  const copies = babies.filter((b) => !b.origin.crossover && !b.origin.body && !b.origin.brain);
+  near(copies.length, n, 0.125, 'exact copies');
+  for (const baby of babies) {
+    assert.equal(genomeProblem(baby.genome), null);
+    assert.equal(baby.weights.length, 905);
+    assert.equal(baby.born, 1);
+    assert.equal(baby.parents.length, baby.origin.crossover ? 2 : 1);
+    if (baby.origin.crossover) assert.notEqual(baby.parents[0], baby.parents[1]);
+    const first = byId.get(baby.parents[0]);
+    assert.equal(baby.founder, first.founder);
+    if (!baby.origin.brain && !baby.origin.brainMix) {
+      assert.deepEqual(Array.from(baby.weights), Array.from(first.weights), 'the brain comes whole from the first parent');
+      assert.equal(baby.sigma, first.sigma);
+    }
+    if (!baby.origin.crossover && !baby.origin.body) assert.deepEqual(baby.genome, first.genome);
+  }
+  for (const copy of copies) {
+    const parent = byId.get(copy.parents[0]);
+    assert.deepEqual(copy.genome, parent.genome);
+    assert.deepEqual(Array.from(copy.weights), Array.from(parent.weights));
+  }
+  // The brain's parent (the first) gave at least as many of the body's grown parts as the other.
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  for (const baby of crossed.filter((b) => !b.origin.body)) {
+    const [major, minor] = baby.parents.map((id) => byId.get(id));
+    let fromMajor = 0, fromMinor = 0;
+    baby.genome.arms.forEach((arm, i) => {
+      const parts = copiesOf(baby.genome, arm) * arm.parts.length;
+      if (same(arm, major.genome.arms[i])) fromMajor += parts;
+      else if (same(arm, minor.genome.arms[i])) fromMinor += parts;
+      else assert.fail('every arm comes whole from a parent');
+    });
+    assert.ok(fromMajor >= fromMinor, `${fromMajor} parts from the brain's parent, ${fromMinor} from the other`);
+  }
+  // Rank-weighted parents: the best 10 of 50 are first parents far more often than the worst 10.
+  const best = babies.filter((b) => b.parents[0] <= 10).length, worst = babies.filter((b) => b.parents[0] > 40).length;
+  assert.ok(best > 3 * worst, `best ${best}, worst ${worst}`);
+  assert.deepEqual(babiesFrom(ranked, new Random(35), 1001, 1, { ...DEFAULT_ARCHIVE, babies: 20 }), babies.slice(0, 20), 'same seed, same babies');
+  assert.equal(makeBaby(ranked.slice(0, 1), new Random(36), 1, 1).parents.length, 1, 'a list of one has no crossover');
+});
+
+test('a short last tank is filled with others who play there once more, uncounted', () => {
+  const seeds = [1, 2];
+  const jobs = groupJobs(10, 4, seeds, new Random(37), true);
+  assert.equal(jobs.length, 6);
+  for (const seed of seeds) {
+    const onSeed = jobs.filter((job) => job.seed === seed);
+    assert.deepEqual(onSeed.flatMap((job) => job.members).sort((a, b) => a - b), Array.from({ length: 10 }, (_, i) => i));
+    assert.ok(onSeed.every((job) => job.members.length + job.fillers.length === 4));
+    const last = onSeed[2];
+    assert.equal(last.members.length, 2);
+    assert.equal(new Set(last.fillers).size, 2);
+    assert.ok(last.fillers.every((f) => !last.members.includes(f)));
+  }
+  assert.ok(groupJobs(10, 4, seeds, new Random(37)).every((job) => job.fillers.length === 0), 'no fillers unless asked');
+  assert.deepEqual(groupJobs(200, 4, seeds, new Random(14), true), groupJobs(200, 4, seeds, new Random(14)), 'nothing changes when the groups are full');
+});
+
+test('tiny champions-list runs (alone, and in filled tanks of 4) run end to end and replay exactly', async () => {
+  const { DEFAULTS, evolve } = require('../tools/coevolve.cjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'coevolve-'));
+  const tiny = { ...DEFAULTS, out: dir, population: 12, breeding: 'archive', archive: 4, babies: 7, ticks: 300, generations: 4, workers: 2,
+    heldout: 2, final: 2, finalists: 6, heldoutEvery: 2, checkpointEvery: 2, quiet: 1, minScorings: 2 };
+  const strip = (result) => ({
+    curve: result.curve.map(({ seconds, generationSeconds, ...row }) => row),
+    top: result.top.map(({ run, ...individual }) => individual),
+    final: result.final,
+  });
+  try {
+    const a = await evolve({ ...tiny, run: 'a' });
+    const b = await evolve({ ...tiny, run: 'b' });
+    assert.deepEqual(strip(a), strip(b));
+    assert.equal(a.curve.length, 4);
+    assert.equal(a.curve[0].archive.size, 4);
+    for (const row of a.curve.slice(1)) {
+      assert.equal(row.archive.size, 4);
+      assert.equal(row.archive.entered, row.archive.left);
+      assert.equal(row.archive.babiesByKind.all, 7);
+    }
+    assert.equal(a.top.length, 4);
+    assert.ok(a.top[0].scorings >= 1 && a.top[0].heldoutRank >= 1);
+    const population = JSON.parse(fs.readFileSync(path.join(dir, 'coevo-a', 'population.json'), 'utf8'));
+    assert.equal(population.list.length, 4);
+    assert.equal(population.babies.length, 7);
+    const tenure = JSON.parse(fs.readFileSync(path.join(dir, 'coevo-a', 'tenure.json'), 'utf8'));
+    assert.equal(tenure.current.length, 4);
+    assert.equal(tenure.left.length, a.curve.reduce((sum, row) => sum + row.archive.left, 0));
+    // 4 + 7 = 11 scored per generation: tanks of 4, 4 and 3 + 1 filler.
+    const tanks = { ...tiny, group: 4, fill: 1, companions: 3 };
+    const c = await evolve({ ...tanks, run: 'c' });
+    const d = await evolve({ ...tanks, run: 'd' });
+    assert.deepEqual(strip(c), strip(d));
+    assert.notDeepEqual(strip(c).curve.map((row) => row.mean), strip(a).curve.map((row) => row.mean));
+    assert.ok(c.final.alone && c.final.top4Together.length === 4);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

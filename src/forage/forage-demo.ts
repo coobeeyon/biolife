@@ -30,6 +30,11 @@
 // that evolved in tanks of four (tools/coevolve.cjs --group 4, bundled from
 // evolved-group4-top4.json): its champion alone, or its four best in one
 // world, placed the way the tanks were (at least TANK_APART apart).
+// Four more show the two runs bred from a champions list (tools/coevolve.cjs
+// --breeding archive): the one evolved alone (evolved-archive-solo-top6.json:
+// its champion alone, or its top 6 in one world) and the one evolved in
+// tanks of four (evolved-archive-group4-top4.json: its champion alone, or
+// its top 4 placed as in the tanks).
 // A brain-driven creature's hub is drawn gold, the others' white.
 // The seed comes from ?seed=N and the choice from ?show=, so a run can be
 // replayed exactly.
@@ -47,6 +52,8 @@ import trainedBrain from './trained-brain.json';
 import gain10Brain from './trained-brain-gain10.json';
 import evolvedTop from './evolved-top6.json';
 import evolvedGroup4 from './evolved-group4-top4.json';
+import archiveSolo from './evolved-archive-solo-top6.json';
+import archiveGroup4 from './evolved-archive-group4-top4.json';
 import type { BodyGenome } from './genome';
 
 const STATS_EVERY_FRAMES = 6;
@@ -107,6 +114,10 @@ const SCENARIOS: Record<string, Scenario> = {
   'evolved-top6': { label: 'Evolved top 6, same world (labelled by rank)', build: evolved(evolvedTop.run, evolvedTop.top.slice(0, 6)) },
   'evolved-group4-champion': { label: 'Evolved champion (tank of 4)', build: evolved(evolvedGroup4.run, evolvedGroup4.top.slice(0, 1)) },
   'evolved-group4-top4': { label: 'Evolved top 4, same tank (labelled by rank)', build: evolved(evolvedGroup4.run, evolvedGroup4.top.slice(0, 4), TANK_APART) },
+  'archive-solo-champion': { label: 'Champions-list champion (evolved alone)', build: evolved(archiveSolo.run, archiveSolo.top.slice(0, 1)) },
+  'archive-solo-top6': { label: 'Champions-list top 6 (evolved alone), same world', build: evolved(archiveSolo.run, archiveSolo.top.slice(0, 6)) },
+  'archive-group4-champion': { label: 'Champions-list champion (tank of 4)', build: evolved(archiveGroup4.run, archiveGroup4.top.slice(0, 1)) },
+  'archive-group4-top4': { label: 'Champions-list top 4, same tank (labelled by rank)', build: evolved(archiveGroup4.run, archiveGroup4.top.slice(0, 4), TANK_APART) },
   'forager-none': { label: 'Forager body, no thrust', build: forager('none') },
   'forager-constant': { label: 'Forager body, constant thrust', build: forager('constant') },
   'forager-random': { label: 'Forager body, random thrust', build: forager('random') },
