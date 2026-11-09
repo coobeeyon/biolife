@@ -9,3 +9,5 @@ training/*/population.json
 training/coevo-p200-group4/curve.json
 training/coevo-archive-*/curve.json
 training/coevo-archive-*/tenure.json
+training/coevo-h2h-*/curve.json
+training/coevo-h2h-*/tenure.json

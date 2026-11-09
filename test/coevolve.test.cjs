@@ -6,7 +6,9 @@
 // tanks) that replay exactly from their seeds. Then the champions-list
 // breeding: rank-weighted picking, the list's running averages, entries and
 // exits, how often babies are crossed over and mutated, exactly one body
-// change per mutated body, filled tanks, and tiny champions-list runs.
+// change per mutated body, filled tanks, and tiny champions-list runs; and
+// head-to-head entry (babies against the weakest members on the same
+// scores, ties, the order of opponents, duplicates turned away).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -19,6 +21,7 @@ const { BrainController } = require(out + 'forage/brain.js');
 const {
   COEVO_BRAIN, COEVO_BRAIN_GENES, DEFAULT_ARCHIVE, DEFAULT_BREEDING, babiesFrom, bodyStats, brainUnits, breed, crossoverBrain, describeBody,
   drawCompanions, groupJobs, groupsOf, makeBaby, mutateBrain, nextGeneration, pickByRank, randomPopulation, startArchive, tokenCount, updateArchive,
+  genomeKey, individualKey, updateArchiveHeadToHead,
 } = require(out + 'forage/coevolve.js');
 const { runEpisode, runGroupEpisode, makeController } = require(out + 'forage/episode.js');
 const { foragerGenome } = require(out + 'forage/forager.js');
@@ -305,6 +308,62 @@ test('the champions list keeps running averages, lets in babies that beat its wo
   assert.throws(() => updateArchive(list, [1], [], [], 3, 2));
 });
 
+test('individualKey tells apart any change of body or brain, and nothing else', () => {
+  const [a, b] = randomPopulation(new Random(40), 2);
+  const copy = { ...a, id: 99, sigma: 0.2, parents: [a.id], genome: JSON.parse(JSON.stringify(a.genome)), weights: Float64Array.from(a.weights) };
+  assert.equal(individualKey(copy), individualKey(a));
+  assert.notEqual(individualKey(b), individualKey(a));
+  const nudged = Float64Array.from(a.weights); nudged[904] += 1e-12;
+  assert.notEqual(individualKey({ ...a, weights: nudged }), individualKey(a));
+  const genome = JSON.parse(JSON.stringify(a.genome)); genome.arms[0].angle += 1e-9;
+  assert.notEqual(genomeKey(genome), genomeKey(a.genome));
+  assert.notEqual(individualKey({ ...a, genome }), individualKey(a));
+});
+
+test('head-to-head entry: a baby must outscore the weakest member on the same seeds; ties keep the member; the first loss ends it', () => {
+  const people = randomPopulation(new Random(41), 9);
+  const member = (individual, scores) => ({ individual, scores, average: scores.reduce((s, x) => s + x, 0) / scores.length, entered: 0 });
+  // Averages 10, 6, 4, 4: the weakest is #4 (tied with #3 but placed lower), then #3, #2, #1.
+  const list = [member(people[0], [10, 10]), member(people[1], [6]), member(people[2], [4, 4]), member(people[3], [4])];
+  const clone = { ...people[0], id: 50, genome: JSON.parse(JSON.stringify(people[0].genome)), weights: Float64Array.from(people[0].weights) };
+  const babies = [people[4], people[5], people[6], clone, people[7]];
+  // This generation: #1 scored 1, #2 5, #3 7, #4 3. Babies 9, 3, 7, 20 (a copy of #1), 2.
+  const step = updateArchiveHeadToHead(list, [1, 5, 7, 3], babies, [9, 3, 7, 20, 2], 1);
+  assert.equal(step.duplicates, 1, 'the copy of #1 is turned away though it scored best');
+  assert.deepEqual(step.bouts, [
+    { baby: 5, member: 4, babyScore: 9, memberScore: 3, won: true },
+    { baby: 7, member: 3, babyScore: 7, memberScore: 7, won: false },   // a tie: the member stays, and no baby after it can do better
+  ]);
+  assert.deepEqual(step.entered.map((m) => [m.individual.id, m.scores, m.entered]), [[5, [9], 1]]);
+  assert.deepEqual(step.left.map((m) => [m.individual.id, m.scores]), [[4, [4, 3]]]);
+  // #1 scored only 1 this time, below baby 7's 7, but #1 was not the opponent: it stays, its average falls.
+  assert.deepEqual(step.list.map((m) => [m.individual.id, m.average]), [[5, 9], [1, 7], [2, 5.5], [3, 5]]);
+  assert.deepEqual(list.map((m) => m.scores), [[10, 10], [6], [4, 4], [4]], 'the old list is not changed');
+
+  // Nobody beats the weakest: nobody enters, everyone's average still moves.
+  const none = updateArchiveHeadToHead(list, [1, 5, 7, 3], babies.slice(1, 2), [3], 2);
+  assert.deepEqual([none.entered, none.left, none.bouts.map((b) => b.won)], [[], [], [false]]);
+  assert.deepEqual(none.list.map((m) => [m.individual.id, m.average]), [[1, 7], [2, 5.5], [3, 5], [4, 3.5]]);
+  assert.throws(() => updateArchiveHeadToHead(list, [1], [], [], 2));
+});
+
+test('head-to-head entry: each entry makes the next-weakest member the opponent; copies of entrants are turned away, copies of the displaced are not', () => {
+  const people = randomPopulation(new Random(42), 8);
+  const member = (individual, average) => ({ individual, scores: [average], average, entered: 0 });
+  const copy = (individual, id) => ({ ...individual, id, genome: JSON.parse(JSON.stringify(individual.genome)), weights: Float64Array.from(individual.weights) });
+  const list = [member(people[0], 10), member(people[1], 8), member(people[2], 5)];
+  // This generation the members scored 2, 2 and 6. Babies: x 7, a copy of x 7, z 5, a copy of member #3 6, v 5 (tied with z, after it), u 1.
+  const [x, z, v, u] = people.slice(3, 7);
+  const babies = [x, copy(x, 60), z, copy(people[2], 61), v, u];
+  const step = updateArchiveHeadToHead(list, [2, 2, 6], babies, [7, 7, 5, 6, 5, 1], 1);
+  assert.deepEqual(step.bouts.map((b) => [b.baby, b.member, b.won]), [[x.id, 3, true], [61, 2, true], [z.id, 1, true]],
+    'opponents weakest first (#3, #2, #1); the copy of #3 enters once #3 is gone');
+  assert.equal(step.duplicates, 1, 'the second copy of x');
+  assert.deepEqual(step.left.map((m) => m.individual.id), [1, 2, 3]);
+  assert.deepEqual(step.list.map((m) => [m.individual.id, m.average]), [[x.id, 7], [61, 6], [z.id, 5]], 'v (5, after z) found nobody left to beat');
+  assert.equal(new Set(step.list.map((m) => individualKey(m.individual))).size, 3);
+});
+
 test('a crossover reports which parent gave how many of the grown parts, with the same draws as before', () => {
   const people = randomPopulation(new Random(32), 40);
   for (let k = 0; k + 1 < people.length; k += 2) {
@@ -459,6 +518,38 @@ test('tiny champions-list runs (alone, and in filled tanks of 4) run end to end 
     assert.deepEqual(strip(c), strip(d));
     assert.notDeepEqual(strip(c).curve.map((row) => row.mean), strip(a).curve.map((row) => row.mean));
     assert.ok(c.final.alone && c.final.top4Together.length === 4);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('tiny champions-list runs with head-to-head entry (alone and in tanks) replay exactly and keep the list distinct', async () => {
+  const { DEFAULTS, evolve } = require('../tools/coevolve.cjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'coevolve-'));
+  const tiny = { ...DEFAULTS, out: dir, population: 12, breeding: 'archive', entry: 'h2h', archive: 4, babies: 7, ticks: 300, generations: 4, workers: 2,
+    heldout: 2, final: 2, finalists: 6, heldoutEvery: 2, checkpointEvery: 2, quiet: 1, minScorings: 3 };
+  const strip = (result) => ({
+    curve: result.curve.map(({ seconds, generationSeconds, ...row }) => row),
+    top: result.top.map(({ run, ...individual }) => individual),
+    final: result.final,
+  });
+  try {
+    for (const extra of [{}, { group: 4, fill: 1, companions: 3 }]) {
+      const a = await evolve({ ...tiny, ...extra, run: 'a' });
+      const b = await evolve({ ...tiny, ...extra, run: 'b' });
+      assert.deepEqual(strip(a), strip(b));
+      for (const row of a.curve.slice(1)) {
+        assert.equal(row.archive.size, 4);
+        assert.equal(row.archive.entered, row.archive.left);
+        assert.equal(row.archive.distinct, 4);
+        assert.ok(row.archive.bouts >= row.archive.entered);
+      }
+      // The champion: scored 3+ times if anyone was, else among those scored most.
+      const population = JSON.parse(fs.readFileSync(path.join(dir, 'coevo-a', 'population.json'), 'utf8'));
+      const most = Math.max(...population.list.map((m) => m.scorings));
+      const pool = population.list.filter((m) => (most >= 3 ? m.scorings >= 3 : m.scorings === most));
+      assert.equal(a.top[0].id, pool.sort((p, q) => q.average - p.average)[0].id);
+    }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

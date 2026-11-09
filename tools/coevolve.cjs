@@ -48,6 +48,17 @@
 // kind got. tenure.json lists every member that has left and those still on
 // the list.
 //
+// With --entry h2h (and --breeding archive) a baby enters only by beating
+// the weakest member head to head: on this generation's seeds, the baby
+// must score more than the member with the lowest running average scored
+// this generation; babies try best first, each entry displaces that member
+// and the next-weakest becomes the opponent; a baby identical to a member
+// (body genome and brain weights) never enters (coevolve.ts
+// updateArchiveHeadToHead). The members' averages are then updated. Here
+// the run's best is again the members with --min-scorings scorings by
+// average, then the rest by most scorings and then average. --entry average
+// (the default) is the rule above.
+//
 // Every generation the log, curve.csv / curve.json and body-stats.csv get
 // the best, mean and median fitness, the survivors, the brain step sizes,
 // and the population's bodies (mean parts and tokens; share with at least
@@ -120,6 +131,7 @@ const DEFAULTS = {
   apart: 250,               // Keep creatures sharing a world this far apart at the start (beyond any eye's reach, 220)
   fill: 0,                  // 1: top up a short last group with fillers (coevolve.ts groupJobs)
   breeding: 'generation',   // 'generation' (nextGeneration) or 'archive' (a champions list)
+  entry: 'average',         // Champions list entry: 'average' (beat the worst average) or 'h2h' (beat the weakest member's score on the same seeds)
   archive: 50,              // Champions list size
   babies: 200,              // Babies per generation from the list
   crossover: 0.5,
@@ -207,6 +219,7 @@ async function evolve(options) {
   const breeding = { parents: options.parents, elite: options.elite, sigma0: options.sigma, tau: options.tau, sigmaMin: options.sigmaMin, sigmaMax: options.sigmaMax };
   const archiveMode = options.breeding === 'archive';
   if (!archiveMode && options.breeding !== 'generation') throw new Error(`unknown breeding ${options.breeding}`);
+  if (options.entry !== 'average' && options.entry !== 'h2h') throw new Error(`unknown entry ${options.entry}`);
   const archiveOptions = {
     size: options.archive, babies: options.babies, crossover: options.crossover, brainMix: options.brainMix,
     bodyMutation: options.bodyMutation, brainMutation: options.brainMutation,
@@ -275,7 +288,8 @@ async function evolve(options) {
   try {
     const breedingText = archiveMode
       ? `champions list ${options.archive}, ${options.babies} babies (crossover ${options.crossover}, brain mix ${options.brainMix}, body change ${options.bodyMutation} `
-        + `(structural ${options.structural}, length step ${options.lengthStep}, angle step ${options.angleStep}), brain mutation ${options.brainMutation}), min scorings ${options.minScorings}`
+        + `(structural ${options.structural}, length step ${options.lengthStep}, angle step ${options.angleStep}), brain mutation ${options.brainMutation}), `
+        + `entry ${options.entry === 'h2h' ? 'head to head' : 'by average'}, min scorings ${options.minScorings}`
       : `parents ${options.parents}, elite ${options.elite}`;
     log(`co-evolution ${options.run}: population ${options.population}, ${breedingText}, ${options.seeds} seeds x ${options.ticks} ticks, `
       + `brain ${coevolve.COEVO_BRAIN_GENES} weights (width ${coevolve.COEVO_BRAIN.width}, layer norm), sigma0 ${options.sigma} tau ${options.tau} [${options.sigmaMin}, ${options.sigmaMax}], `
@@ -353,7 +367,8 @@ async function evolve(options) {
           + (row.heldout.companionsEaten !== undefined ? `, companions eat ${row.heldout.companionsEaten.toFixed(0)}` : '')
           + (row.heldoutAlone ? `; alone ${row.heldoutAlone.mean.toFixed(0)} +- ${row.heldoutAlone.stderr.toFixed(0)}, ${row.heldoutAlone.survivors}/${heldoutSeeds.length} live` : '') : '')
         + (archiveRow ? `\n  list: averages ${archiveRow.bestAverage.toFixed(0)} .. ${archiveRow.worstAverage.toFixed(0)} (mean ${archiveRow.meanAverage.toFixed(0)}), `
-          + `${archiveRow.entered} entered, ${archiveRow.left} left, scorings median ${archiveRow.medianScorings} max ${archiveRow.maxScorings}, ${archiveRow.founders} founders, ${archiveRow.plans} plans; `
+          + `${archiveRow.entered} entered, ${archiveRow.left} left${archiveRow.duplicates ? ` (${archiveRow.duplicates} duplicates turned away)` : ''}, `
+          + `${archiveRow.distinct} distinct, scorings median ${archiveRow.medianScorings} max ${archiveRow.maxScorings}, ${archiveRow.founders} founders, ${archiveRow.plans} plans; `
           + `babies mean ${archiveRow.babiesMean.toFixed(0)}, ${archiveRow.heritability.all === null ? '' : `${(100 * archiveRow.heritability.all).toFixed(0)}% of their parents`}` : ''));
 
       // Stopping.
@@ -424,25 +439,30 @@ const BABY_KINDS = ['clone', 'body', 'brain', 'body+brain', 'crossover'];
 
 /**
  * A generation of champions-list breeding after scoring: the updated list
- * (coevolve.ts startArchive / updateArchive), the generation ranked for
- * tracking and the finalists (members with --min-scorings scorings by
- * average, then newer members by average, then the babies left out by
- * score), and the generation's list statistics for the curve. Members that
- * left are added to `tenures`.
+ * (coevolve.ts startArchive / updateArchive, or updateArchiveHeadToHead with
+ * --entry h2h), the generation ranked for tracking and the finalists
+ * (members with --min-scorings scorings by average, then the other members:
+ * by average, or with --entry h2h by most scorings and then average; then
+ * the babies left out by score), and the generation's list statistics for
+ * the curve. Members that left are added to `tenures`.
  */
 function updateList(archive, population, fitness, results, generation, options, archiveOptions, tenures) {
   const before = generation === 0 ? 0 : archive.length;
   const babies = population.slice(before);
+  const h2h = options.entry === 'h2h';
   const update = generation === 0
     ? (() => { const list = coevolve.startArchive(population, fitness, options.archive, 0); return { list, entered: list, left: [] }; })()
-    : coevolve.updateArchive(archive, fitness.slice(0, before), babies, fitness.slice(before), options.archive, generation);
+    : h2h ? coevolve.updateArchiveHeadToHead(archive, fitness.slice(0, before), babies, fitness.slice(before), generation)
+      : coevolve.updateArchive(archive, fitness.slice(0, before), babies, fitness.slice(before), options.archive, generation);
   const { list, entered, left } = update;
   for (const m of left) {
     tenures.push({ id: m.individual.id, born: m.individual.born, entered: m.entered, left: generation, scorings: m.scores.length, average: m.average });
   }
   const index = new Map(population.map((p, i) => [p.id, i]));
   const established = (m) => m.scores.length >= options.minScorings;
-  const listOrder = [...list.filter(established), ...list.filter((m) => !established(m))];
+  const newer = list.filter((m) => !established(m));
+  if (h2h) newer.sort((a, b) => b.scores.length - a.scores.length || b.average - a.average);
+  const listOrder = [...list.filter(established), ...newer];
   const inList = new Set(list.map((m) => m.individual.id));
   const rest = population.map((_, i) => i).filter((i) => !inList.has(population[i].id)).sort((a, b) => fitness[b] - fitness[a] || a - b);
   const ranked = [
@@ -474,16 +494,21 @@ function updateList(archive, population, fitness, results, generation, options, 
   const founders = new Map();
   for (const m of list) founders.set(m.individual.founder, (founders.get(m.individual.founder) || 0) + 1);
   const listBodies = coevolve.bodyStats(list.map((m) => m.individual.genome));
+  const distinctBy = (key) => new Set(list.map((m) => key(m.individual))).size;
+
   const babyResults = results.slice(before);
   const archiveRow = {
     size: list.length, bestAverage: Math.max(...averages), worstAverage: Math.min(...averages), meanAverage: mean(averages),
     listScoreMean: before > 0 ? mean(fitness.slice(0, before)) : null,
+    priorMeanAverage: before > 0 ? mean(archive.map((m) => m.average)) : null,
     babiesBest: Math.max(...babyFitness), babiesMean: mean(babyFitness), babiesMedian: median(babyFitness),
     babiesSurvivors: babyResults.filter((episodes) => episodes.every((r) => r.survived)).length,
     entered: generation === 0 ? 0 : entered.length, enteredByKind, babiesByKind, left: left.length, leftScorings: left.map((m) => m.scores.length),
     medianScorings: median(scorings), maxScorings: Math.max(...scorings), meanAge: mean(list.map((m) => generation - m.individual.born)),
     founders: founders.size, topFounder: Math.max(...founders.values()) / list.length,
     plans: listBodies.plans, topPlanShare: listBodies.topPlanShare, heritability, listBodies,
+    duplicates: update.duplicates ?? 0, bouts: update.bouts ? update.bouts.length : null,
+    distinct: distinctBy(coevolve.individualKey), distinctBodies: distinctBy((individual) => coevolve.genomeKey(individual.genome)), distinctBrains: distinctBy((individual) => individual.weights.join(',')),
   };
   return { ranked, archive: list, archiveRow };
 }
@@ -566,7 +591,8 @@ async function finalEvaluation({ scoreFocal, summariseFocal, runEpisodes }, refe
 
 const ARCHIVE_COLUMNS = ['list_best_average', 'list_worst_average', 'list_mean_average', 'list_score_mean', 'babies_best', 'babies_mean', 'babies_median', 'babies_survivors',
   'entered', ...BABY_KINDS.map((k) => `entered_${k}`), 'left', 'list_median_scorings', 'list_max_scorings', 'list_mean_age', 'list_founders', 'list_top_founder_share',
-  'list_plans', 'list_top_plan_share', 'list_share_none', 'list_share_bilateral', 'list_share_radial', 'heritability_all', ...BABY_KINDS.map((k) => `heritability_${k}`)];
+  'list_plans', 'list_top_plan_share', 'list_share_none', 'list_share_bilateral', 'list_share_radial', 'heritability_all', ...BABY_KINDS.map((k) => `heritability_${k}`),
+  'list_prior_mean_average', 'duplicates_turned_away', 'bouts', 'list_distinct', 'list_distinct_bodies', 'list_distinct_brains'];
 
 /** The champions-list columns of a curve.csv row. */
 function archiveColumns(a) {
@@ -576,6 +602,7 @@ function archiveColumns(a) {
     a.entered, ...BABY_KINDS.map((k) => a.enteredByKind[k] ?? ''), a.left, a.medianScorings, a.maxScorings, fixed(a.meanAge, 1), a.founders, fixed(a.topFounder, 3),
     a.plans, fixed(a.topPlanShare, 3), fixed(a.listBodies.symmetry.none, 3), fixed(a.listBodies.symmetry.bilateral, 3), fixed(a.listBodies.symmetry.radial, 3),
     fixed(a.heritability.all, 3), ...BABY_KINDS.map((k) => fixed(a.heritability[k], 3)),
+    fixed(a.priorMeanAverage, 1), a.duplicates, a.bouts ?? '', a.distinct, a.distinctBodies, a.distinctBrains,
   ];
 }
 

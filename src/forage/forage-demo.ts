@@ -34,7 +34,10 @@
 // --breeding archive): the one evolved alone (evolved-archive-solo-top6.json:
 // its champion alone, or its top 6 in one world) and the one evolved in
 // tanks of four (evolved-archive-group4-top4.json: its champion alone, or
-// its top 4 placed as in the tanks).
+// its top 4 placed as in the tanks). Four more show the same two runs with
+// head-to-head entry to the list (--entry h2h): alone
+// (evolved-h2h-solo-top6.json) and in tanks of four
+// (evolved-h2h-group4-top4.json), shown the same way.
 // A brain-driven creature's hub is drawn gold, the others' white.
 // The seed comes from ?seed=N and the choice from ?show=, so a run can be
 // replayed exactly.
@@ -54,6 +57,8 @@ import evolvedTop from './evolved-top6.json';
 import evolvedGroup4 from './evolved-group4-top4.json';
 import archiveSolo from './evolved-archive-solo-top6.json';
 import archiveGroup4 from './evolved-archive-group4-top4.json';
+import h2hSolo from './evolved-h2h-solo-top6.json';
+import h2hGroup4 from './evolved-h2h-group4-top4.json';
 import type { BodyGenome } from './genome';
 
 const STATS_EVERY_FRAMES = 6;
@@ -118,6 +123,10 @@ const SCENARIOS: Record<string, Scenario> = {
   'archive-solo-top6': { label: 'Champions-list top 6 (evolved alone), same world', build: evolved(archiveSolo.run, archiveSolo.top.slice(0, 6)) },
   'archive-group4-champion': { label: 'Champions-list champion (tank of 4)', build: evolved(archiveGroup4.run, archiveGroup4.top.slice(0, 1)) },
   'archive-group4-top4': { label: 'Champions-list top 4, same tank (labelled by rank)', build: evolved(archiveGroup4.run, archiveGroup4.top.slice(0, 4), TANK_APART) },
+  'h2h-solo-champion': { label: 'Head-to-head list champion (evolved alone)', build: evolved(h2hSolo.run, h2hSolo.top.slice(0, 1)) },
+  'h2h-solo-top6': { label: 'Head-to-head list top 6 (evolved alone), same world', build: evolved(h2hSolo.run, h2hSolo.top.slice(0, 6)) },
+  'h2h-group4-champion': { label: 'Head-to-head list champion (tank of 4)', build: evolved(h2hGroup4.run, h2hGroup4.top.slice(0, 1)) },
+  'h2h-group4-top4': { label: 'Head-to-head list top 4, same tank (labelled by rank)', build: evolved(h2hGroup4.run, h2hGroup4.top.slice(0, 4), TANK_APART) },
   'forager-none': { label: 'Forager body, no thrust', build: forager('none') },
   'forager-constant': { label: 'Forager body, constant thrust', build: forager('constant') },
   'forager-random': { label: 'Forager body, random thrust', build: forager('random') },

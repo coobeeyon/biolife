@@ -56,6 +56,17 @@
 //     is changed (times exp(tau * N(0,1)), within sigmaMin..sigmaMax) and
 //     every weight gets N(0, sigma^2) noise.
 //
+// With head-to-head entry (updateArchiveHeadToHead, the tool's --entry h2h)
+// a baby gets onto the list only by beating a member on the same worlds in
+// the same generation: the weakest member (lowest running average, the one
+// that would be dropped) is its opponent, and the baby must score more than
+// that member did this generation. Babies try in order of this generation's
+// score, best first; after each entry the next-weakest member not yet
+// displaced is the opponent. On a tie the member stays. A baby identical to
+// a member (same body genome and brain weights) never enters. Only then do
+// the members that stayed add this generation's score to their averages
+// (entrants start with it).
+//
 // So about a quarter of the babies are exact copies of a parent (which only
 // add one more scoring of that body and brain, under a new id). Every baby
 // records how it was made (`origin`), and every individual its `founder`:
@@ -339,6 +350,77 @@ export function updateArchive(
     entered: kept.filter((member) => newcomers.includes(member)),
     left: members.filter((member) => !keptSet.has(member)),
   };
+}
+
+/** One bout of head-to-head entry: a baby against the weakest member left, on this generation's scores. */
+export interface Bout {
+  baby: number;                 // Ids
+  member: number;
+  babyScore: number;
+  memberScore: number;
+  won: boolean;                 // The baby scored more and took the member's place
+}
+
+/** A key that two body genomes share exactly when they are identical. */
+export function genomeKey(genome: BodyGenome): string {
+  const arms = genome.arms.map((arm) => `${arm.angle} ${arm.midline ? 1 : 0} ${arm.parts.map((p) => `${p.type},${p.length},${p.angle},${p.parent}`).join(';')}`);
+  return `${genome.symmetry} ${genome.copies} [${arms.join('|')}]`;
+}
+
+/** A key that two individuals share exactly when their body genomes and brain weights are identical. */
+export function individualKey(individual: Individual): string {
+  return `${genomeKey(individual.genome)} ${individual.weights.join(',')}`;
+}
+
+/**
+ * The champions list after a generation, by head-to-head entry (see the
+ * header): babies (best score first, on a tie the earlier) each meet the
+ * weakest member not yet displaced (lowest running average before this
+ * generation; on a tie the lower placed), and enter in its place if they
+ * scored strictly more this generation. A baby identical to a member on the
+ * list at that moment (individualKey) is skipped. Since the babies come best
+ * first, the first lost bout ends the entries. Then the members that stayed
+ * add their new scores (by list position) to their averages, entrants start
+ * with theirs, and the list is ranked by average, best first (on a tie the
+ * members in their old order, then the entrants in order of entry). Also
+ * returns the entrants (in order of entry), the displaced members (with
+ * this generation's score), the bouts and how many duplicates were skipped.
+ * The old list is not changed.
+ */
+export function updateArchiveHeadToHead(
+  list: readonly Champion[], listScores: readonly number[], babies: readonly Individual[], babyScores: readonly number[], generation: number,
+): { list: Champion[]; entered: Champion[]; left: Champion[]; bouts: Bout[]; duplicates: number } {
+  if (listScores.length !== list.length || babyScores.length !== babies.length) throw new Error('one score per member and per baby');
+  const opponents = list.map((_, i) => i).sort((a, b) => list[a].average - list[b].average || b - a);
+  const order = babies.map((_, k) => k).sort((a, b) => babyScores[b] - babyScores[a] || a - b);
+  const onList = new Map<string, number>();
+  const add = (key: string, n: number) => { const count = (onList.get(key) ?? 0) + n; if (count > 0) onList.set(key, count); else onList.delete(key); };
+  const memberKeys = list.map((member) => individualKey(member.individual));
+  for (const key of memberKeys) add(key, 1);
+  const displaced = new Set<number>();
+  const entrants: Champion[] = [];
+  const bouts: Bout[] = [];
+  let duplicates = 0;
+  for (const k of order) {
+    if (displaced.size === opponents.length) break;
+    const key = individualKey(babies[k]);
+    if (onList.has(key)) { duplicates++; continue; }
+    const opponent = opponents[displaced.size];
+    const won = babyScores[k] > listScores[opponent];
+    bouts.push({ baby: babies[k].id, member: list[opponent].individual.id, babyScore: babyScores[k], memberScore: listScores[opponent], won });
+    if (!won) break;
+    displaced.add(opponent);
+    add(memberKeys[opponent], -1);
+    add(key, 1);
+    entrants.push({ individual: babies[k], scores: [babyScores[k]], average: babyScores[k], entered: generation });
+  }
+  const members = list.map((member, i) => {
+    const scores = [...member.scores, listScores[i]];
+    return { ...member, scores, average: scores.reduce((sum, x) => sum + x, 0) / scores.length };
+  });
+  const kept = [...members.filter((_, i) => !displaced.has(i)), ...entrants].map((member, place) => ({ member, place }))
+    .sort((x, y) => y.member.average - x.member.average || x.place - y.place).map(({ member }) => member);
+  return { list: kept, entered: entrants, left: members.filter((_, i) => displaced.has(i)), bouts, duplicates };
 }
 
 // Groups ---------------------------------------------------------------------
